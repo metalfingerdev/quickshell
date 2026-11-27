@@ -3,7 +3,7 @@
 // The login screen, run by greetd inside cage (modules/system/session in nixos-dotfiles) as the `greeter`
 // user, so it can't read the island's settings or anyone's home: its few colours are its own, the pictures
 // are the repo's (assets/wallpapers/greeter.gif, assets/avatar.gif), and what it needs from the machine comes as environment variables
-// (GREETER_USER, GREETER_SESSION as a JSON command, GREETER_READY a file it touches once it is up).
+// (GREETER_USER, GREETER_USERS as a JSON list, GREETER_SESSION as a JSON command, GREETER_SESSIONS a JSON file of the installed ones, GREETER_READY a file it touches once it is up).
 // It looks as the island's lock screen does (modules/lock/LockSurface.qml), after Apple's: at rest the
 // picture and the time; a key or the pointer wakes it, and the picture softens behind the sign-in.
 // After Nihil-Shell's greeter (MIT). Try the look without logging in: GREETER_DRY=1 qs -p greeter
@@ -29,8 +29,18 @@ ShellRoot {
         blurMax: 24
     }
 
+    // `user` owns the folder below (the pictures chosen in Settings); `users` are every account that can log in
     readonly property string user: Quickshell.env("GREETER_USER") || "admin"
-    readonly property var session: { try { return JSON.parse(Quickshell.env("GREETER_SESSION")) } catch (e) { return ["uwsm", "start", "hyprland-uwsm.desktop"] } }
+    readonly property var users: { try { const l = JSON.parse(Quickshell.env("GREETER_USERS")); if (l.length > 0) return l } catch (e) {} return [user] }
+    property string selected: users[0]
+    readonly property var fallbackSession: { try { return JSON.parse(Quickshell.env("GREETER_SESSION")) } catch (e) { return ["uwsm", "start", "hyprland-uwsm.desktop"] } }
+    // The installed Wayland sessions ([{ id, name, command }]): one means no choice, so no picker. Hyprland under
+    // UWSM is the default while it exists.
+    FileView { id: sessionsFile; path: Quickshell.env("GREETER_SESSIONS") || ""; blockLoading: true; printErrors: false }
+    readonly property var sessions: { try { return JSON.parse(sessionsFile.text()).filter(s => s.command.length > 0) } catch (e) { return [] } }
+    property int chosen: -1
+    readonly property int chosenIndex: chosen >= 0 && chosen < sessions.length ? chosen : Math.max(0, sessions.findIndex(s => s.id === "hyprland-uwsm"))
+    readonly property var session: sessions.length > 0 ? sessions[chosenIndex].command : fallbackSession
     readonly property bool dry: Quickshell.env("GREETER_DRY") === "1"
     // By shellPath, as the island's lock does: a URL resolved against this file outside its own folder
     // doesn't reach the picture (Quickshell intercepts the config's URLs)
@@ -39,7 +49,9 @@ ShellRoot {
     readonly property string dir: "/var/lib/island-greeter"
     FileView { id: cfgFile; path: root.dir + "/config.json"; blockLoading: true; printErrors: false }
     readonly property var conf: { try { return JSON.parse(cfgFile.text()) } catch (e) { return {} } }
-    readonly property string person: conf.name || user
+    // the chosen pictures and name are `user`'s: the others show their login name and an initial
+    readonly property bool mine: selected === user
+    readonly property string person: mine ? conf.name || user : selected
     readonly property real softness: typeof conf.blur === "number" ? conf.blur : 1
     function asset(name) { return "file://" + Quickshell.shellPath("../assets/" + name) }
 
@@ -94,13 +106,22 @@ ShellRoot {
 
     function start() {
         asking = false; echo = false; sent = false
-        if (Greetd.available) Greetd.createSession(user)
+        if (Greetd.available) Greetd.createSession(selected)
     }
     function submit(text) {
         if (text === "" || going || sent || !asking) return
         asking = false
         sent = true
         Greetd.respond(text)
+    }
+    // Another account: the half-done login is dropped and PAM starts over for the one chosen
+    function pick(name) {
+        if (going || sent || name === selected) return
+        selected = name
+        input.text = ""; note = ""; wrong = false; asking = false
+        if (Greetd.available) { Greetd.cancelSession(); again.restart() }
+        else asking = true
+        input.forceActiveFocus()
     }
     // If launching fails, the faces come back instead of staying dark with the field off.
     function back() { leave.stop(); uiOut.stop(); cap.stop(); playGif = false; going = false; ui = 1; shown = 1 }
@@ -300,7 +321,7 @@ ShellRoot {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 96 * face.u
                         height: width
-                        radius: root.conf.shape === "square" ? 14 * face.u : width / 2
+                        radius: root.mine && root.conf.shape === "square" ? 14 * face.u : width / 2
                         color: root.glass
 
                         Text {
@@ -316,8 +337,8 @@ ShellRoot {
                             id: avatar
                             anchors.fill: parent
                             property string broken: ""
-                            readonly property string mine: root.conf.avatar ?? ""
-                            source: mine !== "" && mine !== broken ? "file://" + root.dir + "/" + mine : root.asset("avatar.gif")
+                            readonly property string mine: root.mine ? root.conf.avatar ?? "" : ""
+                            source: mine !== "" && mine !== broken ? "file://" + root.dir + "/" + mine : root.mine ? root.asset("avatar.gif") : ""
                             onStatusChanged: if (status === Image.Error && mine !== "" && mine !== broken) Qt.callLater(() => broken = mine)
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
@@ -426,6 +447,75 @@ ShellRoot {
                             font.weight: Font.Medium
                             layer.enabled: true
                             layer.effect: Lifted {}
+                        }
+                    }
+                }
+
+                // With several sessions, one pill that names the chosen one and cycles on a click
+                Rectangle {
+                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 40 * face.u }
+                    visible: root.sessions.length > 1
+                    opacity: root.ui
+                    width: sessionName.implicitWidth + 32 * face.u
+                    height: 38 * face.u
+                    radius: height / 2
+                    color: sessionArea.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : root.glass
+
+                    Text {
+                        id: sessionName
+                        anchors.centerIn: parent
+                        text: root.sessions.length > 0 ? root.sessions[root.chosenIndex].name : ""
+                        color: root.ink
+                        font.family: root.font
+                        font.pixelSize: 14 * face.u
+                        font.weight: Font.Medium
+                    }
+                    MouseArea {
+                        id: sessionArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        enabled: !root.going
+                        onClicked: { root.chosen = (root.chosenIndex + 1) % root.sessions.length; input.forceActiveFocus() }
+                    }
+                }
+
+                // With several accounts, one pill each: the chosen one is lit
+                Row {
+                    anchors { left: parent.left; bottom: parent.bottom; margins: 40 * face.u }
+                    spacing: 12 * face.u
+                    opacity: root.ui
+                    visible: root.users.length > 1
+
+                    Repeater {
+                        model: root.users
+
+                        Rectangle {
+                            id: who
+                            required property string modelData
+                            readonly property bool on: modelData === root.selected
+                            width: name.implicitWidth + 32 * face.u
+                            height: 38 * face.u
+                            radius: height / 2
+                            color: on ? root.ink : whoArea.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : root.glass
+
+                            Text {
+                                id: name
+                                anchors.centerIn: parent
+                                text: who.modelData
+                                color: who.on ? "#000000" : root.ink
+                                font.family: root.font
+                                font.pixelSize: 14 * face.u
+                                font.weight: Font.Medium
+                            }
+                            MouseArea {
+                                id: whoArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                enabled: !root.going
+                                onClicked: root.pick(who.modelData)
+                            }
                         }
                     }
                 }

@@ -213,8 +213,9 @@ Singleton {
     Process {
         id: picker
         onRunningChanged: root.picking = running
-        // stderr into stdout: hyprpicker prints the colour, or what stopped it (--quiet leaves errors)
-        command: ["sh", "-c", "sleep 0.4; exec timeout 120 hyprpicker --no-fancy --quiet --format=hex --lowercase-hex 2>&1"]
+        // stderr into stdout: hyprpicker prints the colour, or what stopped it. Not --quiet: it silences the colour too
+        // (tried with a click: no output at all), which is why the picker never gave one back
+        command: ["sh", "-c", "sleep 0.4; exec timeout 120 hyprpicker --no-fancy --format=hex --lowercase-hex 2>&1"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const found = text.match(/#[0-9a-fA-F]{6}/)
