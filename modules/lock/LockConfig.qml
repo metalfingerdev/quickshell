@@ -59,7 +59,7 @@ Singleton {
 		property alias blur: root.blur
 	}
 
-	// Where the greeter reads from: made for you by features/island-greeter (tmpfiles), so no root is needed.
+	// Where the greeter reads from: made for you by features/greeter (tmpfiles), so no root is needed.
 	readonly property string greeterDir: "/var/lib/island-greeter"
 	property bool greeterAvailable: false
 	Process {
