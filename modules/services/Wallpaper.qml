@@ -127,10 +127,12 @@ Singleton {
 
     Component.onCompleted: { query.running = true; reload() }
 
-    // what awww shows now: "<output>: WxH, scale: 1, currently displaying: image: /path"
+    // what awww shows now: "<output>: WxH, scale: 1, currently displaying: image: /path". At login the
+    // daemon starts beside the island and may not answer yet: waiting (as set() does) keeps an empty
+    // answer from reading as a first login, which would put the island's wallpaper over the restored one.
     Process {
         id: query
-        command: ["awww", "query"]
+        command: ["sh", "-c", 'i=0; until awww query 2>/dev/null; do i=$((i+1)); [ "$i" -gt 50 ] && exit 1; sleep 0.2; done']
         stdout: StdioCollector {
             onStreamFinished: {
                 const m = text.match(/image:\s*(.+)$/m)
