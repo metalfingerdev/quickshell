@@ -21,6 +21,21 @@ Item {
         onCancel: harness.escapes++
         onBack: harness.backs++
         onActivity: harness.activity++
+        onNavigated: Config.focusVisible = true      // as Bar.qml wires it
+    }
+
+    // As Bar.qml's pointer handler: the pointer moving over the island hides the highlight again
+    // (the first position is only the baseline, and a still pointer isn't a move).
+    HoverHandler {
+        property point last: Qt.point(-1, -1)
+        onHoveredChanged: if (!hovered) last = Qt.point(-1, -1)
+        onPointChanged: {
+            const p = point.position
+            if (last.x < 0) { last = Qt.point(p.x, p.y); return }
+            if (Math.abs(p.x - last.x) + Math.abs(p.y - last.y) < 3) return
+            last = Qt.point(p.x, p.y)
+            Config.focusVisible = false
+        }
     }
 
     // a view with no keyboard code at all
@@ -135,14 +150,27 @@ Item {
             harness.backs = 0
             harness.activity = 0
             harness.pressed = []
+            Config.focusVisible = false              // a view opened by a click or a keybind
             wait(0)
         }
 
-        function test_first_item_gets_focus() {
+        // What the user sees: a view opens with focus on its first control but no ring; an arrow key
+        // shows the ring where focus went; moving the pointer hides it; Tab brings it back.
+        function test_ring_follows_the_keyboard_not_the_pointer() {
             load(plain)
-            verify(slot.item.a.activeFocus)
-            verify(slot.item.a.keyboardSelected, "keyboardSelected follows focus by default")
-            verify(!slot.item.b.keyboardSelected)
+            const v = slot.item
+            verify(v.a.activeFocus, "the first control has focus")
+            verify(!v.a.keyboardSelected, "opening a view shows no ring")
+            keyClick(Qt.Key_X)
+            verify(!v.a.keyboardSelected, "a key that isn't navigation shows none")
+            keyClick(Qt.Key_Down)
+            verify(v.b.keyboardSelected && !v.a.keyboardSelected, "an arrow shows the ring where focus went")
+            mouseMove(harness, 10, 150)
+            verify(v.b.keyboardSelected, "the pointer arriving isn't a move")
+            mouseMove(harness, 60, 150)
+            verify(!v.b.keyboardSelected && v.b.activeFocus, "the pointer moving hides the ring, focus stays")
+            keyClick(Qt.Key_Tab)
+            verify(v.c.keyboardSelected, "Tab brings it back, though the focused control takes the key itself")
         }
 
         function test_tab_and_arrows_move_and_wrap() {

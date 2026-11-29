@@ -42,6 +42,14 @@ Loader {
         }
     }
 
+    // A control with activeFocusOnTab takes Tab and Backtab itself (Qt moves focus and accepts the key
+    // there), so they never bubble up to onPressed above. The ShortcutOverride Qt sends first does bubble:
+    // count it as navigation, and leave it unaccepted so the key still arrives and Qt still moves focus.
+    Keys.onShortcutOverride: event => {
+        if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) navigated()
+        event.accepted = false
+    }
+
     // Focus moving inside the view is the user too, so it counts as activity, but not as navigation:
     // a click lands here as well.
     Window.onActiveFocusItemChanged: {
