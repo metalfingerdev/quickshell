@@ -118,13 +118,16 @@ Item {
                                 id: card
                                 required property var modelData
                                 readonly property bool keyboardSelected: activeFocus && Config.focusVisible
-                                readonly property bool tools: area.containsMouse || keyboardSelected
+                                // HoverHandler is passive: it stays true while the pointer is over the buttons
+                                // (which sit above `area`), so they can't hide themselves by taking the hover
+                                readonly property bool hovered: hover.hovered
+                                readonly property bool tools: hovered || keyboardSelected
 
                                 width: parent.width
                                 height: Math.max(52, words.implicitHeight + 2 * Config.spaceM)
                                 radius: Config.innerRadius
                                 color: Config.state(root.editing === modelData.id ? Config.secondary : Config.tile,
-                                                    Config.text, area.containsMouse, area.pressed)
+                                                    Config.text, card.hovered, area.pressed)
                                 opacity: root.dragged === modelData.id ? 0.4 : 1
                                 Behavior on color { ColorAnimation { duration: Config.durationFast } }
 
@@ -161,6 +164,8 @@ Item {
                                     color: lane.index === 2 ? Config.dim : Config.text
                                     font.strikeout: lane.index === 2
                                 }
+
+                                HoverHandler { id: hover }
 
                                 ClickArea {
                                     id: area
