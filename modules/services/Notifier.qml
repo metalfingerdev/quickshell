@@ -148,13 +148,14 @@ Singleton {
     function open(id) {
         const i = find(id)
         if (!i) return
-        if (Array.from(i.ref.actions).some(a => a.identifier === "default")) { invoke(id, "default"); return }
         const names = [i.ref.desktopEntry, i.ref.appName].map(x => String(x ?? "").toLowerCase().replace(/\.desktop$/, "")).filter(x => x !== "")
         const win = ToplevelManager.toplevels.values.find(t => names.includes((t.appId ?? "").toLowerCase()))
-        // through Hyprland, which also switches to the window's workspace (activate() does not)
+        // through Hyprland, which also switches to the window's workspace (activate() does not). Done first
+        // and also when the app has a default action: that action raises the window but stays on this workspace.
         const address = win ? Toplevels.addressOf(win) : ""
         if (address) Desktops.focusWindow(address)
         else if (win) win.activate()
+        if (Array.from(i.ref.actions).some(a => a.identifier === "default")) { invoke(id, "default"); return }
         dismiss(id)
     }
 
