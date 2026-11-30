@@ -6,9 +6,9 @@ import Quickshell.Io
 import qs.modules.components
 import "Agenda.js" as Agenda
 
-// What's next in the calendars subscribed to by their secret iCal address, read by island-calendar
+// What's next in the calendars subscribed to by their secret iCal address, read by calendar
 // (calendars.py in this repo, packaged by flake.nix). An address is a secret, so it's added
-// in a terminal, never through the shell: `island-calendar add`, then paste it (it goes in on stdin,
+// in a terminal, never through the shell: `calendar add`, then paste it (it goes in on stdin,
 // where no one else can read it). What it kept at the last read shows at once; then a read every
 // quarter of an hour while any is subscribed, and again when the network comes back after one that
 // didn't. From Nihil-Shell's Calendar (MIT: nixos-dotfiles, modules/features/nilo-agent/LICENSE).
@@ -75,7 +75,7 @@ Singleton {
     Process {
         id: syncer
         property bool again: false
-        command: ["island-calendar", "sync"]
+        command: ["calendar", "sync"]
         stdout: StdioCollector { onStreamFinished: root.take(text) }
         onExited: if (syncer.again) { syncer.again = false; syncAgain.restart() }
     }

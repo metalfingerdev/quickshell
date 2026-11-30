@@ -60,7 +60,7 @@ Singleton {
 	}
 
 	// Where the greeter reads from: made for you by features/greeter (tmpfiles), so no root is needed.
-	readonly property string greeterDir: "/var/lib/island-greeter"
+	readonly property string greeterDir: "/var/lib/greeter"
 	property bool greeterAvailable: false
 	Process {
 		command: ["test", "-w", root.greeterDir]

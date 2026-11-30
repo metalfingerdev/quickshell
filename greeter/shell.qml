@@ -46,7 +46,7 @@ ShellRoot {
     // doesn't reach the picture (Quickshell intercepts the config's URLs)
     // What the island copied here for it (Settings, Lock screen: Login screen): config.json says which
     // pictures, and the name, shape and softness. Missing or broken, the shipped ones show.
-    readonly property string dir: "/var/lib/island-greeter"
+    readonly property string dir: "/var/lib/greeter"
     FileView { id: cfgFile; path: root.dir + "/config.json"; blockLoading: true; printErrors: false }
     readonly property var conf: { try { return JSON.parse(cfgFile.text()) } catch (e) { return {} } }
     // the chosen pictures and name are `user`'s: the others show their login name and an initial

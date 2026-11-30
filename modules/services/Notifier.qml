@@ -151,7 +151,10 @@ Singleton {
         if (Array.from(i.ref.actions).some(a => a.identifier === "default")) { invoke(id, "default"); return }
         const names = [i.ref.desktopEntry, i.ref.appName].map(x => String(x ?? "").toLowerCase().replace(/\.desktop$/, "")).filter(x => x !== "")
         const win = ToplevelManager.toplevels.values.find(t => names.includes((t.appId ?? "").toLowerCase()))
-        if (win) win.activate()
+        // through Hyprland, which also switches to the window's workspace (activate() does not)
+        const address = win ? Toplevels.addressOf(win) : ""
+        if (address) Desktops.focusWindow(address)
+        else if (win) win.activate()
         dismiss(id)
     }
 

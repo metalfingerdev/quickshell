@@ -208,9 +208,9 @@ key) every half hour for one place; only its coordinates go out. Its target is `
 | `qs ipc call weather status` | the place and what was last read, as JSON |
 
 `Calendar.qml` shows what's next in calendars subscribed to by their secret iCal address, read by
-`island-calendar` (`calendars.py` in this repo, packaged by its `flake.nix`) every quarter of an
+`calendar` (`calendars.py` in this repo, packaged by its `flake.nix`) every quarter of an
 hour. An address is a secret, so it's added in a terminal, never through the shell: run
-`island-calendar add` and paste it (`island-calendar list` and `remove <id>` for the rest). Its
+`calendar add` and paste it (`calendar list` and `remove <id>` for the rest). Its
 target is `calendar`:
 
 | Command | Effect |
