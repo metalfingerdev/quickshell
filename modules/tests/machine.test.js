@@ -28,6 +28,10 @@ const alert = (view, priority) => ({ type: E.Alert, view, priority })
 const CRIT = REG[V.Notifications].critical
 
 let pass = 0, fail = 0
+{   // Home: from a toast with a view stacked under it and one queued, all the way to rest
+    const s = run(M.initial(V.Compact, false), open(V.Settings), alert(V.Notifications, CRIT), E.Home)
+    assert.strictEqual(s.phase, P.Rest); assert.strictEqual(s.history.length, 0); assert.strictEqual(s.queued, -1)
+}
 function test(name, fn) {
     try { fn(); pass++; console.log("  ok   " + name) }
     catch (err) { fail++; console.log("  FAIL " + name + "\n         " + err.message.split("\n")[0]) }

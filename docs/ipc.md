@@ -16,6 +16,7 @@ default.
 | `qs ipc call island screens` | list screen names, one per line |
 | `qs ipc call island close` | close the current view |
 | `qs ipc call island back` | go back one step in history |
+| `qs ipc call island home` | back to the resting view from anything: toasts, stacked views and queued alerts included (the keyboard's way out of a toast) |
 | `qs ipc call island autohide <true\|false>` | set auto-hide |
 | `qs ipc call island toggleAutohide` | toggle auto-hide |
 | `qs ipc call island palette <name>` | a preset palette; `palettes` lists them |
@@ -207,7 +208,7 @@ key) every half hour for one place; only its coordinates go out. Its target is `
 | `qs ipc call weather status` | the place and what was last read, as JSON |
 
 `Calendar.qml` shows what's next in calendars subscribed to by their secret iCal address, read by
-`island-calendar` (nixos-dotfiles, `modules/features/quickshell/calendars.py`) every quarter of an
+`island-calendar` (`calendars.py` in this repo, packaged by its `flake.nix`) every quarter of an
 hour. An address is a secret, so it's added in a terminal, never through the shell: run
 `island-calendar add` and paste it (`island-calendar list` and `remove <id>` for the rest). Its
 target is `calendar`:
@@ -247,7 +248,7 @@ in and out, a battery warning, an activity done or failed. Its target is `sounds
 |---|---|
 | `qs ipc call notifications close` | close the top popup (it stays in the center) |
 | `qs ipc call notifications closeAll` | close all popups |
-| `qs ipc call notifications action` | run the top popup's default action |
+| `qs ipc call notifications action` | go to the top popup's app (its default action, else its window) |
 | `qs ipc call notifications pop` | pop the newest closed notification up again |
 | `qs ipc call notifications clear` | dismiss everything |
 
@@ -267,7 +268,7 @@ bind = SUPER, H, exec, qs ipc call island open tabs
 bind  = SUPER, B, exec, qs ipc call island peek true          # hold Super+B to show the clock
 bindr = SUPER, B, exec, qs ipc call island peek false
 bind = SUPER, Z, exec, qs ipc call island togglePeek          # or: Super+Z shows it, Super+Z again hides it
-bind = SUPER, Escape, exec, qs ipc call island close
+bind = SUPER, Escape, exec, qs ipc call island home
 bind = SUPER, N, exec, qs ipc call island open notifications
 ```
 

@@ -393,6 +393,7 @@ QtObject {
     // privacy dots beside the island (fixed: they mean the same thing in every palette)
     readonly property color microphone: "#ff9f1a"
     readonly property color camera: "#35ff72"
+    readonly property color screenShare: "#5ac8fa"
     readonly property color recording: "#ff5449"
 
     // One glyph per thing, so the same thing looks the same everywhere it appears.

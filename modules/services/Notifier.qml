@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import Quickshell.Services.Notifications
 import qs.modules.components
 
@@ -39,6 +40,8 @@ Singleton {
 
     property var items: []
     readonly property int count: items.length
+    // not yet seen in the center: a toast that timed out or was closed still counts
+    readonly property int unread: items.filter(i => !i.seen).length
     readonly property var popups: items.filter(i => i.popup && i.critical)
                                        .concat(items.filter(i => i.popup && !i.critical))
 
@@ -66,7 +69,7 @@ Singleton {
 
     function entry(n, popup, count) {
         return { id: n.id, ref: n, critical: n.urgency === NotificationUrgency.Critical,
-                 popup: popup, count: count, time: Date.now() }
+                 popup: popup, count: count, time: Date.now(), seen: false }
     }
 
     function watch(n) {
@@ -134,8 +137,23 @@ Singleton {
         transient.forEach(i => i.ref.expire())          // -> closed -> remove
     }
 
+    // The center was open: everything in it has been seen.
+    function markSeen() { if (unread > 0) items = items.map(i => i.seen ? i : Object.assign({}, i, { seen: true })) }
+
     function close(id) { hide([id]) }
     function closeAll() { hide(popups.map(i => i.id)) }
+
+    // Take the person to the app that sent it: its default action if it has one, else its window (the
+    // app's id is the desktop-entry hint, or failing that its name). Done with it afterwards.
+    function open(id) {
+        const i = find(id)
+        if (!i) return
+        if (Array.from(i.ref.actions).some(a => a.identifier === "default")) { invoke(id, "default"); return }
+        const names = [i.ref.desktopEntry, i.ref.appName].map(x => String(x ?? "").toLowerCase().replace(/\.desktop$/, "")).filter(x => x !== "")
+        const win = ToplevelManager.toplevels.values.find(t => names.includes((t.appId ?? "").toLowerCase()))
+        if (win) win.activate()
+        dismiss(id)
+    }
 
     // Run an action ("default" = the body was clicked). Not resident = it is done afterwards.
     function invoke(id, identifier) {
@@ -192,7 +210,7 @@ Singleton {
 
         function close(): void    { const p = root.popups[0]; if (p) root.close(p.id) }
         function closeAll(): void { root.closeAll() }
-        function action(): void   { const p = root.popups[0]; if (p) root.invoke(p.id, "default") }
+        function action(): void   { const p = root.popups[0]; if (p) root.open(p.id) }
         function pop(): void      { root.pop() }
         function clear(): void    { root.dismissAll() }
     }

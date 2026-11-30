@@ -27,7 +27,7 @@ Item {
             icon: "dock_to_bottom"
             title: "Island"
             subtitle: (Config.style === "notch" ? "Notch" : "Floating") + "  ·  " + Math.round(Config.scale * 100) + " %"
-                      + (Engine.autoHide ? "  ·  Hides when not in use" : "")
+                      + (Engine.autoHideSetting ? "  ·  Hides when not in use" : "")
             onBack: Engine.back()
         }
 
@@ -72,11 +72,11 @@ Item {
                 width: parent.width
                 title: "Hide when not in use"
                 icon: "visibility_off"
-                checked: Engine.autoHide
+                checked: Engine.autoHideSetting
                 onFlipped: on => Engine.setAutoHide(on)
             }
             Segmented {
-                visible: Engine.autoHide
+                visible: Engine.autoHideSetting
                 width: parent.width
                 options: [{ key: "strip", label: "Handle when hidden" }, { key: "none", label: "No handle" }]
                 current: Config.handle

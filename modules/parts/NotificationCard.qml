@@ -7,10 +7,10 @@ import qs.modules.services
 
 // One notification as a card (Material 3): the app's icon in a circle, "app · time", the summary,
 // up to two lines of body, its named actions, and a close button. A critical one has a red edge.
-//   center: true   (the notification center) click or Enter: default action, x or Delete: dismiss.
+//   center: true   (the notification center) click or Enter: go to the app, x or Delete: dismiss.
 //                  Focusable: Tab/arrows reach it
-//   center: false  (a popup) left click: close it (it stays in the center), middle: default action,
-//                  right: close all, x: close
+//   center: false  (a popup) left click: go to the app, middle or x: close it (it stays in the center),
+//                  right: close all
 Rectangle {
     id: root
 
@@ -42,7 +42,11 @@ Rectangle {
     }
 
     activeFocusOnTab: center
-    function press() { Notifier.invoke(modelData.id, "default") }
+    // The island holds the keyboard in the center, and a window can't take it meanwhile: close first.
+    function press() {
+        const id = modelData.id
+        if (center) Engine.closeThen(() => Notifier.open(id)); else Notifier.open(id)
+    }
     Keys.onDeletePressed: { Engine.key(); Notifier.dismiss(modelData.id) }
 
     implicitWidth: 420
@@ -57,10 +61,9 @@ Rectangle {
         id: area
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         onClicked: mouse => {
-            const id = root.modelData.id
-            if (root.center || mouse.button === Qt.MiddleButton) Notifier.invoke(id, "default")
-            else if (mouse.button === Qt.RightButton) Notifier.closeAll()
-            else Notifier.close(id)
+            if (mouse.button === Qt.RightButton && !root.center) Notifier.closeAll()
+            else if (mouse.button === Qt.MiddleButton && !root.center) Notifier.close(root.modelData.id)
+            else root.press()
         }
     }
 

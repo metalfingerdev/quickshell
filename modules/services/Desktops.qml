@@ -162,6 +162,31 @@ Singleton {
         const wanted = Number(id)
         return Number.isFinite(wanted) ? monitors.find(m => Number(m.id) === wanted) ?? null : null
     }
+    // A fullscreen window on what the screen shows: its workspace, or the special one open over it
+    // (the normal workspace's `hasFullscreen` knows nothing about the special one's windows).
+    function fullscreenOn(screen) {
+        const m = screen ? Hyprland.monitorFor(screen) : null
+        if (!m) return false
+        const special = m.lastIpcObject?.specialWorkspace?.name ?? ""
+        if (special !== "") {
+            const ws = Hyprland.workspaces.values.find(w => w.name === special)
+            return (ws?.lastIpcObject?.hasfullscreen ?? ws?.hasFullscreen) ?? false
+        }
+        return m.activeWorkspace?.hasFullscreen ?? false
+    }
+    // Quickshell only follows a fullscreen toggle on the normal workspace a monitor shows, and its copy of
+    // the monitor knows a special workspace opened or closed only at the next refresh. So ask again on
+    // those events (always, not only while a view is open: the island's auto-hide reads this).
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            const name = String(event?.name ?? "")
+            if (name === "fullscreen" || name === "activespecial" || name === "activespecialv2") {
+                Hyprland.refreshMonitors()
+                Hyprland.refreshWorkspaces()
+            }
+        }
+    }
     function highestId(fromId) {
         let highest = -1
         for (const id of workspaceIds) if (id >= fromId && id > highest) highest = id

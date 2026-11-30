@@ -34,7 +34,7 @@ Scope {
     readonly property int space: gap + Math.ceil(36 * Config.scale)
 
     // no handle over a fullscreen window: it would sit on the video or the game; the hot zone still reveals
-    readonly property bool fullscreen: Hyprland.monitorFor(screen)?.activeWorkspace?.hasFullscreen ?? false
+    readonly property bool fullscreen: Desktops.fullscreenOn(screen)
     readonly property bool strip: Engine.hidden && Config.handle === "strip" && !fullscreen
     readonly property real stripW: Config.tv("stripW", 96)
     readonly property real stripH: Config.tv("stripH", 5)
@@ -442,7 +442,8 @@ Scope {
             Repeater {
                 model: [
                     { on: Privacy.microphone, color: Config.microphone },
-                    { on: Privacy.camera,     color: Config.camera }
+                    { on: Privacy.camera,     color: Config.camera },
+                    { on: Privacy.screen,     color: Config.screenShare }
                 ]
 
                 Item {

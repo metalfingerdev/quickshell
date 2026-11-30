@@ -13,7 +13,10 @@ Singleton {
     readonly property bool microphone: groups.some(g => isSource(g?.source, PwNodeType.AudioSource) && isStream(g?.target))
     readonly property bool camera: polledCamera
                                 || groups.some(g => isSource(g?.source, PwNodeType.VideoSource) && isStream(g?.target))
-    readonly property bool active: microphone || camera
+    // Any app capturing the screen (a browser's share, OBS, Discord, wf-recorder): the portal's capture is
+    // a video *stream* node, not a device, linked to another stream that reads it.
+    readonly property bool screen: groups.some(g => has(g?.source, PwNodeType.VideoSource) && isStream(g?.source) && isStream(g?.target))
+    readonly property bool active: microphone || camera || screen
 
     readonly property var groups: Array.from(Pipewire.linkGroups?.values ?? [])
 

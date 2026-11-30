@@ -92,13 +92,21 @@ QtObject {
     function open(v, x)    { send({ type: Machine.Event.Open, view: v, x: x }) }
     function close()       { send({ type: Machine.Event.Close }) }
     function back()        { send({ type: Machine.Event.Back }) }
+    function home()        { send({ type: Machine.Event.Home }) }
     function alert(v, priority) { send({ type: Machine.Event.Alert, view: v, priority: priority }) }
     // Reaching a screen's top edge while the island is idle moves it there; otherwise it stays put.
     function edge(on, name) {
         if (on && name !== undefined && idle) setScreen(name)
         send({ type: on ? Machine.Event.Reach : Machine.Event.Retreat })
     }
-    function setAutoHide(on)   { send({ type: Machine.Event.Mode, on: on }) }
+    // `autoHide` is what the machine is doing: the user's setting, or a fullscreen window on the
+    // screen (Triggers). Settings and IPC read and write only the setting, so a fullscreen window's
+    // temporary hiding never changes it.
+    property bool autoHideSetting: false
+    property bool fullscreenHide: false
+    function setAutoHide(on)   { autoHideSetting = on; syncHide() }
+    function setFullscreenHide(on) { fullscreenHide = on; syncHide() }
+    function syncHide()        { send({ type: Machine.Event.Mode, on: autoHideSetting || fullscreenHide }) }
     function hover(on, beside) { send({ type: on ? Machine.Event.Hover : Machine.Event.Leave, beside: !!beside }) }
     function peek(on)      { send({ type: on ? Machine.Event.Peek : Machine.Event.Unpeek }) }
     // The peek key as one binding: press to show, press again to hide. Reads the snapshot, so it never

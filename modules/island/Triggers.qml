@@ -42,15 +42,11 @@ Scope {
         }
     }
 
-    // A fullscreen window on the island's screen turns auto-hide on, and its end turns it back off, so
-    // the island isn't drawn over a game or a video (it's on the overlay layer). Only undone if it was
-    // turned on here: auto-hide chosen in Settings stays.
-    readonly property bool fullscreen: (Engine.screen ? Hyprland.monitorFor(Engine.screen) : null)?.activeWorkspace?.hasFullscreen ?? false
-    property bool hidForFullscreen: false
-    onFullscreenChanged: {
-        if (fullscreen && !Engine.autoHide) { hidForFullscreen = true; Engine.setAutoHide(true) }
-        else if (!fullscreen && hidForFullscreen) { hidForFullscreen = false; Engine.setAutoHide(false) }
-    }
+    // A fullscreen window on the island's screen hides the island, so it isn't drawn over a game or a
+    // video (it's on the overlay layer). This is separate from the "Hide when not in use" setting,
+    // which it never changes.
+    readonly property bool fullscreen: Desktops.fullscreenOn(Engine.screen)
+    onFullscreenChanged: Engine.setFullscreenHide(fullscreen)
     // a program asks for root: the prompt comes up whatever is open, and goes when it is answered
     Connections {
         target: Auth
@@ -151,6 +147,13 @@ Scope {
     readonly property bool notifications: Engine.view === Engine.View.Notifications
     readonly property bool popupShown: notifications && Engine.toast
     readonly property bool centerShown: notifications && Engine.pinned
+
+    onCenterShownChanged: if (centerShown) Notifier.markSeen()
+    Connections {
+        target: Notifier
+        enabled: root.centerShown
+        function onCountChanged() { Notifier.markSeen() }
+    }
 
     // Popups count down only while on screen and not under the pointer.
     Binding { target: Notifier; property: "held"; value: !root.popupShown || Engine.hovered }

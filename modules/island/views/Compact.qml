@@ -188,6 +188,37 @@ Item {
             color: Config.dim
         }
 
+        // something unread in the notification center
+        Icon {
+            visible: Notifier.unread > 0
+            anchors.verticalCenter: parent.verticalCenter
+            name: "notifications_unread"
+            size: 16
+            filled: true
+            color: Config.primary
+        }
+
+        // low or critical, and not charging: the level, since the bolt is the only other battery sign
+        Row {
+            visible: Energy.present && Energy.percent >= 0 && Energy.level !== "ok" && !Energy.charging && !Energy.plugged
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Config.spaceXs
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                name: Energy.glyph
+                size: 16
+                filled: true
+                color: Energy.level === "critical" ? Config.bad : Config.warn
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Energy.percent + "%"
+                color: Energy.level === "critical" ? Config.bad : Config.warn
+                font.weight: Font.DemiBold
+                font.features: { "tnum": 1 }
+            }
+        }
+
         Icon {
             visible: Energy.charging
             anchors.verticalCenter: parent.verticalCenter

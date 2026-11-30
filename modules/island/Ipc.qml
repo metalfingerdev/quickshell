@@ -53,9 +53,12 @@ IpcHandler {
 
     function close(): void { Engine.close() }
     function back(): void  { Engine.back() }
+    // Whatever is showing, toasts and what waits behind them included, back to the resting view. One
+    // binding for the keyboard, since a toast never takes it (Super+Escape).
+    function home(): void  { Notifier.closeAll(); Engine.home() }
 
     function autohide(on: bool): void { Engine.setAutoHide(on) }
-    function toggleAutohide(): void   { Engine.setAutoHide(!Engine.autoHide) }
+    function toggleAutohide(): void   { Engine.setAutoHide(!Engine.autoHideSetting) }
     function palette(name: string): void {
         if (Config.palettes[name] === undefined) return
         Config.name = name

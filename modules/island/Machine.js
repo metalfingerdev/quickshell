@@ -12,7 +12,7 @@
 var Phase = { Hidden: "hidden", Rest: "rest", Peek: "peek", Pinned: "pinned", Toast: "toast" }
 var Event = { Hover: "hover", Leave: "leave", Reach: "reach", Retreat: "retreat", Mode: "mode",
               Peek: "peek", Unpeek: "unpeek",
-              Open: "open", Close: "close", Back: "back", Alert: "alert", Key: "key", Expire: "expire" }
+              Open: "open", Close: "close", Home: "home", Back: "back", Alert: "alert", Key: "key", Expire: "expire" }
 
 function initial(restView, autoHide) {
     return { phase: autoHide ? Phase.Hidden : Phase.Rest, view: restView, prio: 0,
@@ -153,6 +153,13 @@ function toastEnd(s, e, cfg) {
     return s.autoHide ? toHidden(s, e, cfg) : rest(s, e, cfg)
 }
 
+// Home: all the way back to the resting view, whatever is open, stacked under it or waiting. The
+// keyboard's way out of a toast, which never takes the keyboard (Close only steps back or on to the next).
+function home(s, e, cfg) {
+    const c = set(s, { history: [], queued: -1, queuedPrio: -1 })
+    return c.autoHide ? toHidden(c, e, cfg) : rest(c, e, cfg)
+}
+
 // With no peek view, hovering just holds the linger timer (rearm sees "holding" and drops it). So does the
 // tray beside the island (`beside`): a peek would grow the island and slide the tray, which rides its edge,
 // out from under the pointer.
@@ -218,6 +225,7 @@ table[Phase.Rest] = {
     [Event.Expire]:  lapse
 }
 table[Phase.Peek] = {
+    [Event.Home]:    home,
     [Event.Leave]:   letGo,
     [Event.Open]:    toPinned,
     [Event.Alert]:   alertPinned,
@@ -226,6 +234,7 @@ table[Phase.Peek] = {
     [Event.Expire]:  toRest
 }
 table[Phase.Pinned] = {
+    [Event.Home]:    home,
     [Event.Hover]:   rearm,                // wanted() sees "holding" and drops the timer
     [Event.Leave]:   unheld,               // ...and sees "not holding" and restarts it (or shows the alert it held back)
     [Event.Reach]:   rearm,
@@ -238,6 +247,7 @@ table[Phase.Pinned] = {
     [Event.Expire]:  toRest
 }
 table[Phase.Toast] = {
+    [Event.Home]:    home,
     [Event.Hover]:   rearm,
     [Event.Leave]:   rearm,
     [Event.Reach]:   rearm,
