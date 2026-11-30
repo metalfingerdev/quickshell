@@ -1,0 +1,44 @@
+{
+  # Quickshell plus what the island calls: the WebP/Qt image plugins nixpkgs' quickshell lacks, the
+  # clipboard history, the colour picker, typing, night light and screen record, the sound theme and
+  # Unicode's emoji list (both found through XDG_DATA_DIRS), and `island-calendar` (calendars.py). Optional:
+  # without Nix, install the same by hand. The config is still ~/.config/quickshell.
+  description = "Quickshell with the programs the island calls";
+
+  inputs.nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+
+  outputs = { self, nixpkgs }:
+    let
+      mkPackage = pkgs:
+        let
+          tools = with pkgs; [ hyprsunset wf-recorder cliphist wl-clipboard hyprpicker wtype ];
+          data = [ pkgs.sound-theme-freedesktop pkgs.unicode-emoji ];
+          # What's next in the calendars (services/Calendar.qml): iCal subscriptions, read with the Python
+          # that understands their repeats and time zones. An address is a secret, so it's added in a
+          # terminal: `island-calendar add`, then paste it.
+          calendar = pkgs.writeShellScriptBin "island-calendar" ''
+            exec ${pkgs.python3.withPackages (ps: [ ps.icalendar ps.recurring-ical-events ])}/bin/python3 -I ${self}/calendars.py "$@"
+          '';
+        in
+        pkgs.symlinkJoin {
+          name = "quickshell-island";
+          paths = [ pkgs.quickshell calendar ] ++ tools;
+          nativeBuildInputs = [ pkgs.makeWrapper ];
+          # a wrapper, not an override: that would rebuild quickshell from source on every nixpkgs update
+          postBuild = ''
+            for bin in quickshell qs; do
+              wrapProgram $out/bin/$bin \
+                --prefix QT_PLUGIN_PATH : ${pkgs.qt6.qtimageformats}/${pkgs.qt6.qtbase.qtPluginPrefix} \
+                --suffix PATH : ${pkgs.lib.makeBinPath (tools ++ [ calendar ])} \
+                --suffix XDG_DATA_DIRS : ${pkgs.lib.makeSearchPath "share" data}
+            done
+          '';
+          meta.mainProgram = "quickshell";
+        };
+    in
+    {
+      lib.mkPackage = mkPackage;
+      packages = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" ]
+        (system: { default = mkPackage nixpkgs.legacyPackages.${system}; });
+    };
+}
