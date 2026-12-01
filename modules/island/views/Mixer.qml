@@ -50,19 +50,19 @@ Panel {
             : Audio.streams.length === 1 ? "1 app playing sound" : Audio.streams.length + " apps playing sound"
     actions: [
         Pill {
-            visible: Defaults.usable("mixer")
-            kind: "text"
-            icon: "terminal"
-            text: Defaults.label("mixer")
-            shortcut: "t"
-            onClicked: Engine.closeThen(() => Defaults.run("mixer"))
-        },
-        Pill {
             kind: "text"
             icon: Config.symbol.media
             iconSize: 22
             shortcut: "m"
             onClicked: Engine.open(Engine.View.Media)
+        },
+        Pill {
+            visible: Defaults.usable("mixer")
+            implicitHeight: 48
+            icon: "terminal"
+            text: Defaults.label("mixer")
+            shortcut: "t"
+            onClicked: Engine.closeThen(() => Defaults.run("mixer"))
         }]
     spacing: Config.spaceL
     keys: [["← →", "volume, on a slider"], ["Space", "mute"], ["O I", "output, input device"], ["M", "media"], ["⌫", "back"], ["Esc", "close"]]
