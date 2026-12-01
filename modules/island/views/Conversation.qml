@@ -42,9 +42,11 @@ Item {
                                                                : Math.min(list.contentHeight + 2 * Config.spaceM, 440)
 
     // wider than a notification popup (480): an answer, not a line
-    implicitWidth: peek ? 600 : full ? Engine.roomWidth : 780
+    // full screen covers the screen itself, edge to edge (Bar: `cover`), at the island's Size like any view
+    readonly property bool cover: full && !peek
+    implicitWidth: peek ? 600 : full ? Engine.screenW / Config.scale : 780
     implicitHeight: peek ? peekCard.height + 16
-                         : full ? Engine.room
+                         : full ? Engine.screenH / Config.scale
                                 : 2 * pad + header.implicitHeight + Config.spaceM + stageH + Config.spaceM + bottomBox.implicitHeight
 
     // the model loads while you get to the question (as Nilo does while you type)

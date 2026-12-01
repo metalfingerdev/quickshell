@@ -29,6 +29,8 @@ Scope {
     readonly property real gap: Config.tv("gap", notch ? 0 : 8)
     Binding { target: Engine; property: "room"; value: root.screen.height - 2 * root.gap - 24; when: root.active }
     Binding { target: Engine; property: "roomWidth"; value: root.screen.width - 2 * root.edgePad; when: root.active }
+    Binding { target: Engine; property: "screenW"; value: root.screen.width; when: root.active }
+    Binding { target: Engine; property: "screenH"; value: root.screen.height; when: root.active }
     readonly property real edgePad: Config.tv("edgePad", 8)
     readonly property real hotZone: Config.tv("hotZone", 4)
     readonly property bool debug: Engine.debug
@@ -50,11 +52,17 @@ Scope {
     // from it (Lock.qml); unlocked, it shrinks back from there. A view open then closes first.
     readonly property bool covering: Session.covering && active
     onCoveringChanged: if (covering) Engine.close()
+    // A view that asks for the whole screen (`cover`, the agent's full screen) gets what the lock gets: the surface
+    // grows to the screen's edges, solid. Unlike covering, the view stays, and the island stays open and takes keys as usual.
+    readonly property bool filling: active && !covering && current.item?.cover === true
+    readonly property bool wholeScreen: covering || filling
     // covering the screen the island is solid, whatever its opacity: it hides the screen as the lock comes
     // Never below hyprland's ignore_alpha (look.lua, 0.01) and the glass mask's threshold (plugins.lua): at 0 the
     // island would draw nothing, and the glass, which takes its shape from what is drawn, would go with it.
     // 3/255 is that and no more: a shape for the glass, with no tint of the dark or light colour on it.
-    property color fill: covering ? Qt.rgba(Config.surface.r, Config.surface.g, Config.surface.b, 1)
+    // Filling it is the colour of the containers on it (Config.tile), so the view reads as one sheet, not boxes on a backdrop.
+    property color fill: filling ? Qt.rgba(Config.tile.r, Config.tile.g, Config.tile.b, 1)
+                       : covering ? Qt.rgba(Config.surface.r, Config.surface.g, Config.surface.b, 1)
                                   : Qt.rgba(Config.island.r, Config.island.g, Config.island.b, Math.max(0.012, Config.islandAlpha))
     Behavior on fill { ColorAnimation { duration: Config.durationMedium } }
     onTargetChanged: show()
@@ -223,7 +231,7 @@ Scope {
             offset: Qt.vector2d(0, lift)
             blur: open ? Config.tv("shadowBlurOpen", 56) : Config.tv("shadowBlur", 22)
             color: Qt.rgba(0, 0, 0, open ? Config.tv("shadowAlphaOpen", 0.5) : Config.tv("shadowAlpha", 0.42))
-            opacity: Engine.hidden || root.covering ? 0 : Math.max(0, Math.min(1, (Config.islandAlpha - 0.3) / 0.5)) * Config.shadowStrength
+            opacity: Engine.hidden || root.wholeScreen ? 0 : Math.max(0, Math.min(1, (Config.islandAlpha - 0.3) / 0.5)) * Config.shadowStrength
 
             Behavior on lift    { Motion {} }
             Behavior on blur    { Motion {} }
@@ -339,10 +347,10 @@ Scope {
                 restoreMode: Binding.RestoreNone
             }
 
-            width: root.covering ? overlay.width : root.strip ? root.stripW : viewW
-            height: root.covering ? overlay.height : root.strip ? root.stripH : viewH
-            x: root.covering ? 0 : root.abscissa(width, root.anchor)
-            y: root.covering ? 0 : root.strip ? 0 : Engine.hidden ? -height - root.gap : root.gap
+            width: root.wholeScreen ? overlay.width : root.strip ? root.stripW : viewW
+            height: root.wholeScreen ? overlay.height : root.strip ? root.stripH : viewH
+            x: root.wholeScreen ? 0 : root.abscissa(width, root.anchor)
+            y: root.wholeScreen ? 0 : root.strip ? 0 : Engine.hidden ? -height - root.gap : root.gap
 
             // callLater coalesces the burst of x/y/w/h changes into one snap
             onXChanged:      Qt.callLater(root.snap)
@@ -366,7 +374,7 @@ Scope {
             y: root.sy
             width: Math.min(12, root.sh / 2)
             height: width
-            visible: root.notch && root.sh > 1
+            visible: root.notch && root.sh > 1 && !root.filling
             opacity: root.arrival
             preferredRendererType: Shape.CurveRenderer
 
@@ -427,7 +435,7 @@ Scope {
                     property int view: -1                  // what it was asked to hold
                     // The island's Size, unless the view would then be taller or wider than the screen: a tall view
                     // (Theme, the Dashboard) is shrunk to fit instead of running off it, where nothing could reach it.
-                    readonly property real fit: item ? Math.min(Config.scale,
+                    readonly property real fit: item?.cover === true ? Config.scale : item ? Math.min(Config.scale,
                         Engine.room / Math.max(1, item.implicitHeight),
                         (root.screen.width - 2 * root.edgePad) / Math.max(1, item.implicitWidth)) : Config.scale
                     readonly property real viewW: item ? Math.round(item.implicitWidth * fit) : 0
@@ -468,7 +476,7 @@ Scope {
     // window of its own, off the glass layer, so neither takes a glass edge of its own.
     PanelWindow {
         screen: root.screen
-        visible: root.active && !root.covering
+        visible: root.active && !root.wholeScreen
         anchors { top: true; left: true; right: true }
         implicitHeight: 64
         exclusionMode: ExclusionMode.Ignore

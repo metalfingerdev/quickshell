@@ -137,6 +137,8 @@ QtObject {
     // so its header and key hints always fit
     property real room: 1040
     property real roomWidth: 1880          // and how wide (Bar sets it): a view that fills the screen, as the agent's full screen does
+    property real screenW: 1920            // the screen itself (Bar sets it), for a view that covers all of it (`cover`)
+    property real screenH: 1080
     property bool hasKeyboard: false   // Bar: the island's window has the keyboard right now
     property int releaseMs: 200
     property var afterRelease: []
