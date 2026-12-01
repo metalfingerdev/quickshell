@@ -7,8 +7,8 @@ QtObject {
 
     readonly property var entries: [
         { name: "compact",    priority: 0, timeout: 0,    view: Engine.View.Compact,    url: Qt.resolvedUrl("views/Compact.qml") },
-        { name: "expanded",   follows: true, priority: 2, timeout: 6000, view: Engine.View.Expanded,   url: Qt.resolvedUrl("views/Expanded.qml") },
-        { name: "tabs",       follows: true, priority: 2, timeout: 8000, view: Engine.View.Tabs,       url: Qt.resolvedUrl("views/Tabs.qml") },
+        { name: "expanded",   priority: 2, timeout: 6000, view: Engine.View.Expanded,   url: Qt.resolvedUrl("views/Expanded.qml") },
+        { name: "tabs",       priority: 2, timeout: 8000, view: Engine.View.Tabs,       url: Qt.resolvedUrl("views/Tabs.qml") },
         { name: "dashboard",  priority: 2, timeout: 12000, view: Engine.View.Dashboard, url: Qt.resolvedUrl("views/Dashboard.qml") },
         { name: "network",    priority: 2, timeout: 5000, view: Engine.View.Network,    url: Qt.resolvedUrl("views/Network.qml") },
         { name: "launcher",   priority: 2, timeout: 8000, view: Engine.View.Launcher,   url: Qt.resolvedUrl("views/Launcher.qml") },
@@ -48,7 +48,7 @@ QtObject {
         { name: "system",     aliases: ["stats"],    priority: 2, timeout: 8000, view: Engine.View.System,   url: Qt.resolvedUrl("views/System.qml") },
         { name: "weather",    aliases: ["forecast"], priority: 2, timeout: 8000, view: Engine.View.Weather,  url: Qt.resolvedUrl("views/Forecast.qml") },
         { name: "agenda",     aliases: ["events", "schedule"], priority: 2, timeout: 8000, view: Engine.View.Agenda, url: Qt.resolvedUrl("views/Schedule.qml") },
-        { name: "tray",       aliases: ["systray"], follows: true, priority: 2, timeout: 8000, view: Engine.View.Tray, url: Qt.resolvedUrl("views/TrayMenu.qml") },
+        { name: "tray",       aliases: ["systray"], priority: 2, timeout: 8000, view: Engine.View.Tray, url: Qt.resolvedUrl("views/TrayMenu.qml") },
         { name: "generations", aliases: ["updates", "nixos"], priority: 2, timeout: 12000, view: Engine.View.Generations, url: Qt.resolvedUrl("views/History.qml") },
         // timeout 0: a board being sorted stays until Escape or a click outside, as the agent does
         { name: "tasks",      aliases: ["todo", "kanban", "board"], priority: 2, timeout: 0, view: Engine.View.Tasks, url: Qt.resolvedUrl("views/Board.qml") },
@@ -76,7 +76,6 @@ QtObject {
     }
     function timeout(view)   { return get(view)?.timeout ?? 0 }
     // opened at the click, and what is opened after it stays there (Machine.anchor)
-    function follows(view)   { return !!get(view)?.follows }
     function queues(view)    { return !!get(view)?.queue }
     function name(view)      { return get(view)?.name ?? "?" }
 }

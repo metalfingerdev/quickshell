@@ -62,7 +62,7 @@ QtObject {
     property int hoverMs: 140
     property int hideMs: 700
     property bool debug: false
-    // Settings: a view that follows (Registry) opens where it was clicked, and what comes after stays there
+    // Settings: a view opened by a click (Expanded, Tabs, the tray icons) opens where it was clicked, and what comes after stays there
     property bool followPointer: true
     // Settings (with more than one screen): the island moves to the screen you are on, while it rests. Off, it stays
     // on `screenName` (also remembered), and only `island screen` moves it.
@@ -167,7 +167,7 @@ QtObject {
                  priority: v => Registry.priority(v),
                  queues:   v => Registry.queues(v),
                  timeout: v => Registry.timeout(v),
-                 follows: v => followPointer && Registry.follows(v) }
+                 follows: () => followPointer }     // any view opened from a click (Expanded, Tabs, the tray icons) opens there
     }
 
     function send(event) {

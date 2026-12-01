@@ -17,8 +17,9 @@ Rectangle {
     readonly property bool urgent: app?.status === Status.NeedsAttention
     readonly property bool keyboardSelected: activeFocus && Config.focusVisible
 
-    function activate() {
-        if (app?.hasMenu) { Tray.current = app; if (Engine.view !== Engine.View.Tray) Engine.open(Engine.View.Tray) }
+    // x: where it was clicked, so the island opens there (Engine.open's anchor); none from the keyboard
+    function activate(x) {
+        if (app?.hasMenu) { Tray.current = app; if (Engine.view !== Engine.View.Tray) Engine.open(Engine.View.Tray, x) }
         else Engine.closeThen(() => app?.activate())
     }
     activeFocusOnTab: true
@@ -54,7 +55,7 @@ Rectangle {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: mouse => mouse.button === Qt.RightButton ? root.app?.secondaryActivate() : root.activate()
+        onClicked: mouse => mouse.button === Qt.RightButton ? root.app?.secondaryActivate() : root.activate(mapToItem(null, mouse.x, mouse.y).x)
     }
     FocusRing { on: root.keyboardSelected }
 }

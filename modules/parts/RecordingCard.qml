@@ -1,4 +1,5 @@
 import QtQuick
+import qs.modules.island
 import qs.modules.components
 import qs.modules.services
 
@@ -11,6 +12,7 @@ Rectangle {
     id: root
 
     property string kind: "screen"           // or "memo"
+    property bool opens: false               // a click on the card (not its buttons) opens the Record view, where the island was clicked
     readonly property bool screen: kind === "screen"
     readonly property bool withMic: screen && Toggles.recordingMic
 
@@ -21,6 +23,13 @@ Rectangle {
     implicitHeight: 84
     radius: Config.cardRadius
     color: Config.tile
+
+    // under everything, so it only sees what misses the buttons
+    ClickArea {
+        id: open
+        enabled: root.opens
+        onClicked: mouse => Engine.open(Engine.View.Record, open.sceneX(mouse))
+    }
 
     Rectangle {
         id: badge

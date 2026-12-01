@@ -29,12 +29,12 @@ Panel {
             icon: "play_circle"
             text: "Last"
             shortcut: "l"
-            onClicked: Toggles.open(Toggles.lastSaved)
+            onClicked: Engine.closeThen(() => Toggles.open(Toggles.lastSaved))
         },
         Pill {
             icon: "folder_open"
             shortcut: "f"
-            onClicked: Toggles.open(Toggles.recordDir)
+            onClicked: Engine.closeThen(() => Toggles.openFolder(Toggles.recordDir))
         }
     ]
 

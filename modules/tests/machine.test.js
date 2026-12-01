@@ -20,7 +20,7 @@ const cfg = {
     priority: v => REG[v] ? REG[v].priority : -1,
     queues:   v => REG[v] ? !!REG[v].queue : false,
     timeout:  v => REG[v] ? REG[v].timeout : 0,
-    follows:  v => REG[v] ? !!REG[v].follows : false,
+    follows:  () => true,                 // as Engine: any view opened with a click x
 }
 const run = (s, ...evs) => evs.reduce((st, e) => M.reduce(st, typeof e === "string" ? { type: e } : e, cfg), s)
 const E = M.Event, P = M.Phase
@@ -126,8 +126,8 @@ test("opening from Expanded leaves no history entry: Back closes, it never pins 
 
 console.log("anchor")
 test("Back restores the view's anchor x; the rest view always centres", () => {
-    let s = run(M.initial(V.Compact, false), open(V.Tabs, 120), open(V.Network, 300))
-    assert.strictEqual(s.x, 120)         // Network does not follow: it stays where Tabs put the island
+    let s = run(M.initial(V.Compact, false), open(V.Tabs, 120), open(V.Network))
+    assert.strictEqual(s.x, 120)         // opened without a click x (a key, a button inside): it stays where Tabs put the island
     s = run(s, E.Back); assert.strictEqual(s.view, V.Tabs); assert.strictEqual(s.x, 120)
     assert.strictEqual(run(s, E.Close).x, -1)
 })
@@ -426,20 +426,21 @@ test("a forced alert shows under the pointer; an unforced one waits", () => {
 })
 
 console.log("where the island is centred")
-test("a view that follows opens at the click, and what is opened after keeps it", () => {
+test("a view opened with a click x opens there, and what is opened after without one keeps it", () => {
     const tabs = run(M.initial(V.Compact, false), open(V.Tabs, 300))
     assert.strictEqual(tabs.x, 300)
-    const dash = run(tabs, open(V.Dashboard, 700))
+    const dash = run(tabs, open(V.Dashboard))
     assert.strictEqual(dash.x, 300)
-    assert.strictEqual(run(dash, open(V.Settings, 50)).x, 300)
+    assert.strictEqual(run(dash, open(V.Settings)).x, 300)
+    assert.strictEqual(run(tabs, open(V.Dashboard, 700)).x, 700)     // a click in Tabs follows the pointer
 })
 test("going back never moves it", () => {
     const s = run(M.initial(V.Compact, false), open(V.Tabs, 300), open(V.Dashboard), open(V.Settings), E.Back)
     assert.strictEqual(s.view, V.Dashboard); assert.strictEqual(s.x, 300)
     assert.strictEqual(run(s, E.Back).x, 300)
 })
-test("a view that does not follow, opened with nothing open, is centred", () => {
-    assert.strictEqual(run(M.initial(V.Compact, false), open(V.Dashboard, 700)).x, -1)
+test("a view opened without a click x, with nothing open, is centred", () => {
+    assert.strictEqual(run(M.initial(V.Compact, false), open(V.Dashboard)).x, -1)
 })
 test("returning to rest forgets the position", () => {
     const s = run(M.initial(V.Compact, false), open(V.Tabs, 300), E.Close, open(V.Dashboard))

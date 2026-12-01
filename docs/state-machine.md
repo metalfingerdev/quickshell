@@ -12,7 +12,7 @@
 | `prio` | the priority of what is showing: the alert's own if it brought one, else the view's |
 | `hovered`, `edge`, `peeking` | "holding" facts: the pointer is on the island, or in the top-edge hot zone, or the peek key is held. Any one pauses countdowns |
 | `peeking` | the peek key is held (IPC `peek true` until `peek false`). Only ever true at Rest: `enter()` clears it |
-| `x` | anchor in window coords: the x to centre on, `-1` = the screen centre. A view with `follows` (Registry: Tabs, Expanded, Tray) opened with a click takes that x, and what is opened after it while a view is open keeps it; Back restores each view's x; rest, a toast, and a view that does not follow with nothing open centre it. The Settings switch `followPointer` turns it off. The island always hangs from the top |
+| `x` | anchor in window coords: the x to centre on, `-1` = the screen centre. A view opened with a click x (from Expanded, Tabs or a tray icon) takes that x, and what is opened after it while a view is open keeps it; Back restores each view's x; rest, a toast, and a view opened without a click x with nothing open centre it. The Settings switch `followPointer` turns it off. The island always hangs from the top |
 | `ms` | the current phase's countdown length (0 = none) |
 | `timer` | `{ ms, kind }` or `null`. `kind` is `hold` (phase countdown), `intent` (hover) or `grace` (peek). The engine re-arms its Timer when this object changes identity |
 | `history` | stack of `{ view, x, priority }` for Back |

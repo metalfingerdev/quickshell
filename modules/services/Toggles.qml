@@ -238,6 +238,9 @@ Singleton {
             Quickshell.execDetached(["gsettings", "set", "org.gnome.desktop.interface", "color-scheme", dark ? "prefer-dark" : "prefer-light"])
     }
     function open(path) { if (path) launch(["xdg-open", path]) }
+    // The recordings folder only exists once something has been recorded, and xdg-open does nothing for a path that
+    // isn't there: make it first.
+    function openFolder(path) { if (path) launch(["sh", "-c", "mkdir -p \"$1\" && exec xdg-open \"$1\"", "sh", path]) }
 
     // An app the shell starts goes in a scope of its own (uwsm app), not in the shell's service:
     // restarting the shell (a crash, Super+R) would otherwise close it, and the session ends it

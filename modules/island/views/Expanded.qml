@@ -76,10 +76,12 @@ Item {
         }
         RecordingCard {
             visible: Toggles.recording
+            opens: true
             width: parent.width
         }
         RecordingCard {
             visible: Toggles.memoRecording
+            opens: true
             width: parent.width
             kind: "memo"
         }

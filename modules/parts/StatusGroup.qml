@@ -19,7 +19,6 @@ Rectangle {
     // the battery) changes the segment in place, so the one with the keyboard focus keeps it.
     readonly property var keys: {
         const out = []
-        if (Toggles.recording) out.push("record")
         if (Net.current || Net.ethernet) out.push("network")
         if (Bluez.connected.length > 0) out.push("bluetooth")
         if (Notifier.dnd) out.push("dnd")
@@ -29,7 +28,6 @@ Rectangle {
 
     function glyph(key) {
         switch (key) {
-        case "record":    return "radio_button_checked"
         case "network":   return Net.current ? Net.icon : "lan"
         case "bluetooth": return "bluetooth_connected"
         case "dnd":       return "do_not_disturb_on"
@@ -39,7 +37,6 @@ Rectangle {
     }
     function label(key) {
         switch (key) {
-        case "record":    return Toggles.recordTime
         case "network":   return Net.current ? Net.current.name : "Ethernet"
         case "bluetooth": {
             const bt = Bluez.connected[0] ?? null
@@ -50,7 +47,6 @@ Rectangle {
         return ""
     }
     function tint(key) {
-        if (key === "record") return Config.recording
         if (key === "battery") return Config[Energy.tone] ?? Config.text
         return Config.text
     }
