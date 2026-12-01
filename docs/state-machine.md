@@ -15,7 +15,7 @@
 | `x` | anchor in window coords: the x to centre on, `-1` = the screen centre. A view opened with a click x (from Expanded, Tabs or a tray icon) takes that x, and what is opened after it while a view is open keeps it; Back restores each view's x; rest, a toast, and a view opened without a click x with nothing open centre it. The Settings switch `followPointer` turns it off. The island always hangs from the top |
 | `ms` | the current phase's countdown length (0 = none) |
 | `timer` | `{ ms, kind }` or `null`. `kind` is `hold` (phase countdown), `intent` (hover) or `grace` (peek). The engine re-arms its Timer when this object changes identity |
-| `history` | stack of `{ view, x, priority }` for Back |
+| `history` | stack of `{ view, x, priority }` for Back; a view already in it is not stacked twice (`collapse()`: A > B > A > B leaves [A]) |
 | `autoHide` | auto-hide mode |
 | `queued`, `queuedPrio` | one waiting alert view and its priority, or `-1` |
 

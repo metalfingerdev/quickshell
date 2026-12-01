@@ -484,5 +484,15 @@ test("random event sequences keep the state valid", () => {
     }
 })
 
+test("a loop between views is condensed: A > B > A > B leaves [A] under B, with the latest x", () => {
+    let s = run(M.initial(V.Compact, false), open(V.Tabs, 100), open(V.Network, 200))
+    assert.strictEqual(s.history.map(h => h.view).join(), [V.Tabs].join())
+    s = run(s, open(V.Tabs, 300), open(V.Network, 400))
+    assert.strictEqual(s.history.map(h => h.view).join(), [V.Tabs].join())
+    assert.strictEqual(s.history[0].x, 300)
+    s = run(s, open(V.Settings), open(V.Network))
+    assert.strictEqual(s.history.map(h => h.view).join(), [V.Tabs, V.Network, V.Settings].join())
+})
+
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

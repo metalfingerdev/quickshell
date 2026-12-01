@@ -50,8 +50,15 @@ function restMs(s, cfg) { return s.autoHide ? cfg.hideMs : 0 }
 
 // The history a new view leaves behind. A toast passes on what it interrupted, whether it is pinned or
 // replaced by another toast. Peek only lives under the pointer, so Back never returns to it.
+// A view already in the trail is not stacked twice: going A > B > A > B leaves [A] under B, so Back leaves
+// the loop at once instead of replaying it. The fresh entry replaces the old one (latest x and priority).
+function collapse(history, entry) {
+    for (let i = history.length - 1; i >= 0; i--)
+        if (history[i].view === entry.view) return history.slice(0, i).concat([entry])
+    return history.concat([entry])
+}
 function trail(s) {
-    if (s.phase === Phase.Pinned) return s.history.concat([here(s)])
+    if (s.phase === Phase.Pinned) return collapse(s.history, here(s))
     return s.phase === Phase.Toast ? s.history : []
 }
 
