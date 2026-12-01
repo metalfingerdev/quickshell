@@ -119,7 +119,15 @@ var entries = [
  { "key": "glass.activeOpacity", "t": "Glass", "p": "activeOpacity", "m": "", "kind": "number", "label": "Active windows' opacity (-1: look.lua's)", "group": "glass", "min": -1, "max": 1, "step": 0.01 },
  { "key": "glass.inactiveOpacity", "t": "Glass", "p": "inactiveOpacity", "m": "", "kind": "number", "label": "Inactive windows' opacity (-1: look.lua's)", "group": "glass", "min": -1, "max": 1, "step": 0.01 },
  { "key": "glass.hyprglass", "t": "Glass", "p": "hg", "m": "", "kind": "object", "label": "hyprglass settings (shared, dark, light)", "group": "glass" },
- { "key": "glass.hyprland", "t": "Glass", "p": "hl", "m": "", "kind": "object", "label": "Hyprland settings (shared, dark, light)", "group": "glass" }
+ { "key": "glass.hyprland", "t": "Glass", "p": "hl", "m": "", "kind": "object", "label": "Hyprland settings (shared, dark, light)", "group": "glass" },
+ { "key": "apps.app.files", "t": "Defaults", "p": "appFor", "m": "files", "kind": "text", "label": "Files: desktop entry id or command (empty: automatic)", "group": "apps" },
+ { "key": "apps.app.terminal", "t": "Defaults", "p": "appFor", "m": "terminal", "kind": "text", "label": "Terminal: desktop entry id or command (empty: automatic)", "group": "apps" },
+ { "key": "apps.app.bluetooth", "t": "Defaults", "p": "appFor", "m": "bluetooth", "kind": "text", "label": "Bluetooth: desktop entry id or command (empty: automatic)", "group": "apps" },
+ { "key": "apps.app.network", "t": "Defaults", "p": "appFor", "m": "network", "kind": "text", "label": "Network: desktop entry id or command (empty: automatic)", "group": "apps" },
+ { "key": "apps.app.agent", "t": "Defaults", "p": "appFor", "m": "agent", "kind": "text", "label": "Coding agent: desktop entry id or command (empty: automatic)", "group": "apps" },
+ { "key": "apps.terminal.bluetooth", "t": "Defaults", "p": "inTerminalFor", "m": "bluetooth", "kind": "bool", "label": "Bluetooth: run the command in a terminal", "group": "apps" },
+ { "key": "apps.terminal.network", "t": "Defaults", "p": "inTerminalFor", "m": "network", "kind": "bool", "label": "Network: run the command in a terminal", "group": "apps" },
+ { "key": "apps.terminal.agent", "t": "Defaults", "p": "inTerminalFor", "m": "agent", "kind": "bool", "label": "Coding agent: run the command in a terminal", "group": "apps" }
 ]
 
 // A colour setting as text: "#aarrggbb", as Qt reads it back. A `color` property reads as an object (r, g, b, a), and

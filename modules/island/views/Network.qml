@@ -72,14 +72,14 @@ Panel {
     title: "Internet"
     subtitle: Net.attempt ? "Connecting to " + Net.attempt.name + "…" : Net.summary
     spacing: Config.spaceL
-    keys: [["1–9", "a network"], ["W", "Wi-Fi on/off"], ["H", "hidden network"], ["I", "details"], ["N", "nmtui"], ["⌫", "back"], ["Esc", root.selected ? "close the panel" : "close"]]
+    keys: [["1–9", "a network"], ["W", "Wi-Fi on/off"], ["H", "hidden network"], ["I", "details"], ["N", "manager"], ["⌫", "back"], ["Esc", root.selected ? "close the panel" : "close"]]
     // everything else (proxy, a fixed address, enterprise networks, bridges) is in NetworkManager's own text interface
     actions: Pill {
-        visible: Toggles.has("nmtui") && Defaults.hasTerminal
+        visible: Defaults.usable("network")
         icon: "terminal"
-        text: "nmtui"
+        text: Defaults.label("network")
         shortcut: "n"
-        onClicked: Engine.closeThen(() => Toggles.launch(Defaults.inTerminal(["nmtui"])))
+        onClicked: Engine.closeThen(() => Defaults.run("network"))
     }
 
     ListSection {

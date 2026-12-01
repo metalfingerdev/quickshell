@@ -33,6 +33,7 @@ Panel {
         Category { view: Engine.View.SettingsEnergy; icon: "bolt"; title: "Energy"; subtitle: "Dim, lock and sleep when idle"; shortcut: "i" }
         Category { view: Engine.View.SettingsLock; icon: "lock"; title: "Lock screen"; subtitle: "Picture, profile"; shortcut: "l" }
         Category { view: Engine.View.SettingsWallpaper; icon: Config.symbol.wallpaper; title: "Wallpaper"; subtitle: "The folders it shows"; shortcut: "w" }
+        Category { view: Engine.View.SettingsApps; icon: "apps"; title: "Apps"; subtitle: "What the pills open, the system's defaults"; shortcut: "p" }
     }
     ListSection {
         ListEntry {

@@ -43,13 +43,12 @@ Panel {
     subtitle: Bluez.summary
     actions: [
         Pill {
-            visible: Toggles.has("blueman-manager")
+            visible: Defaults.usable("bluetooth")
             implicitHeight: 48
-            icon: "settings_bluetooth"
-            text: "Manager"
-            shortcut: "m"
-            Accessible.description: "Blueman: pairing that asks for a code, file transfers"
-            onClicked: Engine.closeThen(() => Toggles.launch(["blueman-manager"]))
+            icon: "terminal"
+            text: Defaults.label("bluetooth")
+            shortcut: "t"
+            onClicked: Engine.closeThen(() => Defaults.run("bluetooth"))
         },
         Pill {
             visible: Bluez.enabled
@@ -62,7 +61,7 @@ Panel {
         }
     ]
     spacing: Config.spaceL
-    keys: [["1–9", "a device"], ["B", "Bluetooth on/off"], ["S", "search"], ["M", "manager"], ["⌫", "back"], ["Esc", root.selected ? "close the panel" : "close"]]
+    keys: [["1–9", "a device"], ["B", "Bluetooth on/off"], ["S", "search"], ["T", "manager"], ["⌫", "back"], ["Esc", root.selected ? "close the panel" : "close"]]
 
     ListSection {
         ListEntry {

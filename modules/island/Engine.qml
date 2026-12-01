@@ -52,7 +52,8 @@ QtObject {
         SettingsWallpaper,
         Shortcuts,
         Auth,
-        Record                  // last: a view added in the middle renumbers the rest
+        Record,
+        SettingsApps            // last: a view added in the middle renumbers the rest
     }
 
     readonly property int restView: Engine.View.Compact

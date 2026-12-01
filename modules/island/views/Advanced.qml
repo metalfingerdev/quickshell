@@ -22,7 +22,7 @@ Panel {
     readonly property var pages: [
         { key: "colours", label: "Colours" }, { key: "roles", label: "Every colour" }, { key: "scheme", label: "Scheme" },
         { key: "island", label: "Island" }, { key: "geometry", label: "Geometry" }, { key: "motion", label: "Motion" },
-        { key: "clock", label: "Clock" }, { key: "alerts", label: "Alerts" }, { key: "glass", label: "Glass" },
+        { key: "clock", label: "Clock" }, { key: "alerts", label: "Alerts" }, { key: "apps", label: "Apps" }, { key: "glass", label: "Glass" },
         { key: "hyprglass", label: "Liquid glass" }, { key: "hyprland", label: "Hyprland" }]
     readonly property var modes: [{ key: "shared", label: "Both" }, { key: "dark", label: "Dark" }, { key: "light", label: "Light" }]
 

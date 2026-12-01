@@ -14,7 +14,6 @@ Item {
     readonly property int maxRows: 7
     readonly property int maxResults: 24     // per source
     readonly property int rowH: 64
-    readonly property string agent: "crush"      // the terminal coding agent: the Coding agent action starts it (the terminal is Defaults')
     // Each filter has a sign: typed first in the field it switches there (as "?" asks the agent), so a filter
     // is a keystroke away, as in Walker, Raycast or Ulauncher; the row under the field shows the signs.
     readonly property var filters: [
@@ -121,7 +120,7 @@ Item {
         { name: "Clipboard", description: "What you copied: pick one to paste it", icon: "content_paste", keys: "history paste copied", run: () => { bar.text = ""; root.filter = "clipboard" } },
         { name: "Emoji", description: "Emoji, symbols and kaomoji", icon: "mood", keys: "smiley symbols kaomoji characters", run: () => { bar.text = ""; root.filter = "emoji" } },
         { hidden: !Toggles.has("nilo-agent"), name: "Agent", description: "Ask the local model; ? before a question does it from here", icon: "smart_toy", keys: "ai assistant llm chat ask ollama", run: view(Engine.View.Agent) },
-        { hidden: !Toggles.has("crush") || !Defaults.hasTerminal, name: "Coding agent", description: "Crush, in a terminal, for work in a repository", icon: "terminal", keys: "ai crush code agent repository", run: quit(() => Toggles.launch(Defaults.inTerminal([agent]))) },
+        { hidden: !Defaults.usable("agent"), name: "Coding agent", description: Defaults.label("agent") + ", for work in a repository", icon: "terminal", keys: "ai crush code agent repository", run: quit(() => Defaults.run("agent")) },
         { name: "Lock", description: "Lock the session", icon: "lock", run: quit(() => Session.run("lock")) },
         { name: "Suspend", description: "Sleep", icon: "bedtime", keys: "sleep", run: quit(() => Session.run("suspend")) },
         { hidden: !Session.canHibernate, name: "Hibernate", description: "Save the session to disk and power off", icon: "ac_unit", keys: "sleep disk", run: quit(() => Session.run("hibernate")) },
