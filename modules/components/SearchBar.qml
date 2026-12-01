@@ -64,7 +64,7 @@ FocusScope {
         x: Config.spaceM
         anchors.verticalCenter: parent.verticalCenter
         visible: root.icon !== ""
-        width: visible ? implicitWidth : 0
+        width: visible ? contentWidth : 0
         name: root.icon
         size: Math.round(root.height * 0.4)
         color: Config.dim
