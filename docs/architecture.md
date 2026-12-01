@@ -114,6 +114,7 @@ Loader item ──implicit size──► proxy (invisible, snaps instantly, the 
   own on the top layer (namespace `quickshell:shadow`, no input), under the island's overlay: in the overlay
   its soft alpha would take the glass. It fades out as the island goes see-through, and isn't there over a
   fullscreen window.
+- The task chip (open count) sits beside the island, right of the privacy dots, while any task is open.
 - Privacy dots sit beside the surface while `Privacy.microphone` / `Privacy.camera` / `Privacy.screen` is true, for any app (PipeWire links, plus a V4L2 poll for cameras).
 - The Loader inside the surface (`ViewLoader.qml`) is always the view's *final* size. As the surface grows, it reveals
   the content instead of squashing it. It is centred horizontally (or pinned to its final screen position

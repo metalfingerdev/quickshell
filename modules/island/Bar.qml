@@ -479,7 +479,7 @@ Scope {
         implicitHeight: 64
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
-        mask: Region { item: tray.visible ? tray : null }
+        mask: Region { item: tray.visible ? tray : null; Region { item: tasks.visible ? tasks : null } }
         WlrLayershell.namespace: "quickshell:beside"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
@@ -493,6 +493,15 @@ Scope {
             id: tray
             visible: Tray.strip.length > 0 && !Engine.hidden
             x: Math.max(root.edgePad, root.sx - width - (root.notch ? Config.spaceL : Config.spaceS))
+            y: Math.max(4, root.sy + Math.min(root.sh, 36) / 2 - height / 2)
+        }
+
+        // right of the lights when they show, else right of the island, and never off the screen
+        TasksChip {
+            id: tasks
+            visible: Tasks.open > 0 && !Engine.hidden
+            x: Math.min(root.screen.width - width - root.edgePad,
+                        (privacy.visible ? privacy.x + privacy.width : root.sx + root.sw) + (root.notch ? Config.spaceL : Config.spaceS))
             y: Math.max(4, root.sy + Math.min(root.sh, 36) / 2 - height / 2)
         }
 

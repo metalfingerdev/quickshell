@@ -7,6 +7,7 @@ import Quickshell.Wayland
 import Quickshell.Services.Notifications
 import qs.modules.components
 import "NotifyRate.js" as Rate
+import "NotifyMatch.js" as Match
 
 // Behaves like dunst, down to keeping what timed out or was closed in `items` (dunst's history, our
 // center) until dismissed. An item's text, icons and actions are read live from its `ref`.
@@ -158,7 +159,7 @@ Singleton {
     function open(id) {
         const i = find(id)
         if (!i) return
-        const names = [i.ref.desktopEntry, i.ref.appName].map(x => String(x ?? "").toLowerCase().replace(/\.desktop$/, "")).filter(x => x !== "")
+        const names = Match.names(i.ref.desktopEntry, i.ref.appName)
         const win = ToplevelManager.toplevels.values.find(t => names.includes((t.appId ?? "").toLowerCase()))
         // through Hyprland, which also switches to the window's workspace (activate() does not). Done first
         // and also when the app has a default action: that action raises the window but stays on this workspace.
@@ -166,6 +167,8 @@ Singleton {
         if (address) Desktops.focusWindow(address)
         else if (win) win.activate()
         if (Array.from(i.ref.actions).some(a => a.identifier === "default")) { invoke(id, "default"); return }
+        // nothing to open: it is only dismissed. Said, so a notification that did less than was asked for can be told why
+        console.log("Notifier.open: nothing to open for", JSON.stringify(names))
         dismiss(id)
     }
 
