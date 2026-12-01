@@ -41,7 +41,9 @@ Singleton {
         interval: 60000
         repeat: true
         running: root.working
-        onTriggered: for (const id of Jobs.stale(root.jobs, Date.now())) root.finish(id, "quiet")
+        onTriggered: {
+            for (const id of Jobs.stale(root.jobs, Date.now())) root.finish(id, "quiet")
+        }
     }
     // outcome: "done", "failed" or "quiet" (gone without a toast)
     function finish(id, outcome) {
