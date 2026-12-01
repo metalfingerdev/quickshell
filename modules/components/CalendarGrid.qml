@@ -1,4 +1,5 @@
 import QtQuick
+import "../services/Dates.js" as Dates
 
 // Always six weeks, so the height never changes between months.
 Item {
@@ -15,6 +16,37 @@ Item {
     property var marked: ({})
     property var selected: null
     signal picked(date day)
+    // Keyboard: the grid is one stop for Tab, the arrows move a day (Up and Down a week, PageUp and PageDown a month, Home and End the
+    // month's ends), Enter or Space picks it. Moving off the month shown asks the view to show the next (shiftMonth), and every key is
+    // reported (activity), as a view that takes keys itself has to.
+    property date focusDay: today
+    signal shiftMonth(int by)
+    signal activity()
+    activeFocusOnTab: true
+    function activate() { picked(focusDay) }
+    Accessible.role: Accessible.Table
+    Accessible.name: "Calendar, " + Qt.formatDate(focusDay, "dddd d MMMM yyyy")
+    onYearChanged: keepInMonth()
+    onMonthChanged: keepInMonth()
+    // a month shown by the buttons: the day the keys are on goes to it (the same day of the month, or the last)
+    function keepInMonth() {
+        if (Dates.monthsFrom(focusDay, year, month) !== 0)
+            focusDay = new Date(year, month, Math.min(focusDay.getDate(), Dates.daysIn(year, month)))
+    }
+    Keys.onPressed: event => {
+        const names = { [Qt.Key_Left]: "left", [Qt.Key_Right]: "right", [Qt.Key_Up]: "up", [Qt.Key_Down]: "down",
+                        [Qt.Key_PageUp]: "pageup", [Qt.Key_PageDown]: "pagedown", [Qt.Key_Home]: "home", [Qt.Key_End]: "end" }
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+            activity(); activate(); event.accepted = true; return
+        }
+        const to = names[event.key] ? Dates.move(focusDay, names[event.key]) : null
+        if (!to) { event.accepted = false; return }
+        activity()
+        const by = Dates.monthsFrom(to, year, month)
+        focusDay = to
+        if (by !== 0) shiftMonth(by)
+        event.accepted = true
+    }
 
     readonly property int offset: (new Date(year, month, 1).getDay() - firstDay + 7) % 7
 
@@ -93,10 +125,13 @@ Item {
                     color: day.isToday ? Config.primaryInk : Config.primary
                 }
 
+                // the day the keys are on, once the keyboard is in use
+                FocusRing { on: root.activeFocus && Config.focusVisible && root.sameDay(day.date, root.focusDay) }
+
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.picked(day.date)
+                    onClicked: { root.focusDay = day.date; root.forceActiveFocus(); root.picked(day.date) }
                 }
             }
         }

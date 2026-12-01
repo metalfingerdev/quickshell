@@ -4,6 +4,7 @@ import Quickshell.Widgets
 import qs.modules.island
 import qs.modules.components
 import qs.modules.services
+import "../services/Art.js" as Art
 
 ClippingRectangle {
     id: root
@@ -23,7 +24,7 @@ ClippingRectangle {
     // the scrim keeps the text readable over the art
     CoverImage {
         id: backdrop
-        source: root.player?.trackArtUrl ?? ""
+        source: Art.safe(root.player?.trackArtUrl, Config.remoteArt)
         sourceSize: Qt.size(192, 192)
         visible: false
     }
@@ -62,7 +63,7 @@ ClippingRectangle {
 
             CoverImage {
                 id: thumbArt
-                source: root.player?.trackArtUrl ?? ""
+                source: Art.safe(root.player?.trackArtUrl, Config.remoteArt)
                 sourceSize: Qt.size(96, 96)
             }
             Equalizer {

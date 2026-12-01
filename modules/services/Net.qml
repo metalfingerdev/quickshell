@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Networking
 import Quickshell.Io
+import "Nmcli.js" as Nmcli
 
 // Networks sort by signal in quarters, which keeps the order from reshuffling on every scan.
 // Scanning costs power, so it only runs while someone holds a scan(true).
@@ -94,12 +95,104 @@ Singleton {
     }
 
     function secured(n)      { return n.security !== WifiSecurityType.Open && n.security !== WifiSecurityType.Owe }
+    // What the network's security is, in the words on the router. Enterprise networks (a username, a certificate) and WEP
+    // are not something a password field can join: they are set up in NetworkManager's own tools.
+    function securityName(n) {
+        switch (n.security) {
+        case WifiSecurityType.Open: return "Open"
+        case WifiSecurityType.Owe: return "Open, encrypted"
+        case WifiSecurityType.Sae: return "WPA3"
+        case WifiSecurityType.Wpa2Psk: return "WPA2"
+        case WifiSecurityType.WpaPsk: return "WPA"
+        case WifiSecurityType.Wpa2Eap: case WifiSecurityType.WpaEap: return "WPA Enterprise"
+        case WifiSecurityType.Wpa3SuiteB192: return "WPA3 Enterprise"
+        case WifiSecurityType.StaticWep: case WifiSecurityType.DynamicWep: return "WEP"
+        case WifiSecurityType.Leap: return "LEAP"
+        }
+        return "Secured"
+    }
+    // a network that gives away what you send, or hardly protects it
+    function weak(n) { return n.security === WifiSecurityType.Open || n.security === WifiSecurityType.StaticWep
+                           || n.security === WifiSecurityType.DynamicWep || n.security === WifiSecurityType.WpaPsk }
+    function unsupported(n) {
+        return [WifiSecurityType.Wpa2Eap, WifiSecurityType.WpaEap, WifiSecurityType.Wpa3SuiteB192, WifiSecurityType.StaticWep,
+                WifiSecurityType.DynamicWep, WifiSecurityType.Leap].includes(n.security)
+    }
+    // a password of the kind WPA takes: 8 to 63 characters, or exactly 64 hex digits (the key itself)
+    function validPsk(t) { return (t.length >= 8 && t.length <= 63) || /^[0-9a-fA-F]{64}$/.test(t) }
     // a secured network NetworkManager has no saved profile for: ask for the password first
-    function needsPassword(n) { return secured(n) && !n.known }
+    function needsPassword(n) { return secured(n) && !n.known && !unsupported(n) }
+    // one that needs more than a password: say so, and where to do it
+    function needsSetup(n) { return !n.known && unsupported(n) }
     function busy(n)          { return n.stateChanging }
 
     function disconnect(n)    { n.disconnect() }
     function forget(n)        { n.forget() }
+
+    // A hidden network is joined by name, which Quickshell.Networking cannot do: nmcli. A password goes in on its standard
+    // input (`--ask`), never in the arguments, where every program could read it.
+    property bool joining: false
+    function joinHidden(ssid, psk) {
+        const name = String(ssid).trim()
+        if (joining || name === "") return
+        lastError = ""
+        joining = true
+        joiner.name = name
+        joiner.secret = psk ?? ""
+        joiner.errText = ""
+        joiner.command = joiner.secret !== "" ? ["nmcli", "--ask", "device", "wifi", "connect", name, "hidden", "yes"]
+                                              : ["nmcli", "device", "wifi", "connect", name, "hidden", "yes"]
+        joiner.running = true
+    }
+    Process {
+        id: joiner
+        property string name: ""
+        property string secret: ""
+        property string errText: ""
+        stdinEnabled: true
+        onStarted: if (secret !== "") { write(secret + "\n"); secret = "" }
+        stderr: StdioCollector { onStreamFinished: joiner.errText = text }
+        stdout: StdioCollector { onStreamFinished: if (joiner.errText === "") joiner.errText = text }
+        onExited: code => {
+            secret = ""
+            Qt.callLater(() => {
+                root.joining = false
+                if (code !== 0) root.lastError = joiner.name + ": " + (joiner.errText.trim().split("\n").pop().replace(/^Error: /, "") || "couldn't join")
+                root.readVpns()
+            })
+        }
+    }
+
+    // VPNs NetworkManager has: nmcli lists them (a colon inside a name is written \: in terse mode), `up` and `down` switch them.
+    property var vpns: []
+    function readVpns() { if (!vpnList.running) vpnList.running = true }
+    Process {
+        id: vpnList
+        command: ["nmcli", "-t", "-f", "NAME,TYPE,ACTIVE", "connection", "show"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.vpns = Nmcli.vpns(text)
+            }
+        }
+    }
+    function toggleVpn(v) {
+        if (vpnAct.running) return
+        lastError = ""
+        vpnAct.name = v.name
+        vpnAct.command = ["nmcli", "connection", v.active ? "down" : "up", "id", v.name]
+        vpnAct.running = true
+    }
+    Process {
+        id: vpnAct
+        property string name: ""
+        stderr: StdioCollector { id: vpnErr }
+        onExited: code => {
+            Qt.callLater(() => {
+                if (code !== 0) root.lastError = vpnAct.name + ": " + (vpnErr.text.trim().split("\n").pop().replace(/^Error: /, "") || "couldn't switch")
+                root.readVpns()
+            })
+        }
+    }
 
     property var attempt: null
     property bool attemptWasKnown: false

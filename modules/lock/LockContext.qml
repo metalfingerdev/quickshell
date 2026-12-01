@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pam
 
 Scope {
@@ -20,7 +21,14 @@ Scope {
 
 	onCurrentTextChanged: {
 		showFailure = false;
-		if (currentText !== "") wake();
+		if (currentText !== "") { wake(); abandon.restart(); }
+		else abandon.stop();
+	}
+	// A half-typed password someone walked away from doesn't stay on the screen: gone after a minute with no key.
+	Timer {
+		id: abandon
+		interval: 60000
+		onTriggered: if (!root.unlockInProgress) root.currentText = "";
 	}
 
 	// A while with nothing typed and the sign-in goes again; anything typed keeps it.
@@ -41,8 +49,28 @@ Scope {
 		awake = false;
 	}
 
+	// Caps Lock, as Hyprland says it (Quickshell has no keyboard state): asked while the sign-in is up.
+	property bool capsLock: false
+	Process {
+		id: caps
+		command: ["hyprctl", "devices", "-j"]
+		stdout: StdioCollector {
+			onStreamFinished: {
+				try { root.capsLock = JSON.parse(text).keyboards.some(k => k.capsLock); }
+				catch (e) { root.capsLock = false; }
+			}
+		}
+	}
+	Timer {
+		interval: 700
+		repeat: true
+		running: root.awake
+		triggeredOnStart: true
+		onTriggered: if (!caps.running) caps.running = true;
+	}
+
 	function tryUnlock() {
-		if (currentText === "") return;
+		if (currentText === "" || unlockInProgress) return;
 
 		root.unlockInProgress = true;
 		pam.start();

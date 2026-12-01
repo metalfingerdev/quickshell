@@ -91,6 +91,8 @@ Add an entry to `Registry.qml`:
 | `priority` | used by alerts: higher interrupts pinned views and replaces toasts (see [state-machine.md](state-machine.md#alerts-priority-and-the-queue)). An alert may bring its own instead |
 | `critical` | optional: the priority to alert with when the event is critical (`Registry.priority(view, true)`)                                                                               |
 | `timeout`  | ms before a Pinned/Toast view closes on its own while not held; `0` = never                                                                                                     |
+| `follows`  | optional: opened with a click x, the island is centred there, and views opened after it keep that x (Tabs, Expanded, Tray). Most views leave it off |
+| `follows`  | optional: opened with a click x the island is centred there, and views opened after it keep that x (Tabs, Expanded, Tray); most views leave it off |
 | `queue`    | `true` = a blocked alert of this view waits in the one-slot queue; otherwise it is dropped                                                                                      |
 | `opens`    | optional: the view a click on this view's toast opens (default: this view, pinned)                                                                                              |
 | `aliases`  | optional: other names IPC accepts                                                                                                                                               |

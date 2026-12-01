@@ -3,6 +3,12 @@
 // Builds the Lua that `hyprctl eval` runs from settings, so a setting can never become code: keys are
 // checked against what Hyprland (or hyprglass) lists, numbers go through Number, strings are quoted.
 
+// A single-quoted Lua string, for what a dispatch builds from names the compositor lists (a special workspace can be called
+// anything): a quote or a backslash in one would otherwise end the string, and what follows would be Lua run in Hyprland.
+function single(s) { return "'" + String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\r?\n/g, "\\n") + "'" }
+// a window address as hyprctl gives it: "0x" and hex digits, or nothing
+function address(a) { return /^0x[0-9a-fA-F]+$/.test(String(a)) ? String(a) : "" }
+
 function str(s) { return '"' + String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n") + '"' }
 
 // "#rrggbbaa" (as the settings keep it) to the 0x number each side wants

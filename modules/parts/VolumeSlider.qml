@@ -7,6 +7,7 @@ Slider {
     readonly property int level: Audio.level(node)
     readonly property bool silent: Audio.isMuted(node)
 
+    Accessible.name: node?.isStream ? Audio.appName(node) : Audio.label(node)
     icon: Audio.levelIcon(level, silent)
     value: silent ? 0 : level / 100
     valueText: silent ? "Muted" : level + "%"

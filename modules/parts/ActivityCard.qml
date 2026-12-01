@@ -75,7 +75,7 @@ Rectangle {
                         radius: 2
                         color: Config.primary
                         SequentialAnimation on x {
-                            running: !job.known
+                            running: !job.known && !Config.reduceMotion
                             loops: Animation.Infinite
                             NumberAnimation { from: -stripe.width; to: list.width; duration: Config.durationSweep; easing.type: Easing.InOutQuad }
                         }

@@ -51,7 +51,8 @@ Singleton {
         })[OpenMeteo.sky(code)] ?? "cloud"
     }
     // 14°, -3°: whole degrees, and no minus for what rounds to nothing
-    function degrees(value) { return (Math.round(value) || 0) + "°" }
+    // (in Fahrenheit if that is chosen: Open-Meteo answers in Celsius, and a "feels like" is a temperature too)
+    function degrees(value) { return (Math.round(Config.fahrenheit ? value * 9 / 5 + 32 : value) || 0) + "°" }
 
     function read() {
         if (!placed || page.running) return

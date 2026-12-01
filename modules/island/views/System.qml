@@ -33,6 +33,8 @@ Panel {
         implicitHeight: 136
         radius: Config.cardRadius
         color: Config.tile
+        Accessible.role: Accessible.StaticText
+        Accessible.name: reading.name + ": " + (reading.value !== "" ? reading.value + " " + reading.aside : reading.note)
 
         Row {
             id: label
@@ -99,8 +101,8 @@ Panel {
         Reading {
             width: grid.cell
             icon: "memory"; name: "Memory"
-            value: SysStats.mem > 0 ? SysStats.memGB.toFixed(1) + " GB" : ""
-            aside: SysStats.mem > 0 ? "of " + (SysStats.memGB / SysStats.mem).toFixed(1) + " GB" : ""
+            value: SysStats.mem > 0 ? SysStats.memGB.toFixed(1) + " GiB" : ""        // memory is counted in 1024s (GiB), the disk in 1000s (GB), as free and df do
+            aside: SysStats.mem > 0 ? "of " + (SysStats.memGB / SysStats.mem).toFixed(1) + " GiB" : ""
             note: "Reading…"
             history: SysStats.history.mem
         }

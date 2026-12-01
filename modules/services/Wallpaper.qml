@@ -103,7 +103,7 @@ Singleton {
     onSavingChanged: applySaver()
 
     function set(path) {
-        if (!path) return
+        if (!path || !String(path).startsWith("/")) return
         animated = ""            // a pick of your own ends the saver's swap
         current = path
         // waits (up to ~10 s) for awww-daemon, so it's safe right after login
@@ -147,7 +147,8 @@ Singleton {
     Process {
         id: lister
         // each folder, then the island's own; a missing folder is only skipped
-        command: ["find", "-L"].concat(root.folders, [root.shipped, "-maxdepth", "1", "-type", "f", "(",
+        // only absolute folders reach find: one that began with "-" would be read as part of its expression
+        command: ["find", "-L"].concat(root.folders.filter(f => String(f).startsWith("/")), [root.shipped, "-maxdepth", "1", "-type", "f", "(",
                   "-iname", "*.png", "-o", "-iname", "*.jpg", "-o", "-iname", "*.jpeg", "-o",
                   "-iname", "*.webp", "-o", "-iname", "*.gif", "-o", "-iname", "*.bmp", ")", "-printf", "%s\t%p\n"])
         stdout: StdioCollector {

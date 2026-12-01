@@ -4,6 +4,7 @@ import qs.modules.island
 import qs.modules.parts
 import qs.modules.components
 import qs.modules.services
+import "../../services/ThemeDraft.js" as ThemeDraft
 
 // Android's Wallpaper & style, grouped the Apple way: what it looks like, light or dark, where the colours
 // come from as one row of whole schemes, then the fine-tuning for that source. Every circle is the scheme
@@ -21,24 +22,60 @@ Panel {
     // the roles Colours set by hand for the mode showing: they override whatever is picked here
     readonly property int overrides: Object.values(Config.dark ? Config.rolesDark : Config.rolesLight).filter(v => v !== "" && v !== undefined).length
 
+    // Light and dark each their own (Config.perMode): which mode the controls below act on. Off, it is the mode showing.
+    property string modeTab: Config.dark ? "dark" : "light"
+    readonly property bool editDark: Config.perMode ? modeTab === "dark" : Config.dark
+    readonly property color editSurface: Config.paletteFor(editDark).surface
+
+    // Preview, then Apply. Every pick changes Config at once (what you see is the real thing); this holds what was
+    // applied, so it can be put back, and Prefs does not write the settings file while the two differ.
+    property var applied: null
+    property int appliedOption: -1
+    function snapshot() { return ThemeDraft.take(f => Config[f], c => Config.argb(c)) }
+    readonly property bool pending: applied !== null && (ThemeDraft.changed(applied, snapshot()).length > 0 || appliedOption !== Wallpaper.optionIndex)
+    onPendingChanged: Prefs.hold = pending
+    function apply() {
+        if (custom) Config.remember(Config.accentFor(editDark))
+        applied = snapshot()
+        appliedOption = Wallpaper.optionIndex
+    }
+    function revert() {
+        if (!applied) return
+        ThemeDraft.names().forEach(f => { Config[f] = applied[f] })
+        if (appliedOption >= 0 && Wallpaper.optionIndex !== appliedOption) Wallpaper.pick(appliedOption)
+        Qt.callLater(loadAccent)
+    }
+    // Custom starts from the colour the island is drawn in now, whichever source made it
+    function pickSource(key) {
+        if (key === "accent" && Config.source !== "accent") Config.setAccentFor(editDark, Config.paletteFor(editDark).primary)
+        Config.source = key
+    }
+
     // The custom colour as its bars hold it (HSV), apart from Config.accent: grey forgets its hue,
     // black its saturation too, and a knob mustn't jump when it gets there (as in Colours).
     property real hue: 0
     property real saturation: 1
     property real value: 1
+    function syncAccent() {
+        if (Config.hex(Config.accentFor(editDark)) !== Config.hex(Qt.hsva(hue, saturation, value, 1))) loadAccent()
+    }
+    onEditDarkChanged: loadAccent()
     function loadAccent() {
-        const c = Config.accent
+        const c = Config.accentFor(editDark)
         if (c.hsvHue >= 0) hue = c.hsvHue
         if (c.hsvValue > 0) saturation = c.hsvSaturation
         value = c.hsvValue
     }
-    function setAccent() { Config.accent = Qt.hsva(hue, saturation, value, 1); Engine.key() }
-    Component.onCompleted: loadAccent()
+    function setAccent() { if (![hue, saturation, value].every(isFinite)) return; Config.setAccentFor(editDark, Qt.hsva(hue, saturation, value, 1)); Engine.key() }
+    Component.onCompleted: { loadAccent(); applied = snapshot(); appliedOption = Wallpaper.optionIndex }
+    // leaving with a preview not applied puts the applied colours back
+    Component.onDestruction: { if (pending) revert(); Prefs.hold = false }
     Connections {
         target: Config
-        function onAccentChanged() {
-            if (Config.hex(Config.accent) !== Config.hex(Qt.hsva(root.hue, root.saturation, root.value, 1))) root.loadAccent()
-        }
+        function onAccentChanged() { root.syncAccent() }
+        function onAccentLightChanged() { root.syncAccent() }
+        function onAccentDarkChanged() { root.syncAccent() }
+        function onPerModeChanged() { root.syncAccent() }
     }
 
     // the colour in use first (it is always there to see), ten even steps round the wheel, then the recent ones
@@ -47,18 +84,18 @@ Panel {
     readonly property var customChoices: {
         const all = quick.map((c, i) => ({ colour: c, name: quickNames[i] }))
         const seen = all.map(q => Config.hex(q.colour))
-        const add = (h, name) => { if (!seen.includes(h)) { seen.push(h); all.push({ colour: Qt.color(h), name: name }) } }
-        add(Config.hex(Config.accent), "Yours")
+        const add = (h, name) => { if (/^#[0-9a-fA-F]{6}$/.test(h) && !seen.includes(h)) { seen.push(h); all.push({ colour: Qt.color(h), name: name }) } }
+        add(Config.hex(Config.accentFor(editDark)), "Yours")
         Config.recentAccents.forEach(h => add(h, h.toUpperCase()))
         const yours = all.findIndex(c => c.name === "Yours")
         if (yours > 0) all.unshift(all.splice(yours, 1)[0])
         return all.slice(0, 11)     // and Other: twelve to a row
     }
     function customScheme(c) {
-        return Config.scheme(c, Config.surfaceFollows ? Math.max(0, c.hslHue) : Config.surfaceHue, Config.tint, Config.dark)
+        return Config.scheme(c, Config.surfaceFollows ? Math.max(0, c.hslHue) : Config.surfaceHueFor(editDark), Config.tintFor(editDark), editDark)
     }
     readonly property real seedHue: Math.max(0, Config.wallpaperSeed.hslHue)
-    readonly property real surfaceHueShown: root.custom && Config.surfaceFollows ? Math.max(0, Config.accent.hslHue) : Config.surfaceHue
+    readonly property real surfaceHueShown: root.custom && Config.surfaceFollows ? Math.max(0, Config.accentFor(editDark).hslHue) : Config.surfaceHueFor(editDark)
 
     implicitWidth: contentW + 2 * pad
 
@@ -127,7 +164,7 @@ Panel {
 
     icon: Config.symbol.theme
     title: "Theme"
-    subtitle: (root.custom ? "Custom colour " + Config.hex(Config.accent)
+    subtitle: (root.custom ? "Custom colour " + Config.hex(Config.accentFor(Config.dark))
              : root.wallpaper ? "From the wallpaper" + (Wallpaper.option ? ", " + Wallpaper.option.name : "")
              : Config.current.label)
             + (Config.contrastLevel === "high" ? "  ·  High contrast" : "")
@@ -138,7 +175,8 @@ Panel {
         onClicked: Engine.open(Engine.View.Settings)
     }
     spacing: Config.spaceS
-    keys: [["D L", "dark, light"], ["W U P", "source"], ["← →", "adjust a bar"], ["⌫", "back"]]
+    keys: root.pending ? [["A", "apply"], ["R", "revert"], ["W U P", "source"], ["← →", "adjust a bar"], ["⌫", "back (reverts)"]]
+                       : [["D L", "dark, light"], ["H", "high contrast"], ["W U P", "source"], ["C", "every colour"], ["M", "all wallpapers"], ["← →", "adjust a bar"], ["⌫", "back"]]
 
     // Light or dark, each drawn as it will look (the scheme of that mode, for the colours picked
     // now), and how strongly things stand apart.
@@ -218,7 +256,7 @@ Panel {
         title: "Colours"
         action: "Every colour"
         actionShortcut: "c"
-        onActionClicked: Engine.open(Engine.View.Colours)
+        onActionClicked: { root.apply(); Engine.open(Engine.View.Colours) }
 
         Segmented {
             width: parent.width
@@ -226,7 +264,7 @@ Panel {
                       { key: "accent", label: "Custom", icon: "colorize", shortcut: "u" },
                       { key: "preset", label: "Presets", icon: "palette", shortcut: "p" }]
             current: Config.source
-            onPicked: key => Config.source = key
+            onPicked: key => root.pickSource(key)
         }
 
         Flow {
@@ -254,8 +292,8 @@ Panel {
                     required property var modelData
                     scheme: root.customScheme(modelData.colour)
                     name: modelData.name
-                    chosen: Config.hex(Config.accent) === Config.hex(modelData.colour)
-                    onPicked: { Config.accent = modelData.colour; Config.remember(Config.accent) }
+                    chosen: Config.hex(Config.accentFor(root.editDark)) === Config.hex(modelData.colour)
+                    onPicked: Config.setAccentFor(root.editDark, modelData.colour)
                 }
             }
             Repeater {
@@ -280,7 +318,7 @@ Panel {
                     icon: "add"
                     iconSize: 24
                     Accessible.name: "Other colours"
-                    onClicked: { if (!root.custom) Config.source = "accent"; Engine.open(Engine.View.Colours) }
+                    onClicked: { if (!root.custom) root.pickSource("accent"); root.apply(); Engine.open(Engine.View.Colours) }
                 }
                 Label {
                     width: parent.width
@@ -320,6 +358,57 @@ Panel {
                 }
             }
         }
+
+        // What is picked is already drawn (the preview is the real thing); until it is applied it is not kept
+        Rectangle {
+            visible: root.pending
+            width: parent.width
+            height: 56
+            radius: height / 2
+            color: Config.raised
+
+            Row {
+                anchors { left: parent.left; leftMargin: Config.spaceL; verticalCenter: parent.verticalCenter }
+                spacing: Config.spaceS
+                Icon { anchors.verticalCenter: parent.verticalCenter; name: "visibility"; size: 20; color: Config.primary }
+                Label { anchors.verticalCenter: parent.verticalCenter; text: "Previewing: not kept yet" }
+            }
+            Row {
+                anchors { right: parent.right; rightMargin: Config.spaceS; verticalCenter: parent.verticalCenter }
+                spacing: Config.spaceXs
+                Pill { implicitHeight: 40; kind: "text"; text: "Revert"; shortcut: "r"; onClicked: root.revert() }
+                Pill { implicitHeight: 40; kind: "filled"; text: "Apply"; shortcut: "a"; onClicked: root.apply() }
+            }
+        }
+    }
+
+    // Light and dark can each have their own colour, surface hue and tint; off, one colour makes both
+    Card {
+        title: "Light and dark"
+
+        SettingTile {
+            width: parent.width
+            title: "Different colours for light and dark"
+            icon: "contrast"
+            shortcut: "t"
+            checked: Config.perMode
+            onFlipped: on => Config.setPerMode(on)
+        }
+        Segmented {
+            visible: Config.perMode
+            width: parent.width
+            options: [{ key: "light", label: "Light", icon: "light_mode" }, { key: "dark", label: "Dark", icon: "dark_mode" }]
+            current: root.modeTab
+            onPicked: key => root.modeTab = key
+        }
+        Label {
+            visible: Config.perMode
+            width: parent.width
+            wrapMode: Text.Wrap
+            color: Config.dim
+            font.pixelSize: Config.small
+            text: "The colours and bars here and above change " + (root.editDark ? "dark" : "light") + " only. The two thumbnails at the top show both."
+        }
     }
 
     // The bars for the source in use, sampled through Config.readable as the primary is
@@ -338,8 +427,8 @@ Panel {
         Adjust {
             text: "Colourfulness"
             value: root.custom ? root.saturation : Config.wallpaperSaturation
-            colourAt: t => root.custom ? Config.readable(Qt.hsva(root.hue, t, root.value, 1), Config.surface, Config.dark)
-                                       : Config.readable(Qt.hsla(root.seedHue, t, Config.wallpaperLightness, 1), Config.surface, Config.dark)
+            colourAt: t => root.custom ? Config.readable(Qt.hsva(root.hue, t, root.value, 1), root.editSurface, root.editDark)
+                                       : Config.readable(Qt.hsla(root.seedHue, t, Config.wallpaperLightness, 1), root.editSurface, root.editDark)
             onMoved: v => {
                 if (root.custom) { root.saturation = v; root.setAccent() }
                 else { Config.wallpaperSaturation = v; Engine.key() }
@@ -348,8 +437,8 @@ Panel {
         Adjust {
             text: "Brightness"
             value: root.custom ? root.value : Config.wallpaperLightness
-            colourAt: t => root.custom ? Config.readable(Qt.hsva(root.hue, root.saturation, t, 1), Config.surface, Config.dark)
-                                       : Config.readable(Qt.hsla(root.seedHue, Config.wallpaperSaturation, t, 1), Config.surface, Config.dark)
+            colourAt: t => root.custom ? Config.readable(Qt.hsva(root.hue, root.saturation, t, 1), root.editSurface, root.editDark)
+                                       : Config.readable(Qt.hsla(root.seedHue, Config.wallpaperSaturation, t, 1), root.editSurface, root.editDark)
             onMoved: v => {
                 if (root.custom) { root.value = v; root.setAccent() }
                 else { Config.setWallpaperLightness(v); Engine.key() }
@@ -370,36 +459,36 @@ Panel {
             Segmented {
                 anchors { left: parent.left; leftMargin: root.labelW; right: parent.right; verticalCenter: parent.verticalCenter }
                 options: [{ key: "matched", label: "Match the colour" }, { key: "custom", label: "Their own hue" }, { key: "neutral", label: "Neutral" }]
-                current: Config.tint === 0 ? "neutral" : Config.surfaceFollows ? "matched" : "custom"
+                current: Config.tintFor(root.editDark) === 0 ? "neutral" : Config.surfaceFollows ? "matched" : "custom"
                 onPicked: key => {
                     Config.surfaceFollows = key === "matched"
-                    if (key === "neutral") Config.tint = 0
-                    else if (Config.tint === 0) Config.tint = 0.5
+                    if (key === "neutral") Config.setTintFor(root.editDark, 0)
+                    else if (Config.tintFor(root.editDark) === 0) Config.setTintFor(root.editDark, 0.5)
                 }
             }
         }
         Adjust {
-            visible: root.wallpaper || (Config.tint > 0 && !Config.surfaceFollows)
+            visible: root.wallpaper || (Config.tintFor(root.editDark) > 0 && !Config.surfaceFollows)
             text: "Surface hue"
             valueText: Math.round(root.surfaceHueShown * 360) + "°"
-            value: Config.surfaceHue
+            value: Config.surfaceHueFor(root.editDark)
             colourAt: t => Qt.hsla(t, 0.55, 0.55, 1)
-            onMoved: v => { Config.surfaceHue = v; Engine.key() }
+            onMoved: v => { Config.setSurfaceHueFor(root.editDark, v); Engine.key() }
         }
         // drawn in the surfaces' outline role: the lightest of them, so the tint shows in the dark too
         Adjust {
-            visible: root.wallpaper || Config.tint > 0
+            visible: root.wallpaper || Config.tintFor(root.editDark) > 0
             text: "Surface tint"
-            value: Config.tint
-            colourAt: t => Config.scheme(Config.current.primary, root.surfaceHueShown, t, Config.dark).outline
-            onMoved: v => { Config.tint = v; Engine.key() }
+            value: Config.tintFor(root.editDark)
+            colourAt: t => Config.scheme(Config.paletteFor(root.editDark).primary, root.surfaceHueShown, t, root.editDark).outline
+            onMoved: v => { Config.setTintFor(root.editDark, v); Engine.key() }
         }
     }
 
     Card {
         title: "Wallpaper"
         action: "All"
-        actionShortcut: "a"
+        actionShortcut: "m"
         onActionClicked: Engine.open(Engine.View.Wallpapers)
 
         ListView {
@@ -435,7 +524,7 @@ Panel {
                 height: 88
                 path: modelData
                 picked: strip.activeFocus && ListView.isCurrentItem
-                onClicked: { strip.currentIndex = index; Wallpaper.set(modelData) }
+                onClicked: Wallpaper.set(modelData)        // not strip.currentIndex = index: that would end its binding to the wallpaper in use
             }
         }
         EmptyState {

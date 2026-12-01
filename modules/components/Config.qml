@@ -58,6 +58,35 @@ QtObject {
     // The surfaces' own tint, apart from the accent: its hue (0..1), and how much of it they take (0 = grey).
     property real surfaceHue: 0.005
     property real tint: 0
+    // Light and dark can have colours of their own (Theme's "Light and dark"). Off, both are made from the colour,
+    // surface hue and tint above, as they always were; on, each mode has its own of the three.
+    property bool perMode: false
+    property color accentLight: "#ddba5f"
+    property color accentDark: "#ddba5f"
+    property real surfaceHueLight: 0.005
+    property real surfaceHueDark: 0.005
+    property real tintLight: 0
+    property real tintDark: 0
+    function accentFor(dark)      { return perMode ? (dark ? accentDark : accentLight) : accent }
+    function surfaceHueFor(dark)  { return perMode ? (dark ? surfaceHueDark : surfaceHueLight) : surfaceHue }
+    function tintFor(dark)        { return perMode ? (dark ? tintDark : tintLight) : tint }
+    function setAccentFor(dark, c)     { if (!perMode) accent = c; else if (dark) accentDark = c; else accentLight = c }
+    function setSurfaceHueFor(dark, v) { if (!perMode) surfaceHue = v; else if (dark) surfaceHueDark = v; else surfaceHueLight = v }
+    function setTintFor(dark, v)       { if (!perMode) tint = v; else if (dark) tintDark = v; else tintLight = v }
+    // Switching on starts both modes as exactly what they are now, so nothing jumps; off, the one showing becomes the shared one.
+    function setPerMode(on) {
+        if (on === perMode) return
+        if (on) {
+            accentLight = accentDark = accent
+            surfaceHueLight = surfaceHueDark = surfaceHue
+            tintLight = tintDark = tint
+        } else {
+            accent = accentFor(darkMode)
+            surfaceHue = surfaceHueFor(darkMode)
+            tint = tintFor(darkMode)
+        }
+        perMode = on
+    }
     property bool darkMode: true
     // The surfaces of a custom accent take its hue, as Android's do, rather than surfaceHue of their own
     // (Theme's Surfaces: Matched; Custom and Neutral leave it off). A wallpaper option sets its own.
@@ -90,8 +119,8 @@ QtObject {
         } else {
             const primary = source === "wallpaper"
                 ? Qt.hsla(Math.max(0, wallpaperSeed.hslHue), wallpaperSeed.hslHue < 0 ? 0 : wallpaperSaturation, dark ? wallpaperTone : 1 - wallpaperTone, 1)
-                : accent
-            p = scheme(primary, source === "accent" && surfaceFollows ? Math.max(0, accent.hslHue) : surfaceHue, tint, dark)
+                : accentFor(dark)
+            p = scheme(primary, source === "accent" && surfaceFollows ? Math.max(0, accentFor(dark).hslHue) : surfaceHueFor(dark), tintFor(dark), dark)
         }
         return withRoles(withContrast(p))
     }
@@ -112,8 +141,11 @@ QtObject {
     // The last accents chosen (the eyedropper, the hex field, or what the map was left on), newest
     // first, for the Colours view's Recent row. A string, so the state file keeps it as written.
     property string recent: ""
-    readonly property var recentAccents: recent === "" ? [] : recent.split(",")
+    // only what is a colour: one bad entry once emptied the whole row of custom colours
+    readonly property var recentAccents: recent === "" ? [] : recent.split(",").filter(h => /^#[0-9a-fA-F]{6}$/.test(h))
+    function finite(c) { return !!c && isFinite(c.r) && isFinite(c.g) && isFinite(c.b) }
     function remember(c) {
+        if (!finite(c)) return
         const h = hex(c)
         recent = [h].concat(recentAccents.filter(x => x !== h)).slice(0, 8).join(",")
     }
@@ -178,8 +210,8 @@ QtObject {
     function takeSurface(option, key, force) {
         if (!option || (key === surfaceFrom && !force)) return
         surfaceFrom = key
-        surfaceHue = option.surfaceHue
-        tint = option.tint
+        surfaceHue = surfaceHueLight = surfaceHueDark = option.surfaceHue
+        tint = tintLight = tintDark = option.tint
     }
 
     // the lightness the wallpaper's primary has right now, and setting it: the slider means what it says in either mode
@@ -189,9 +221,9 @@ QtObject {
     function generated(from) {
         const primary = from === "wallpaper"
             ? Qt.hsla(Math.max(0, wallpaperSeed.hslHue), wallpaperSeed.hslHue < 0 ? 0 : wallpaperSaturation, wallpaperLightness, 1)
-            : accent
-        const hue = from === "accent" && surfaceFollows ? Math.max(0, accent.hslHue) : surfaceHue
-        return scheme(primary, hue, tint, darkMode)
+            : accentFor(darkMode)
+        const hue = from === "accent" && surfaceFollows ? Math.max(0, accentFor(darkMode).hslHue) : surfaceHueFor(darkMode)
+        return scheme(primary, hue, tintFor(darkMode), darkMode)
     }
     // High contrast: the secondary text and the outlines move toward the text, the text to black or
     // white, and the primary has to reach 7:1 (WCAG AAA) on the surface instead of 4.5:1. A preset's
@@ -307,6 +339,7 @@ QtObject {
     // the same state layer on a control with no fill of its own: mixing into a transparent base would shift its colour too
     function layer(hovered, pressed) { return Qt.rgba(text.r, text.g, text.b, pressed ? 0.12 : hovered ? 0.08 : 0) }
     function hex(c) {
+        if (!finite(c)) return "#000000"
         const h = v => Math.round(v * 255).toString(16).padStart(2, "0")
         return "#" + h(c.r) + h(c.g) + h(c.b)
     }
@@ -328,6 +361,15 @@ QtObject {
     property bool activateLinux: true
     // the tray's icons in Expanded: one colour, as Apple's menu bar extras are, or the apps' own
     property bool trayMono: true
+    // Media: covers from the web (https) as web players give them, and lyrics from lrclib.net (told what is playing: off to begin with)
+    property bool remoteArt: true
+    // The clipboard history is kept on disk, in the state folder, so it survives a restart; off, it is kept in the runtime folder
+    // (memory) and is gone at logout. Either way a password copied from a terminal is in it until it ages out or is cleared.
+    property bool clipboardPersist: true
+    // Battery: where the charge limit stops charging, when it is on (20 to 100)
+    property int chargeLimit: 80
+    property bool lyrics: false
+    property bool fahrenheit: false           // the weather in °F
 
     // Glass is Hyprland's (hypr/modules/look.lua): every window is drawn at decoration.active_opacity over
     // its blur, and layers named glass:* get the same blur. The island is one (Bar), so it takes

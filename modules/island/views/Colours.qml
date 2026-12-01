@@ -28,7 +28,7 @@ Panel {
     // the palette's own key for a role (primaryInk is onPrimary there: a property can't be called onX)
     function key(r) { return r === "primaryInk" ? "onPrimary" : r === "secondaryInk" ? "onSecondary" : r }
     // a palette keeps some colours as strings ("#aarrggbb", a preset's hex): Qt.darker(x, 1) is the colour itself
-    function colourOf(r) { return r === "accent" ? Config.accent : Qt.darker(palette[key(r)] ?? "transparent", 1) }
+    function colourOf(r) { return r === "accent" ? Config.accentFor(editDark) : Qt.darker(palette[key(r)] ?? "transparent", 1) }
 
     // The colour as the picker holds it (HSV and alpha): a colour forgets its hue in grey, and a knob mustn't
     // jump when it gets there.
@@ -45,16 +45,28 @@ Panel {
     }
     function write(c) {
         Engine.key()
-        if (accent) { Config.accent = Qt.rgba(c.r, c.g, c.b, 1); Config.source = "accent"; return }
+        if (accent) { Config.setAccentFor(editDark, Qt.rgba(c.r, c.g, c.b, 1)); Config.source = "accent"; return }
         const all = Object.assign({}, roles)
         all[key(role)] = Config.argb(c)
         if (editDark) Config.rolesDark = all; else Config.rolesLight = all
     }
-    function commit() { write(Qt.hsva(hue, saturation, value, alpha)) }
+    function commit() { if ([hue, saturation, value, alpha].every(isFinite)) write(Qt.hsva(hue, saturation, value, alpha)) }
     function reset() {
         const all = Object.assign({}, roles)
         delete all[key(role)]
         if (editDark) Config.rolesDark = all; else Config.rolesLight = all
+        Qt.callLater(load)
+    }
+    // What a role is drawn on, and how readable it is there: a colour set by hand can make the island unreadable,
+    // so the ratio is shown (WCAG: 4.5 reads, 3 is the least for large text and icons).
+    readonly property var againstRole: ({ text: "surface", dim: "surface", primary: "surface", outline: "surface", good: "surface",
+                                          warn: "surface", bad: "surface", primaryInk: "primary", secondaryInk: "secondary" })
+    readonly property string against: againstRole[role] ?? ""
+    readonly property real ratio: against === "" ? 0 : Config.contrast(shown, colourOf(against))
+    readonly property bool anyOverride: Object.values(roles).some(v => v !== "" && v !== undefined)
+    // every role of this mode back to the theme's, the one way out whatever was set
+    function resetAll() {
+        if (editDark) Config.rolesDark = ({}); else Config.rolesLight = ({})
         Qt.callLater(load)
     }
     onRoleChanged: load()
@@ -65,7 +77,7 @@ Panel {
         Toggles.pickBack = ""
         load()
     }
-    Component.onDestruction: if (accent) Config.remember(Config.accent)
+    Component.onDestruction: if (accent) Config.remember(Config.accentFor(editDark))
 
     // the eyedropper (hyprpicker): the island lets go of the screen first; Triggers brings this view back
     function pick() {
@@ -108,7 +120,7 @@ Panel {
         }
     }
     spacing: Config.spaceL
-    keys: [["← → ↑ ↓", "saturation, brightness"], ["Tab", "hue, opacity, hex"], ["C", "copy hex"], ["E", "pick from the screen"], ["⌫", "back"], ["Esc", "close"]]
+    keys: [["← → ↑ ↓", "saturation, brightness"], ["Tab", "hue, opacity, hex"], ["C", "copy hex"], ["E", "pick from the screen"], ["U", "the theme's colour"], ["A", "the theme's for all"], ["⌫", "back"], ["Esc", "close"]]
 
     Segmented {
         width: parent.width
@@ -141,6 +153,7 @@ Panel {
                 function activate() { root.role = modelData[0] }
                 Accessible.role: Accessible.RadioButton
                 Accessible.name: modelData[1]
+                Accessible.description: Config.hex(root.colourOf(modelData[0])) + (set ? ", set by you" : "")
                 Accessible.checked: chosen
 
                 Rectangle {
@@ -204,6 +217,17 @@ Panel {
                 }
             }
 
+            // how readable the role is on what it is drawn on
+            Label {
+                visible: root.against !== ""
+                width: parent.width
+                wrapMode: Text.Wrap
+                font.pixelSize: Config.small + 1
+                color: root.ratio < 3 ? Config.bad : root.ratio < 4.5 ? Config.warn : Config.dim
+                text: root.ratio.toFixed(1) + " : 1 on " + (root.names.find(n => n[0] === root.against)?.[1] ?? root.against).toLowerCase()
+                      + "  ·  " + (root.ratio >= 7 ? "very readable" : root.ratio >= 4.5 ? "readable" : root.ratio >= 3 ? "low" : "hard to read")
+            }
+
             Label { visible: !root.accent; text: "Opacity"; color: Config.dim }
             ColourBar {
                 visible: !root.accent
@@ -220,8 +244,10 @@ Panel {
                 height: 44
                 radius: height / 2
                 color: Config.tile
-                border.width: hex.activeFocus ? 2 : 0
-                border.color: Config.primary
+                // a hex of the wrong length does nothing, so it says so
+                readonly property bool wrongLength: hex.text !== "" && ![6, 8].includes(hex.text.replace("#", "").length)
+                border.width: hex.activeFocus || wrongLength ? 2 : 0
+                border.color: wrongLength ? Config.bad : Config.primary
 
                 TextInput {
                     id: hex
@@ -243,7 +269,12 @@ Panel {
                         text = ""
                         root.load()
                     }
-                    Keys.onPressed: event => { Engine.key(); event.accepted = false }
+                    Keys.onPressed: event => {
+                        Engine.key()
+                        // empty, Backspace goes back as in every other field
+                        if (event.key === Qt.Key_Backspace && hex.text === "") { Engine.back(); event.accepted = true; return }
+                        event.accepted = false
+                    }
                     Keys.onReturnPressed: apply()
                     Keys.onEnterPressed: apply()
 
@@ -264,6 +295,15 @@ Panel {
                 text: "Use the theme's"
                 shortcut: "u"
                 onClicked: root.reset()
+            }
+            Pill {
+                visible: root.anyOverride
+                width: parent.width
+                kind: "text"
+                icon: "undo"
+                text: "Use the theme's for all"
+                shortcut: "a"
+                onClicked: root.resetAll()
             }
             Rectangle {
                 visible: root.accent && Config.keepReadable && Config.hex(Config.current.primary) !== Config.hex(Config.accent)

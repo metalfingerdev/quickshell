@@ -20,7 +20,12 @@ Singleton {
     readonly property var sources: Array.from(Pipewire.nodes.values).filter(n => !n.isSink && !n.isStream && n.audio)
     // apps' playback streams. To PipeWire a playback stream is a sink as well (sound goes into it),
     // so isSink is true for these too; a recording (a mic stream) isn't one
+    // In a fixed order (by name), so a new stream does not push the sliders under the pointer around
     readonly property var streams: Array.from(Pipewire.nodes.values).filter(n => n.isSink && n.isStream && n.audio)
+        .sort((a, b) => appName(a).localeCompare(appName(b)) || a.id - b.id)
+    // apps that are recording sound (the microphone, or anything they capture): to PipeWire a source stream
+    readonly property var captures: Array.from(Pipewire.nodes.values).filter(n => n.isStream && !n.isSink && n.audio)
+        .sort((a, b) => appName(a).localeCompare(appName(b)) || a.id - b.id)
 
     // An app's stream sending sound to an output right now (a stopped one keeps its link, as "paused").
     // Muting a stream takes it out, for an app that holds one open playing silence.
@@ -84,6 +89,6 @@ Singleton {
     // Every output (the media view shows each one's level) and every app stream (the mixer).
     // A link's state needs it too.
     PwObjectTracker {
-        objects: [root.sink, root.source].concat(root.sinks, root.streams, root.links).filter((n, i, all) => n && all.indexOf(n) === i)
+        objects: [root.sink, root.source].concat(root.sinks, root.streams, root.captures, root.links).filter((n, i, all) => n && all.indexOf(n) === i)
     }
 }

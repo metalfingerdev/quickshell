@@ -55,7 +55,15 @@ function trail(s) {
     return s.phase === Phase.Toast ? s.history : []
 }
 
-function anchor(view, e, cfg) { return view === cfg.restView || e.x === undefined ? -1 : e.x }
+// Where the island is centred (-1 = the screen). A view with `follows` that is opened with a click x takes that x, and
+// everything opened after it while a view is open keeps it, so going from Tabs to Dashboard to Settings and back never
+// moves it; Back puts a view where it was. Rest, a toast, and a view that does not follow with nothing open, centre it.
+function anchor(s, phase, view, e, cfg) {
+    if (view === cfg.restView) return -1
+    if (e.restore) return e.x === undefined ? -1 : e.x
+    if (cfg.follows(view) && e.x !== undefined) return e.x
+    return s.phase === Phase.Pinned && phase === Phase.Pinned ? s.x : -1
+}
 
 // The one way to change phase. `peeking` is cleared on every change (reveal() sets it after entering
 // Rest), so the peek key never outlives its Rest: a release that never arrives can't hold anything afterwards.
@@ -63,7 +71,7 @@ function enter(s, cfg, phase, view, ms, e) {
     e = e || {}
     const shown = s.queued === view     // however it reached the screen, it mustn't show again from the queue
     return start(set(s, {
-        phase: phase, view: view, ms: ms, x: anchor(view, e, cfg), peeking: false,
+        phase: phase, view: view, ms: ms, x: anchor(s, phase, view, e, cfg), peeking: false,
         queued: shown ? -1 : s.queued, queuedPrio: shown ? -1 : s.queuedPrio,
         prio: e.priority !== undefined ? e.priority : cfg.priority(view)
     }))
@@ -90,7 +98,7 @@ function grace(s, e, cfg)    { return set(s, { timer: { ms: cfg.graceMs, kind: "
 function goBack(s, e, cfg) {
     if (s.history.length === 0) return toRest(s, e, cfg)
     const p = s.history[s.history.length - 1]
-    return enter(set(s, { history: s.history.slice(0, -1) }), cfg, Phase.Pinned, p.view, cfg.timeout(p.view), p)
+    return enter(set(s, { history: s.history.slice(0, -1) }), cfg, Phase.Pinned, p.view, cfg.timeout(p.view), Object.assign({ restore: true }, p))
 }
 
 // An alert has no click to anchor to, so a toast is centred. Same view again = refresh: the countdown restarts.
@@ -122,7 +130,8 @@ function deliver(s, e, cfg) {
 function alertPinned(s, e, cfg) {
     if (!usable(e.view, cfg) || e.view === s.view) return s
     const p = prio(e, cfg)
-    return p > s.prio && !holding(s) ? toToast(s, e, cfg) : park(s, e.view, p, cfg)
+    // `force`: a request someone is waiting on (a password prompt) shows even under the pointer
+    return p > s.prio && (!holding(s) || e.force) ? toToast(s, e, cfg) : park(s, e.view, p, cfg)
 }
 
 // The pointer or the edge let go of a pinned view: an alert that only the hover was holding back (higher

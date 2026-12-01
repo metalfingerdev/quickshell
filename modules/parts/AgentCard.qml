@@ -34,7 +34,7 @@ Rectangle {
             size: 26
             color: root.ink
             SequentialAnimation on opacity {
-                running: Agent.busy && !root.asking
+                running: Agent.busy && !root.asking && !Config.reduceMotion
                 loops: Animation.Infinite
                 onRunningChanged: if (!running) face.opacity = 1
                 NumberAnimation { to: 0.45; duration: Config.durationPulse }

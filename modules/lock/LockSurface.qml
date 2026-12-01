@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Widgets
 import qs.modules.components
 import qs.modules.services
+import qs.modules.parts
 
 // After Apple's: the picture and the time, nothing else, until a key or the pointer wants in; then the
 // picture softens and the sign-in comes up. What it shows comes from LockConfig and what's typed from
@@ -91,6 +92,67 @@ Rectangle {
 				blurMax: 64
 				brightness: -0.18 * root.veil
 			}
+		}
+
+		// Whatever is listening or watching stays in view, awake or at rest: the lock must not hide a recording.
+		PrivacyLights {
+			anchors { top: parent.top; right: parent.right; topMargin: Config.spaceL; rightMargin: Config.spaceL }
+			icons: true
+			layer.enabled: visible
+			layer.effect: Lifted {}
+		}
+
+		// What a laptop's lock screen says about itself: the network and the battery.
+		Row {
+			anchors { top: parent.top; left: parent.left; topMargin: Config.spaceL; leftMargin: Config.spaceL }
+			spacing: Config.spaceM
+			layer.enabled: true
+			layer.effect: Lifted {}
+
+			Icon {
+				name: Net.ethernet ? "lan" : Net.current ? "wifi" : "wifi_off"
+				size: 20
+				color: Config.pictureInk
+			}
+			Row {
+				visible: Energy.present
+				spacing: Config.spaceXs
+				Icon { name: Energy.glyph; size: 20; color: Config.pictureInk }
+				Label {
+					anchors.verticalCenter: parent.verticalCenter
+					text: Energy.percent + " %"
+					color: Config.pictureInk
+				}
+			}
+		}
+
+		// Now playing, with the three controls.
+		Row {
+			visible: Players.hasTrack
+			anchors { bottom: parent.bottom; left: parent.left; bottomMargin: Config.spaceL; leftMargin: Config.spaceL }
+			spacing: Config.spaceS
+
+			Column {
+				anchors.verticalCenter: parent.verticalCenter
+				layer.enabled: true
+				layer.effect: Lifted {}
+				Label {
+					width: Math.min(implicitWidth, 280)
+					elide: Text.ElideRight
+					text: Players.active?.trackTitle ?? ""
+					color: Config.pictureInk
+					font.weight: Font.DemiBold
+				}
+				Label {
+					width: Math.min(implicitWidth, 280)
+					elide: Text.ElideRight
+					text: Players.active?.trackArtist || Players.active?.identity || ""
+					color: Config.pictureDim
+				}
+			}
+			Pill { icon: "skip_previous"; kind: "text"; activeFocusOnTab: false; enabled: Players.active?.canGoPrevious ?? false; onClicked: Players.previous() }
+			Pill { icon: Players.playing ? "pause" : "play_arrow"; kind: "tonal"; activeFocusOnTab: false; enabled: Players.canToggle; onClicked: Players.toggle() }
+			Pill { icon: "skip_next"; kind: "text"; activeFocusOnTab: false; enabled: Players.active?.canGoNext ?? false; onClicked: Players.next() }
 		}
 
 		Column {
@@ -199,8 +261,8 @@ Rectangle {
 				anchors.horizontalCenter: parent.horizontalCenter
 				width: 320
 				height: 48
-				icon: ""
-				placeholder: "Enter Password"
+				icon: root.context.capsLock ? "keyboard_capslock" : ""
+				placeholder: root.context.capsLock ? "Caps Lock is on" : "Enter Password"
 				fill: Qt.rgba(Config.pictureInk.r, Config.pictureInk.g, Config.pictureInk.b, 0.18)
 				focus: true
 				enabled: !root.context.unlockInProgress
@@ -233,6 +295,35 @@ Rectangle {
 				font.weight: Font.Medium
 				layer.enabled: true
 				layer.effect: Lifted {}
+			}
+
+			// Sleep, restart, shut down, as the Mac's login window has them. The last two ask for a second press.
+			Row {
+				id: powerRow
+				anchors.horizontalCenter: parent.horizontalCenter
+				spacing: Config.spaceS
+				property string armed: ""
+				Timer { id: disarm; interval: 3000; onTriggered: powerRow.armed = "" }
+				Repeater {
+					model: [
+						{ id: "suspend",  icon: "bedtime",            label: "Sleep",     confirm: false },
+						{ id: "reboot",   icon: "restart_alt",        label: "Restart",   confirm: true },
+						{ id: "poweroff", icon: "power_settings_new", label: "Shut down", confirm: true }
+					]
+					Pill {
+						required property var modelData
+						icon: modelData.icon
+						text: powerRow.armed === modelData.id ? "Again to " + modelData.label.toLowerCase() : ""
+						kind: powerRow.armed === modelData.id ? "filled" : "text"
+						activeFocusOnTab: false
+						Accessible.name: modelData.label
+						onClicked: {
+							if (modelData.confirm && powerRow.armed !== modelData.id) { powerRow.armed = modelData.id; disarm.restart(); return; }
+							powerRow.armed = "";
+							Session.run(modelData.id);
+						}
+					}
+				}
 			}
 		}
 	}

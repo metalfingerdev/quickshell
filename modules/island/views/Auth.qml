@@ -9,6 +9,8 @@ Item {
     id: root
 
     readonly property var flow: Auth.flow
+    // who will be authenticated: the identity the agent chose (the first the request lists), by whatever name it has
+    readonly property string who: String(flow?.selectedIdentity?.displayName ?? flow?.selectedIdentity?.name ?? "")
 
     implicitWidth: 480
     implicitHeight: column.implicitHeight + 48
@@ -24,7 +26,7 @@ Item {
             width: parent.width
             icon: "lock"
             title: "Authentication required"
-            subtitle: "A program asks to run as root"
+            subtitle: "A program needs your permission"
             showBack: false
         }
 
@@ -41,6 +43,18 @@ Item {
                 textFormat: Text.PlainText
                 text: root.flow ? root.flow.message : ""
             }
+        }
+
+        // what is being asked, by its name in polkit (what the policy file calls it), and as whom: to know a real request
+        Label {
+            visible: text !== ""
+            width: parent.width
+            wrapMode: Text.WrapAnywhere
+            textFormat: Text.PlainText
+            color: Config.dim
+            font.family: Config.mono
+            font.pixelSize: Config.small
+            text: (root.flow?.actionId ?? "") + (root.who !== "" ? "\nas " + root.who : "")
         }
 
         Label {
@@ -60,6 +74,8 @@ Item {
             icon: "key"
             placeholder: (root.flow?.inputPrompt ?? "").replace(/:\s*$/, "") || "Password"
             focus: true
+            // it appears when the agent asks (a moment after the view): it takes the keyboard then
+            onVisibleChanged: if (visible) field.forceActiveFocus()
             field.echoMode: root.flow?.responseVisible ? TextInput.Normal : TextInput.Password
             field.inputMethodHints: Qt.ImhSensitiveData
             onAccepted: root.send()

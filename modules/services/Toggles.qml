@@ -18,7 +18,7 @@ Singleton {
 
     Process {
         running: true
-        command: ["sh", "-c", "for t in systemd-inhibit hyprsunset wf-recorder powerprofilesctl grimblast gsettings notify-send xdg-open uwsm pw-play hyprpicker wtype pw-record nilo-agent crush; "
+        command: ["sh", "-c", "for t in systemd-inhibit hyprsunset wf-recorder powerprofilesctl grimblast gsettings notify-send xdg-open uwsm pw-play hyprpicker wtype pw-record nilo-agent crush nmtui blueman-manager; "
                             + "do command -v \"$t\" >/dev/null 2>&1 && echo \"$t\"; done"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -60,6 +60,10 @@ Singleton {
 
     readonly property bool recording: recorder.running
     property string recordFile: ""
+    // where they go, and the last one that was kept (the Record view opens both)
+    readonly property string recordDir: StandardPaths.writableLocation(StandardPaths.MoviesLocation).toString().replace("file://", "") + "/Recordings"
+    readonly property string memoDir: StandardPaths.writableLocation(StandardPaths.MusicLocation).toString().replace("file://", "") + "/Voice memos"
+    property string lastSaved: ""
     property int recordSeconds: 0
     readonly property string recordTime: Math.floor(recordSeconds / 60) + ":" + String(recordSeconds % 60).padStart(2, "0")
 
@@ -67,7 +71,7 @@ Singleton {
     property bool recordingMic: false
     function record(on, mic) {
         if (on && !recorder.running && has("wf-recorder")) {
-            const dir = StandardPaths.writableLocation(StandardPaths.MoviesLocation).toString().replace("file://", "") + "/Recordings"
+            const dir = recordDir
             const output = Hyprland.focusedMonitor?.name ?? ""
             recordFile = dir + "/" + Qt.formatDateTime(new Date(), "yyyy-MM-dd_HH-mm-ss") + ".mp4"
             recordSeconds = 0
@@ -91,7 +95,8 @@ Singleton {
         onExited: (code, status) => {
             if (root.recordDiscard && root.recordFile !== "")
                 Quickshell.execDetached(["rm", "-f", "--", root.recordFile])
-            else if (root.recordFile !== "" && root.has("notify-send"))
+            else if (root.recordFile !== "") root.lastSaved = root.recordFile
+            if (!root.recordDiscard && root.recordFile !== "" && root.has("notify-send"))
                 Quickshell.execDetached(["notify-send", "-a", "Screen recorder", "-i", "media-record", "Recording saved", root.recordFile])
             root.recordFile = ""
             root.recordDiscard = false
@@ -112,7 +117,7 @@ Singleton {
     readonly property string memoTime: Math.floor(memoSeconds / 60) + ":" + String(memoSeconds % 60).padStart(2, "0")
     function voiceMemo(on) {
         if (on && !memo.running && has("pw-record")) {
-            const dir = StandardPaths.writableLocation(StandardPaths.MusicLocation).toString().replace("file://", "") + "/Voice memos"
+            const dir = memoDir
             memoFile = dir + "/" + Qt.formatDateTime(new Date(), "yyyy-MM-dd_HH-mm-ss") + ".flac"
             memoSeconds = 0
             memo.command = ["sh", "-c", "mkdir -p \"$1\" && exec pw-record \"$2\"", "sh", dir, memoFile]
@@ -132,7 +137,8 @@ Singleton {
         onExited: {
             if (root.memoDiscard && root.memoFile !== "")
                 Quickshell.execDetached(["rm", "-f", "--", root.memoFile])
-            else if (root.memoFile !== "" && root.has("notify-send"))
+            else if (root.memoFile !== "") root.lastSaved = root.memoFile
+            if (!root.memoDiscard && root.memoFile !== "" && root.has("notify-send"))
                 Quickshell.execDetached(["notify-send", "-a", "Voice memo", "-i", "audio-input-microphone", "Voice memo saved", root.memoFile])
             root.memoDiscard = false
             root.memoFile = ""
@@ -237,6 +243,7 @@ Singleton {
     // restarting the shell (a crash, Super+R) would otherwise close it, and the session ends it
     // properly when it ends. A desktop entry goes by its id: launch(["firefox.desktop"]).
     function launch(command, dir) {
+        if (!command || command.length === 0) return
         const line = has("uwsm") ? ["uwsm", "app", "--"].concat(command) : command
         Quickshell.execDetached(dir ? { command: line, workingDirectory: dir } : line)
     }

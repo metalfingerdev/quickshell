@@ -12,6 +12,8 @@ FocusScope {
     property alias text: field.text
     property alias field: field
     property string placeholder: "Search"
+    Accessible.role: Accessible.EditableText
+    Accessible.name: placeholder
     property string icon: "search"
     property bool readOnly: false
     property bool takesTab: false

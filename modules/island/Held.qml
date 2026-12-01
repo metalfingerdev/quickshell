@@ -33,6 +33,13 @@ Singleton {
         stepped(v, delta)
     }
 
+    // The view closed: whatever was being gone through is over, even if the release of Super never came
+    // (it would otherwise pick something at the next release).
+    Connections {
+        target: Engine
+        function onPinnedChanged() { if (!Engine.pinned) { root.view = -1; root.moved = false } }
+    }
+
     onSuperDownChanged: {
         if (superDown) return
         const v = view

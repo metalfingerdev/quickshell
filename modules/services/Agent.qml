@@ -71,10 +71,14 @@ Singleton {
         if (!loaded && !warming && !busy && inUse !== "") send({ op: "warm" })
     }
 
+    // a question that could not be asked yet (the agent still starting): the conversation puts it in its field
+    property string draft: ""
+    // the last question again, as a new turn
+    function retry() { if (lastQuestion !== "") ask(lastQuestion) }
     function ask(text) {
         const q = text.trim()
-        if (q === "" || busy) return
-        if (!ready || inUse === "") { refresh(); return }
+        if (q === "" || busy) return false
+        if (!ready || inUse === "") { refresh(); return false }
         lastQuestion = q
         const blank = { content: "", thinking: "", thought: 0, open: false, steps: "[]", sources: "[]", error: "" }
         messages.append(Object.assign({}, blank, { role: "user", content: q, by: "", streaming: false }))
@@ -86,6 +90,7 @@ Singleton {
         thoughtMs = 0
         send({ op: "ask", text: q })
         Activities.start("agent", "Agent", true)
+        return true
     }
     // The answer ends when the agent says done (cancelled), so a question asked right after finds it free.
     function stop() {
@@ -120,10 +125,10 @@ Singleton {
                 + " changed file(s) in " + a.repo + (a.message ? ": “" + a.message + "”" : "") + "?"
         case "desktop": {
             const where = a.app ? " in " + a.app + (a.title ? " (" + a.title + ")" : "") : ""
-            const what = ({ search: "Search the web for", fetch: "Read", open: "Open", launch: "Open", read: "Read",
+            const what = ({ search: "Search the web for", fetch: "Read", open: "Open", launch: "Open", read: "Read", control: "Change",
                             click: "Click", type: "Type “" + (a.text ?? "") + "”", keys: "Press " + (a.keys ?? ""),
                             send: "Send to your phone" })[a.what] ?? "Allow"
-            return what + (["search", "fetch", "open", "launch", "read"].includes(a.what) ? " “" + text + "”" : where) + "?" + because
+            return what + (["search", "fetch", "open", "launch", "read", "control"].includes(a.what) ? " “" + text + "”" : where) + "?" + because
         }
         }
         return "Allow " + (a.action ?? "this") + "?" + because
@@ -299,7 +304,12 @@ Singleton {
     // open_app, answered as the launcher would: an app by its name (uwsm scope, as Launcher does), a page
     // or a file in what opens it. Not found, it hands back the names closest to it.
     function launch(target, kind) {
-        if (kind !== "app") { Toggles.open(target); return { ok: true, name: target } }
+        if (kind !== "app") {
+            // a web page or a file, as a person would open it: not file://, a custom scheme or the like, which a page could ask for
+            if (/^[a-z][a-z0-9+.-]*:/i.test(target) && !/^https?:\/\//i.test(target)) return { ok: false, error: "only web pages and file paths open" }
+            Toggles.open(target)
+            return { ok: true, name: target }
+        }
         const q = target.toLowerCase()
         const all = Array.from(DesktopEntries.applications.values).filter(a => !a.noDisplay)
         const app = all.find(a => a.name.toLowerCase() === q) ?? all.find(a => a.name.toLowerCase().startsWith(q))

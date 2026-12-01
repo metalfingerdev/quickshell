@@ -4,6 +4,7 @@ import qs.modules.island
 import qs.modules.components
 import qs.modules.services
 import qs.modules.parts
+import "../../services/Dates.js" as Dates
 
 Panel {
     id: root
@@ -35,12 +36,7 @@ Panel {
         return m
     }
     readonly property date shown: new Date(clock.date.getFullYear(), clock.date.getMonth() + shift, 1)
-    readonly property int week: {
-        const d = new Date(Date.UTC(clock.date.getFullYear(), clock.date.getMonth(), clock.date.getDate()))
-        const day = d.getUTCDay() || 7
-        d.setUTCDate(d.getUTCDate() + 4 - day)
-        return Math.ceil(((d - new Date(Date.UTC(d.getUTCFullYear(), 0, 1))) / 86400000 + 1) / 7)
-    }
+    readonly property int week: Dates.isoWeek(clock.date)
 
     implicitWidth: 780
 
@@ -52,7 +48,7 @@ Panel {
         Pill { icon: "chevron_right"; implicitHeight: 48; iconSize: 24; shortcut: "]"; onClicked: root.shift++ }
     ]
     spacing: Config.spaceL
-    keys: [["[ ]", "month"], ["T", "today"], ["⌫", "back"], ["Esc", "close"]]
+    keys: [["← → ↑ ↓", "a day"], ["↵", "its events"], ["PgUp PgDn", "month"], ["[ ]", "month"], ["T", "today"], ["⌫", "back"], ["Esc", "close"]]
 
     Row {
         width: parent.width
@@ -158,7 +154,10 @@ Panel {
                     today: clock.date
                     marked: root.marked
                     selected: root.picked
+                    focus: true
                     onPicked: d => root.picked = d
+                    onShiftMonth: by => root.shift += by
+                    onActivity: Engine.key()
                 }
             }
         }

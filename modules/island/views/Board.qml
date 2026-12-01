@@ -10,6 +10,9 @@ Item {
     readonly property int pad: 24
     readonly property var titles: ["To do", "Doing", "Done"]
     readonly property real laneW: (width - 2 * pad - 2 * Config.spaceM) / 3
+    // Clear done forgets them for good: it asks twice
+    property bool armedClear: false
+    Timer { id: disarmClear; interval: 3000; onTriggered: root.armedClear = false }
     property string editing: ""
     property string dragged: ""
     // Every change rebuilds the cards, which drops focus: the one to give it back to
@@ -62,10 +65,14 @@ Item {
             Pill {
                 visible: Tasks.columns[2].length > 0
                 implicitHeight: 48
-                kind: "text"
+                kind: root.armedClear ? "filled" : "text"
                 icon: "cleaning_services"
-                text: "Clear done"
-                onClicked: Tasks.clearDone()
+                text: root.armedClear ? "Again to clear" : "Clear done"
+                onClicked: {
+                    if (!root.armedClear) { root.armedClear = true; disarmClear.restart(); return }
+                    root.armedClear = false
+                    Tasks.clearDone()
+                }
             }
         }
 

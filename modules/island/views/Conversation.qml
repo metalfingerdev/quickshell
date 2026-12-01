@@ -1,16 +1,21 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Hyprland
 import qs.modules.island
 import qs.modules.components
 import qs.modules.services
+import qs.modules.parts
+import "../../services/Markdown.js" as Markdown
 
 // The agent (services/Agent.qml, run by Nihil-Shell's; this file is Conversation, not Agent, so it doesn't
 // hide that singleton): a conversation with the local model, which may search, read pages, look up this
-// computer and open apps. Pinned: the conversation, its switches (the model, Internet, Think), the card
-// for what waits for a yes, and the field to ask in.
-// Enter asks, Ctrl+C stops an answer, Ctrl+N starts over, Escape closes and the answer goes on: when it
-// ends, Triggers peeks it here as a toast (the question, how the answer starts), and a click opens it.
+// computer and open apps. Pinned: the conversation, the card for what waits for a yes, and the composer
+// (parts/AgentComposer: the field, a + for what it may do, the model, send), as Claude's apps lay it out.
+// Full screen takes the whole room and ends on a change of workspace.
+// Enter asks, Shift+Enter is a new line, Ctrl+C stops an answer, Ctrl+N starts over, Ctrl+F is full screen,
+// Escape closes and the answer goes on: when it ends, Triggers peeks it here as a toast (the question, how the
+// answer starts), and a click opens it.
 Item {
     id: root
 
@@ -24,15 +29,31 @@ Item {
         restoreMode: Binding.RestoreNone
     }
 
+    // Full screen: the view as big as the room, and back to normal when the workspace changes (still open)
+    property bool full: false
+    readonly property int colMax: 760
+    Connections {
+        target: Hyprland
+        function onFocusedWorkspaceChanged() { root.full = false }
+    }
+
+    // the conversation's tile: the empty state, or the list up to 440 px (a normal view), or all that is left
+    readonly property real stageH: Agent.messages.count === 0 ? emptyBox.implicitHeight + 2 * Config.spaceM
+                                                               : Math.min(list.contentHeight + 2 * Config.spaceM, 440)
+
     // wider than a notification popup (480): an answer, not a line
-    implicitWidth: peek ? 600 : 780
-    implicitHeight: peek ? peekCard.height + 16 : column.implicitHeight + 2 * pad
+    implicitWidth: peek ? 600 : full ? Engine.roomWidth : 780
+    implicitHeight: peek ? peekCard.height + 16
+                         : full ? Engine.room
+                                : 2 * pad + header.implicitHeight + Config.spaceM + stageH + Config.spaceM + bottomBox.implicitHeight
 
     // the model loads while you get to the question (as Nilo does while you type)
     Component.onCompleted: {
         Agent.refresh()
         if (!Engine.toast) { Agent.warm(); Agent.fresh = false }
         if (Agent.access !== "chat") Agent.loadRepos()
+        if (Agent.draft !== "") { composer.text = Agent.draft; Agent.draft = "" }      // what could not be asked yet
+        Qt.callLater(composer.focusField)
     }
 
     // With a card waiting, the first Enter only arms it and the second allows (as Nilo's): a question
@@ -44,14 +65,15 @@ Item {
     }
     function send() {
         if (Agent.asking) {
-            if (field.text.trim() !== "") return
+            if (composer.text.trim() !== "") return
             if (armed === Agent.asking.id) Agent.answer(true)
             else armed = Agent.asking.id
             return
         }
         if (Agent.busy) return
-        Agent.ask(field.text)
-        field.text = ""
+        // kept in the field when it could not be asked (the agent still starting, no model): not lost
+        if (!Agent.ask(composer.text)) return
+        composer.text = ""
         list.stick()                // asking is wanting to see the answer, wherever you had scrolled
     }
     function host(url) { const m = String(url).match(/^\w+:\/\/([^/]+)/); return m ? m[1].replace(/^www\./, "") : url }
@@ -159,15 +181,15 @@ Item {
     }
 
     // The conversation
-    Column {
-        id: column
+    Item {
+        id: page
         visible: !root.peek
-        x: root.pad
-        y: root.pad
-        width: parent.width - 2 * root.pad
-        spacing: Config.spaceM
+        anchors { fill: parent; margins: root.pad }
+        // in full screen the conversation and the composer stay a readable column, in the middle
+        readonly property real colW: root.full ? Math.min(width, root.colMax) : width
 
         Header {
+            id: header
             width: parent.width
             icon: "smart_toy"
             title: "Agent"
@@ -184,111 +206,64 @@ Item {
             Pill {
                 visible: Agent.messages.count > 0
                 implicitHeight: 44
-                icon: "add_comment"
-                text: "New"
-                onClicked: { Agent.reset(); field.forceActiveFocus() }
+                icon: "edit_square"
+                text: "New chat"
+                onClicked: { Agent.reset(); composer.focusField() }
+            }
+            Pill {
+                implicitHeight: 44
+                kind: "text"
+                icon: root.full ? "close_fullscreen" : "open_in_full"
+                Accessible.name: root.full ? "Leave full screen" : "Full screen"
+                onClicked: root.full = !root.full
             }
         }
 
-        // which model, and what it may do: read the web first (SearXNG), and think before answering
-        Flow {
-            width: parent.width
-            spacing: Config.spaceS
-
-            Repeater {
-                // one model is no choice: its chip would look like a button that does nothing
-                model: Agent.models.length > 1 ? Agent.models : []
-
-                Chip {
-                    required property string modelData
-                    text: modelData
-                    selected: Agent.inUse === modelData
-                    onClicked: { Agent.set("model", modelData); Agent.warm() }
-                }
-            }
-            Chip {
-                icon: "travel_explore"
-                text: "Internet"
-                selected: Agent.web
-                onClicked: Agent.set("web", !Agent.web)
-            }
-            Chip {
-                icon: "psychology"
-                text: "Think"
-                selected: Agent.think
-                onClicked: Agent.set("think", !Agent.think)
-            }
-        }
-
-        // What it may do, by level (the agent asks before each change, command and desktop action): Chat
-        // answers, searches and opens apps; Terminal works in one repository; System also uses windows and
-        // the screen. A level older than the agent knows isn't offered.
-        Flow {
-            visible: Agent.has("access")
-            width: parent.width
-            spacing: Config.spaceS
-
-            Repeater {
-                model: [{ key: "chat", icon: "chat", text: "Chat" }, { key: "terminal", icon: "terminal", text: "Files and commands" },
-                        { key: "system", icon: "desktop_windows", text: "Desktop" }]
-
-                Chip {
-                    required property var modelData
-                    icon: modelData.icon
-                    text: modelData.text
-                    selected: Agent.access === modelData.key
-                    onClicked: { Agent.set("access", modelData.key); if (modelData.key !== "chat") Agent.loadRepos() }
-                }
-            }
-        }
-        // the repository it works in (Files and commands, Desktop): the ones found in the home folder
-        Flow {
-            visible: Agent.has("repos") && Agent.access !== "chat" && Agent.repos.length > 0
-            width: parent.width
-            spacing: Config.spaceS
-
-            Repeater {
-                model: Agent.repos.slice(0, 8)
-
-                Chip {
-                    required property string modelData
-                    icon: "folder"
-                    text: modelData
-                    selected: Agent.repo === modelData
-                    onClicked: Agent.set("repo", modelData)
-                }
-            }
-        }
-
+        // The conversation, on one tile: answers are plain text on it, a question a raised bubble
         Rectangle {
-            visible: Agent.messages.count === 0
-            width: parent.width
-            height: intro.implicitHeight + 2 * Config.spaceM
-            radius: Config.innerRadius
+            id: stage
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: header.height + Config.spaceM
+            width: page.colW
+            height: root.full ? page.height - header.height - bottomBox.height - 2 * Config.spaceM : root.stageH
+            radius: Config.cardRadius
             color: Config.tile
+            clip: true
 
-            Label {
-                id: intro
-                anchors { left: parent.left; right: parent.right; margins: Config.spaceM; verticalCenter: parent.verticalCenter }
-                wrapMode: Text.Wrap
-                text: "Ask anything. The model runs on this computer: nothing leaves it unless Internet is on, "
-                    + "when it may search the web and read pages. It can also look up this computer and open apps; "
-                    + "with Files and commands it works in a repository, and with Desktop it can use windows too, "
-                    + "always asking before it changes anything. "
-                    + "The conversation is kept only until the shell stops. Try “?” in the launcher too."
-                color: Config.dim
+            // nothing asked yet: what it is, and three things to start from (they fill the field, they do not send)
+            Column {
+                id: emptyBox
+                visible: Agent.messages.count === 0
+                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: Config.spaceM }
+                spacing: Config.spaceM
+
+                EmptyState {
+                    width: parent.width
+                    color: "transparent"
+                    icon: "auto_awesome"
+                    title: "What can I help with?"
+                    hint: "It runs on this computer: nothing leaves it unless Search the web is on. It asks before it changes anything."
+                }
+                Flow {
+                    width: parent.width
+                    spacing: Config.spaceS
+                    layoutDirection: Qt.LeftToRight
+
+                    Repeater {
+                        model: ["What is using my CPU and memory?", "Open my downloads folder", "Explain what a NixOS generation is"]
+
+                        Chip {
+                            required property string modelData
+                            text: modelData
+                            onClicked: { composer.text = modelData; composer.focusField() }
+                        }
+                    }
+                }
             }
-        }
-
-        Item {
-            visible: Agent.messages.count > 0
-            width: parent.width
-            height: list.height
 
             ListView {
                 id: list
-                width: parent.width
-                height: Math.min(contentHeight, 440)
+                anchors { fill: parent; margins: Config.spaceM }
                 spacing: Config.spaceL
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
@@ -344,7 +319,7 @@ Item {
                     readonly property var tools: { try { return JSON.parse(steps) } catch (e) { return [] } }
 
                     width: list.width
-                    height: mine ? bubble.height : answer.implicitHeight + 2 * Config.spaceM
+                    height: mine ? bubble.height : answer.implicitHeight
 
                     // the question, on the right
                     Rectangle {
@@ -354,7 +329,7 @@ Item {
                         width: question.width + 32
                         height: question.implicitHeight + 20
                         radius: Config.innerRadius + 4
-                        color: Config.secondary
+                        color: Config.raised
 
                         Label {
                             id: question
@@ -364,25 +339,17 @@ Item {
                             text: msg.content
                             wrapMode: Text.Wrap
                             textFormat: Text.PlainText
-                            color: Config.secondaryInk
+                            color: Config.text
                         }
-                    }
-
-                    // the answer on a card, so it reads on clear glass
-                    Rectangle {
-                        visible: !msg.mine
-                        anchors.fill: parent
-                        radius: Config.cardRadius
-                        color: Config.tile
                     }
 
                     // the answer: what it thought, the tools it used, then the words, as Markdown
                     Column {
                         id: answer
                         visible: !msg.mine
-                        x: Config.spaceM
-                        y: Config.spaceM
-                        width: parent.width - 2 * Config.spaceM
+                        x: 0
+                        y: 0
+                        width: parent.width
                         spacing: Config.spaceS
 
                         // The thinking as the model wrote it, folded to its latest words while it goes on; a
@@ -473,7 +440,7 @@ Item {
                                     radius: 3
                                     color: tool.modelData.status === "failed" ? Config.bad : tool.modelData.status === "running" ? Config.text : Config.dim
                                     SequentialAnimation on opacity {
-                                        running: tool.modelData.status === "running"
+                                        running: tool.modelData.status === "running" && !Config.reduceMotion
                                         loops: Animation.Infinite
                                         onRunningChanged: if (!running) dot.opacity = 1
                                         NumberAnimation { to: 0.2; duration: Config.durationMedium * 2 }
@@ -502,7 +469,7 @@ Item {
                         Text {
                             visible: msg.content !== ""
                             width: parent.width
-                            text: msg.content + (msg.streaming ? " ▍" : "")
+                            text: Markdown.safe(msg.content) + (msg.streaming ? " ▍" : "")
                             textFormat: Text.MarkdownText
                             wrapMode: Text.Wrap
                             color: Config.text
@@ -533,7 +500,7 @@ Item {
                                     required property int index
                                     icon: "link"
                                     text: "[" + (index + 1) + "] " + root.host(modelData.url)
-                                    onClicked: Toggles.open(modelData.url)
+                                    onClicked: root.follow(modelData.url)
                                 }
                             }
                             Chip {
@@ -541,10 +508,17 @@ Item {
                                 text: "Copy"
                                 onClicked: Quickshell.clipboardText = msg.content
                             }
+                            Chip {
+                                visible: msg.index === Agent.messages.count - 1 && !Agent.busy
+                                icon: "refresh"
+                                text: "Retry"
+                                onClicked: Agent.retry()
+                            }
                         }
                     }
                 }
             }
+
 
             // back to the end, when you've scrolled away from it (and something is below)
             Pill {
@@ -557,109 +531,122 @@ Item {
             }
         }
 
-        // What waits for a yes. Once a chat has read this computer, anything on its way to the web asks,
-        // as does what looks like a password and a file that runs; five minutes unanswered is a no.
-        Rectangle {
-            visible: Agent.asking !== null
-            width: parent.width
-            height: ask.implicitHeight + 28
-            radius: Config.innerRadius + 4
-            color: Config.secondary
-
-            Column {
-                id: ask
-                x: 16
-                y: 14
-                width: parent.width - 32
-                spacing: Config.spaceM
-
-                Label {
-                    width: parent.width
-                    wrapMode: Text.Wrap
-                    textFormat: Text.PlainText
-                    color: Config.secondaryInk
-                    text: root.question(Agent.asking)
-                }
-                // what exactly is asked: the diff, the command or the files, in a box of its own
-                Rectangle {
-                    visible: detailText.text !== ""
-                    width: parent.width
-                    height: Math.min(detailText.implicitHeight, 220) + 20
-                    radius: Config.innerRadius
-                    color: Config.raised
-                    clip: true
-
-                    Text {
-                        id: detailText
-                        x: 10
-                        y: 10
-                        width: parent.width - 20
-                        text: root.detail(Agent.asking)
-                        textFormat: Text.PlainText
-                        wrapMode: Text.WrapAnywhere
-                        color: Config.text
-                        font.family: Config.mono
-                        font.pixelSize: Config.small
-                    }
-                }
-                Row {
-                    spacing: Config.spaceS
-
-                    Chip {
-                        icon: "check"
-                        text: root.armed !== "" ? "Enter again to allow" : "Allow"
-                        selected: root.armed !== ""
-                        onClicked: Agent.answer(true)
-                    }
-                    Chip {
-                        visible: Agent.asking?.action === "edit" || Agent.asking?.action === "create"
-                        icon: "done_all"
-                        text: "Allow edits in this answer"
-                        onClicked: { Agent.confirmAll = true; Agent.answer(true) }
-                    }
-                    Chip { icon: "close"; text: "Don't"; onClicked: Agent.answer(false) }
-                }
-            }
-        }
-
-        Row {
-            width: parent.width
+        // Under the conversation: what waits for a yes, the composer, a line only when something is wrong
+        Column {
+            id: bottomBox
+            anchors { bottom: parent.bottom; horizontalCenter: parent.horizontalCenter }
+            width: page.colW
             spacing: Config.spaceM
 
-            SearchBar {
-                id: field
-                width: parent.width - sendButton.width - parent.spacing
-                implicitHeight: 56
-                icon: "smart_toy"
-                placeholder: Agent.asking ? "Enter twice allows it, Escape doesn't"
-                    : Agent.busy ? "Answering… Ctrl+C stops it" : "Ask anything"
-                focus: true
-                controlKeys: [Qt.Key_C, Qt.Key_N]
-                onKey: Engine.key()
-                onAccepted: root.send()
-                onEscaped: Agent.asking ? Agent.answer(false) : Engine.close()
-                onBackspaceEmpty: Engine.back()
-                // Ctrl+C stops an answer (with nothing being answered it copies, as usual); Ctrl+N starts over
-                onControl: key => {
-                    if (key === Qt.Key_N) Agent.reset()
-                    else if (Agent.busy) Agent.stop()
-                    else if (field.field.selectedText !== "") field.field.copy()
+            // What waits for a yes. Once a chat has read this computer, anything on its way to the web asks,
+            // as does what looks like a password and a file that runs; five minutes unanswered is a no.
+            Rectangle {
+                visible: Agent.asking !== null
+                width: parent.width
+                height: ask.implicitHeight + 28
+                radius: Config.cardRadius
+                color: Config.tile
+                border.width: 1
+                border.color: Config.warn
+
+                Column {
+                    id: ask
+                    x: 16
+                    y: 14
+                    width: parent.width - 32
+                    spacing: Config.spaceM
+
+                    Row {
+                        spacing: Config.spaceS
+                        Icon { anchors.verticalCenter: parent.verticalCenter; name: "shield"; size: 20; filled: true; color: Config.warn }
+                        Label { anchors.verticalCenter: parent.verticalCenter; text: "Allow this?"; font.weight: Font.DemiBold }
+                    }
+                    Label {
+                        width: parent.width
+                        wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
+                        text: root.question(Agent.asking)
+                    }
+                    // what exactly is asked: the diff, the command or the files, in a box of its own
+                    Rectangle {
+                        visible: detailText.text !== ""
+                        width: parent.width
+                        height: Math.min(detailText.implicitHeight, root.full ? 360 : 220) + 20
+                        radius: Config.innerRadius
+                        color: Config.raised
+                        clip: true
+
+                        Text {
+                            id: detailText
+                            x: 10
+                            y: 10
+                            width: parent.width - 20
+                            text: root.detail(Agent.asking)
+                            textFormat: Text.PlainText
+                            wrapMode: Text.WrapAnywhere
+                            color: Config.text
+                            font.family: Config.mono
+                            font.pixelSize: Config.small
+                        }
+                    }
+                    Row {
+                        spacing: Config.spaceS
+
+                        Pill { implicitHeight: 40; kind: "text"; icon: "close"; text: "Don't"; onClicked: Agent.answer(false) }
+                        Pill {
+                            visible: Agent.asking?.action === "edit" || Agent.asking?.action === "create"
+                            implicitHeight: 40
+                            kind: "text"
+                            icon: "done_all"
+                            text: "Allow edits in this answer"
+                            onClicked: { Agent.confirmAll = true; Agent.answer(true) }
+                        }
+                        Pill {
+                            implicitHeight: 40
+                            kind: "filled"
+                            icon: "check"
+                            text: root.armed !== "" ? "Enter again to allow" : "Allow"
+                            onClicked: Agent.answer(true)
+                        }
+                    }
                 }
             }
-            Pill {
-                id: sendButton
-                anchors.verticalCenter: parent.verticalCenter
-                implicitHeight: 56
-                icon: Agent.busy ? "stop" : "arrow_upward"
-                text: Agent.busy ? "Stop" : "Ask"
-                onClicked: Agent.busy ? Agent.stop() : root.send()
-            }
-        }
 
-        KeyHints {
-            width: parent.width
-            keys: Agent.asking ? [["↵ ↵", "allow"], ["Esc", "don't"], ["Ctrl C", "stop"]]
-                : [["↵", "ask"], ["Ctrl C", "stop"], ["Ctrl N", "new"], ["Esc", "close: the answer goes on"]]
+            AgentComposer {
+                id: composer
+                width: parent.width
+                placeholder: Agent.asking ? "Enter twice allows it, Escape doesn't"
+                    : Agent.busy ? "Answering… Ctrl+C stops it" : "Ask anything"
+                onKey: Engine.key()
+                onSubmit: root.send()
+                onStop: Agent.stop()
+                onNewChat: Agent.reset()
+                onToggleFull: root.full = !root.full
+                onEscaped: { if (Agent.asking) Agent.answer(false); else if (root.full) root.full = false; else Engine.close() }
+                onBackspaceEmpty: Engine.back()
+            }
+
+            // quiet unless something is wrong or in progress
+            Label {
+                visible: text !== ""
+                width: parent.width
+                wrapMode: Text.Wrap
+                horizontalAlignment: Text.AlignHCenter
+                font.pixelSize: Config.small
+                color: Agent.trouble !== "" || !Agent.reachable || (Agent.ready && Agent.inUse === "") ? Config.bad : Config.dim
+                text: Agent.trouble !== "" ? Agent.trouble
+                    : !Agent.ready ? "Starting the agent…"
+                    : !Agent.reachable ? "Ollama isn't running: systemctl status ollama"
+                    : Agent.inUse === "" ? "No chat model yet: add one to loadModels (features/ollama)"
+                    : Agent.busy ? Agent.activity : Agent.warming ? "Loading " + Agent.inUse : ""
+            }
+
+            KeyHints {
+                width: parent.width
+                keys: Agent.asking ? [["↵ ↵", "allow"], ["Esc", "don't"], ["Ctrl C", "stop"]]
+                    : [["↵", "send"], ["⇧ ↵", "new line"], ["Ctrl C", "stop"], ["Ctrl N", "new chat"], ["Ctrl F", "full screen"],
+                       ["Esc", root.full ? "leave full screen" : "close: the answer goes on"]]
+            }
         }
     }
 }

@@ -51,7 +51,8 @@ QtObject {
         SettingsLock,
         SettingsWallpaper,
         Shortcuts,
-        Auth                    // last: a view added in the middle renumbers the rest
+        Auth,
+        Record                  // last: a view added in the middle renumbers the rest
     }
 
     readonly property int restView: Engine.View.Compact
@@ -60,6 +61,13 @@ QtObject {
     property int hoverMs: 140
     property int hideMs: 700
     property bool debug: false
+    // Settings: a view that follows (Registry) opens where it was clicked, and what comes after stays there
+    property bool followPointer: true
+    // Settings (with more than one screen): the island moves to the screen you are on, while it rests. Off, it stays
+    // on `screenName` (also remembered), and only `island screen` moves it.
+    property bool followScreens: true
+    // an alert is about to be sent: Triggers may first move the island somewhere it can be seen
+    signal alerting()
     // the filter the launcher opens on (IPC `launch <filter>`); it reads it as it opens, and puts "all" back
     property string launcherFilter: "all"
 
@@ -93,10 +101,10 @@ QtObject {
     function close()       { send({ type: Machine.Event.Close }) }
     function back()        { send({ type: Machine.Event.Back }) }
     function home()        { send({ type: Machine.Event.Home }) }
-    function alert(v, priority) { send({ type: Machine.Event.Alert, view: v, priority: priority }) }
+    function alert(v, priority, force) { alerting(); send({ type: Machine.Event.Alert, view: v, priority: priority, force: !!force }) }
     // Reaching a screen's top edge while the island is idle moves it there; otherwise it stays put.
     function edge(on, name) {
-        if (on && name !== undefined && idle) setScreen(name)
+        if (on && name !== undefined && idle && followScreens) setScreen(name)
         send({ type: on ? Machine.Event.Reach : Machine.Event.Retreat })
     }
     // `autoHide` is what the machine is doing: the user's setting, or a fullscreen window on the
@@ -127,6 +135,7 @@ QtObject {
     // how tall a view can be on the island's screen (Bar sets it): a view's scrolling list takes what's left,
     // so its header and key hints always fit
     property real room: 1040
+    property real roomWidth: 1880          // and how wide (Bar sets it): a view that fills the screen, as the agent's full screen does
     property bool hasKeyboard: false   // Bar: the island's window has the keyboard right now
     property int releaseMs: 200
     property var afterRelease: []
@@ -154,7 +163,8 @@ QtObject {
                  known:   v => Registry.get(v) !== null,
                  priority: v => Registry.priority(v),
                  queues:   v => Registry.queues(v),
-                 timeout: v => Registry.timeout(v) }
+                 timeout: v => Registry.timeout(v),
+                 follows: v => followPointer && Registry.follows(v) }
     }
 
     function send(event) {

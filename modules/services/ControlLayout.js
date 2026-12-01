@@ -8,18 +8,18 @@ const sizes = {
     brightness: [4, 1], nightlight: [1, 1], dark: [1, 1],
     dnd: [2, 1], notifications: [1, 1], caffeine: [1, 1], battery: [2, 1],
     agent: [2, 2],
-    screenshot: [1, 1], record: [1, 1], recordmic: [1, 1], memo: [1, 1],
+    screenshot: [1, 1], record: [1, 1],
     clipboard: [1, 1], emoji: [1, 1], codeagent: [1, 1], picker: [1, 1],
     weather: [2, 1], event: [2, 1], system: [2, 1], profile: [6, 1], session: [6, 1],
     nowplaying: [3, 1], wallpaper: [2, 2], shuffle: [1, 1], colours: [1, 1], theme: [1, 1], workspaces: [1, 1],
     media: [1, 1], calendar: [1, 1], files: [1, 1], terminal: [1, 1], tasks: [1, 1], nixos: [1, 1],
     favourites: [1, 1], tray: [1, 1], lock: [1, 1], settings: [1, 1]
 }
-// what the grid starts as; first-fit fills it row by row, so a 1x1 after the agent's 2x2 tucks in beside it
+// what the grid starts as; first-fit fills it row by row, so a 1x1 after the wallpaper's 2x2 tucks in beside it
 const defaults = [
     "wifi", "bluetooth", "airplane", "volume", "mic", "mixer", "brightness", "nightlight", "dark",
-    "dnd", "notifications", "caffeine", "battery", "agent",
-    "screenshot", "record", "wallpaper", "recordmic", "memo", "clipboard", "emoji", "tasks", "codeagent",
+    "dnd", "notifications", "caffeine", "battery",
+    "screenshot", "record", "wallpaper", "clipboard", "emoji", "tasks",
     "picker", "weather", "event", "profile", "session", "nixos", "system"
 ]
 

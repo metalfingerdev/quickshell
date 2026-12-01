@@ -18,6 +18,9 @@ Item {
         Engine.key()
     }
 
+    Component.onCompleted: Energy.watch(true)
+    Component.onDestruction: Energy.watch(false)
+
     readonly property color levelColor: Config[Energy.tone] ?? Config.primary
 
     readonly property string status: {
@@ -154,6 +157,22 @@ Item {
                 shortcut: "l"
                 onClicked: Energy.toggleLimit()
             }
+        }
+        // where it stops; many laptops forget it at a restart, so the island says so
+        Segmented {
+            visible: Engine.pinned && Energy.limitAvailable
+            width: parent.width
+            options: [60, 70, 80, 90].map(p => ({ key: String(p), label: p + " %" }))
+            current: String(Config.chargeLimit)
+            onPicked: key => { Config.chargeLimit = Number(key); if (Energy.limited) Energy.setLimit(Config.chargeLimit) }
+        }
+        Label {
+            visible: Engine.pinned && Energy.limitAvailable
+            width: parent.width
+            wrapMode: Text.Wrap
+            color: Config.dim
+            font.pixelSize: Config.small
+            text: "Changing it asks for your password. Many laptops forget the limit when they restart; a service (TLP, or a systemd unit) keeps it."
         }
 
         BrightnessSlider {

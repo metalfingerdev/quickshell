@@ -5,6 +5,7 @@ import Quickshell.Widgets
 import qs.modules.island
 import qs.modules.components
 import qs.modules.services
+import "../../services/Art.js" as Art
 
 Item {
     id: root
@@ -27,6 +28,12 @@ Item {
         onClicked: Engine.open(Engine.View.Mixer)
     }
 
+    // the player's own window, once the island has let go of the keyboard (or it would come up unfocused)
+    function openPlayer() {
+        const p = player
+        if (p?.canRaise) Engine.closeThen(() => p.raise())
+    }
+
     Component.onCompleted: Players.watch(true)
     Component.onDestruction: Players.watch(false)
 
@@ -45,7 +52,7 @@ Item {
 
         CoverImage {
             id: backdrop
-            source: root.player?.trackArtUrl ?? ""
+            source: Art.safe(root.player?.trackArtUrl, Config.remoteArt)
             sourceSize: Qt.size(192, 192)
             visible: false
         }
@@ -76,11 +83,15 @@ Item {
 
             MixerButton {}
         }
-        Icon {
-            anchors.horizontalCenter: parent.horizontalCenter
-            name: "music_off"
-            size: 48
-            color: Config.outline
+        EmptyState {
+            width: parent.width
+            icon: "music_off"
+            title: "Nothing is playing"
+            hint: "Play something in a player or a browser tab and it shows here, with its controls"
+        }
+        KeyHints {
+            width: parent.width
+            keys: [["V", "mixer"], ["⌫", "back"], ["Esc", "close"]]
         }
     }
 
@@ -98,6 +109,25 @@ Item {
             subtitle: (root.player?.identity ?? "") + "  ·  " + Audio.label(Audio.sink)
             onBack: Engine.back()
 
+            // lyrics, from lrclib.net: off until you ask (it is told the artist and title)
+            Pill {
+                kind: "text"
+                icon: "lyrics"
+                iconSize: 22
+                active: Config.lyrics
+                shortcut: "l"
+                Accessible.name: "Lyrics"
+                onClicked: Config.lyrics = !Config.lyrics
+            }
+            Pill {
+                visible: root.player?.canRaise ?? false
+                kind: "text"
+                icon: "open_in_new"
+                iconSize: 22
+                shortcut: "o"
+                Accessible.name: "Open " + (root.player?.identity ?? "the player")
+                onClicked: root.openPlayer()
+            }
             MixerButton {}
         }
 
@@ -121,8 +151,13 @@ Item {
                 }
                 CoverImage {
                     id: cover
-                    source: root.player?.trackArtUrl ?? ""
+                    source: Art.safe(root.player?.trackArtUrl, Config.remoteArt)
                     sourceSize: Qt.size(480, 480)
+                }
+                // the picture is also the way to the player itself, where the player can come forward
+                ClickArea {
+                    enabled: root.player?.canRaise ?? false
+                    onClicked: root.openPlayer()
                 }
             }
 
@@ -260,6 +295,75 @@ Item {
             }
         }
 
+        // this player's own volume, apart from the output's
+        Slider {
+            visible: root.player?.volumeSupported ?? false
+            width: parent.width
+            icon: (root.player?.volume ?? 0) <= 0 ? "volume_off" : "volume_up"
+            title: "Player volume"
+            value: root.player?.volume ?? 0
+            onMoved: v => { if (root.player) root.player.volume = Math.max(0, Math.min(1, v)) }
+        }
+
+        // the words, from lrclib.net: synced ones follow the song
+        Rectangle {
+            visible: Config.lyrics
+            width: parent.width
+            height: (Lyrics.lines.length === 0 ? 72 : 176) + 2 * Config.spaceM + (note.visible ? note.implicitHeight + Config.spaceS : 0)
+            radius: Config.cardRadius
+            color: Config.tile
+
+            EmptyState {
+                visible: Lyrics.lines.length === 0
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Config.spaceM }
+                compact: true
+                color: Config.raised
+                icon: "lyrics"
+                title: Lyrics.status === "loading" ? "Looking for the words…"
+                     : Lyrics.status === "none" ? "No lyrics found for this one"
+                     : Lyrics.status === "error" ? "lrclib.net didn't answer"
+                     : "Nothing is playing"
+            }
+            ListView {
+                id: words
+                visible: Lyrics.lines.length > 0
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Config.spaceM }
+                height: 176
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                model: Lyrics.lines
+                // a synced song keeps the line being sung in the middle
+                Connections {
+                    target: Lyrics
+                    function onIndexChanged() { if (Lyrics.synced && Lyrics.index >= 0) words.positionViewAtIndex(Lyrics.index, ListView.Center) }
+                }
+                delegate: Label {
+                    required property var modelData
+                    required property int index
+                    readonly property bool now: Lyrics.synced && index === Lyrics.index
+                    width: words.width
+                    height: Math.max(implicitHeight + Config.spaceS, 12)
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    text: modelData.text
+                    color: now || !Lyrics.synced ? Config.text : Config.dim
+                    font.pixelSize: now ? Config.large + 2 : Config.body + 1
+                    font.weight: now ? Font.DemiBold : Font.Normal
+                    opacity: now || !Lyrics.synced ? 1 : 0.7
+                    Behavior on font.pixelSize { NumberAnimation { duration: Config.durationFast } }
+                }
+            }
+            Label {
+                id: note
+                visible: true
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Config.spaceM }
+                horizontalAlignment: Text.AlignHCenter
+                color: Config.dim
+                font.pixelSize: Config.small
+                text: "From lrclib.net, which is told the artist and title"
+            }
+        }
+
         Row {
             width: parent.width
             spacing: Config.spaceXl
@@ -269,7 +373,7 @@ Item {
                 visible: Audio.sinks.length > 0
                 width: Players.list.length > 1 ? (parent.width - parent.spacing) / 2 : parent.width
                 Repeater {
-                    model: Audio.sinks.slice(0, 4)
+                    model: Audio.sinks.slice(0, 5)
 
                     ListEntry {
                         id: output
@@ -309,6 +413,13 @@ Item {
                         }
                     }
                 }
+                ListEntry {
+                    visible: Audio.sinks.length > 5
+                    flat: true
+                    icon: "tune"
+                    title: (Audio.sinks.length - 5) + " more in the Mixer"
+                    onClicked: Engine.open(Engine.View.Mixer)
+                }
             }
 
             ListSection {
@@ -330,12 +441,14 @@ Item {
                                 width: 44; height: 44; radius: 12
                                 color: Config.raised
                                 CoverImage {
-                                    source: entry.modelData.trackArtUrl ?? ""
+                                    source: Art.safe(entry.modelData.trackArtUrl, Config.remoteArt)
                                     sourceSize: Qt.size(88, 88)
                                 }
                             }
                         }
-                        onClicked: Players.picked = modelData
+                        // chosen by you, it stays the one shown; again, it follows whatever is playing
+                        onClicked: Players.picked = Players.picked === modelData ? null : modelData
+                        Icon { visible: Players.picked === entry.modelData; name: "keep"; size: 18; color: Config.dim }
                     }
                 }
             }
@@ -343,7 +456,7 @@ Item {
 
         KeyHints {
             width: parent.width
-            keys: [["Space", "play / pause"], ["← →", "seek, on the bar"], ["+ −", "an output's volume"], ["⌫", "back"], ["Esc", "close"]]
+            keys: [["P", "play / pause"], ["B N", "previous, next"], ["S R", "shuffle, repeat"], ["← →", "seek, on the bar"], ["+ −", "an output's volume"], ["O", "open the player"], ["L", "lyrics"], ["V", "mixer"], ["⌫", "back"], ["Esc", "close"]]
         }
     }
 }

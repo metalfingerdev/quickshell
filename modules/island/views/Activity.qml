@@ -100,11 +100,23 @@ Item {
                     icon: modelData.id === "downloads" ? "download" : "pending"
                     title: modelData.label
                     subtitle: modelData.fraction >= 0 ? Math.round(modelData.fraction * 100) + " %" : "Working…"
+                    // one whose program has gone is let go of here (a download follows its file, and the shell's own is its own)
+                    readonly property bool dismissable: modelData.id !== "downloads" && !modelData.own
+                    Keys.onDeletePressed: if (dismissable) { Engine.key(); Activities.finish(modelData.id, "quiet") }
 
                     Progress {
                         visible: modelData.fraction >= 0
                         Layout.preferredWidth: 140
                         fraction: modelData.fraction
+                    }
+                    Pill {
+                        visible: dismissable
+                        implicitHeight: 36
+                        kind: "text"
+                        icon: "close"
+                        iconSize: 20
+                        Accessible.name: "Stop showing " + modelData.label
+                        onClicked: Activities.finish(modelData.id, "quiet")
                     }
                 }
             }
@@ -112,7 +124,7 @@ Item {
 
         KeyHints {
             width: parent.width
-            keys: [["⌫", "back"], ["Esc", "close"]]
+            keys: [["Del", "stop showing the one chosen"], ["⌫", "back"], ["Esc", "close"]]
         }
     }
 }

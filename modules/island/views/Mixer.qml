@@ -14,6 +14,7 @@ Panel {
         id: devices
         property var nodes: []
         property var current: null
+        property string key: "o"                 // each choice its own key: two with the same one leave the second out of reach
         signal picked(var node)
 
         visible: nodes.length > 1
@@ -25,7 +26,7 @@ Panel {
             icon: "expand_more"
             text: Audio.label(devices.current)
             implicitHeight: 40
-            shortcut: "o"
+            shortcut: devices.key
             onClicked: menu.open = !menu.open
         }
         Menu {
@@ -55,7 +56,7 @@ Panel {
         onClicked: Engine.open(Engine.View.Media)
     }
     spacing: Config.spaceL
-    keys: [["← →", "volume, on a slider"], ["Space", "mute"], ["⌫", "back"], ["Esc", "close"]]
+    keys: [["← →", "volume, on a slider"], ["Space", "mute"], ["O I", "output, input device"], ["M", "media"], ["⌫", "back"], ["Esc", "close"]]
 
     Card {
         title: "Output  ·  " + Audio.label(Audio.sink)
@@ -75,7 +76,7 @@ Panel {
             node: Audio.source
             icon: silent ? "mic_off" : "mic"
         }
-        Devices { visible: nodes.length > 1; nodes: Audio.sources; current: Audio.source; onPicked: node => Audio.setSource(node) }
+        Devices { key: "i"; visible: nodes.length > 1; nodes: Audio.sources; current: Audio.source; onPicked: node => Audio.setSource(node) }
     }
 
     Card {
@@ -175,5 +176,50 @@ Panel {
             }
         }
 
+    }
+
+    // Who is recording sound: the same apps the microphone light is for, by name
+    Card {
+        visible: Audio.captures.length > 0
+        title: "Listening  ·  apps recording sound"
+
+        Repeater {
+            model: Audio.captures
+
+            Item {
+                id: rec
+                required property var modelData
+                readonly property string iconPath: Audio.appIcon(modelData)
+                width: parent.width
+                height: 44
+
+                IconImage {
+                    id: recIcon
+                    visible: rec.iconPath !== ""
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitSize: 32
+                    asynchronous: true
+                    source: rec.iconPath
+                }
+                Rectangle {
+                    visible: rec.iconPath === ""
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 32; height: 32; radius: 16
+                    color: Config.raised
+                    Icon { anchors.centerIn: parent; name: "mic"; size: 18; color: Config.microphone }
+                }
+                Label {
+                    anchors { left: parent.left; leftMargin: 32 + Config.spaceM; right: dot.left; rightMargin: Config.spaceM; verticalCenter: parent.verticalCenter }
+                    text: Audio.appName(rec.modelData) + (Audio.mediaName(rec.modelData) !== "" ? "  ·  " + Audio.mediaName(rec.modelData) : "")
+                    elide: Text.ElideRight
+                }
+                Rectangle {
+                    id: dot
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    width: 8; height: 8; radius: 4
+                    color: Config.microphone
+                }
+            }
+        }
     }
 }

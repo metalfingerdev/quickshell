@@ -17,17 +17,27 @@ Panel {
     icon: "content_paste"
     title: "Clipboard"
     subtitle: !ClipHistory.enabled ? "Needs cliphist and wl-clipboard"
-            : ClipHistory.items.length === 0 ? "What you copy shows here, until the session ends"
-            : ClipHistory.items.length + (ClipHistory.items.length === 1 ? " copy" : " copies") + ", kept in memory"
-    keys: [["Enter", "paste"], ["Del", "forget"]]
+            : ClipHistory.items.length === 0 ? "What you copy shows here" + (Config.clipboardPersist ? ", kept on disk" : ", until you log out")
+            : ClipHistory.items.length + (ClipHistory.items.length === 1 ? " copy" : " copies") + (Config.clipboardPersist ? ", kept on disk" : ", kept until you log out")
+    keys: [["Enter", "paste"], ["Del", "forget one"], ["X", root.armed ? "again clears all" : "clear all"], ["⌫", "back"]]
     actions: Pill {
         visible: ClipHistory.items.length > 0
         implicitHeight: 48
         icon: "delete_sweep"
-        text: "Clear"
+        kind: root.armed ? "filled" : "tonal"
+        text: root.armed ? "Again to clear" : "Clear"
         shortcut: "x"
-        onClicked: ClipHistory.wipe()
+        onClicked: {
+            if (!root.armed) { root.armed = true; disarm.restart(); return }
+            root.armed = false
+            ClipHistory.wipe()
+        }
     }
+    // Clear asks twice: it forgets everything, with no way back
+    property bool armed: false
+    Timer { id: disarm; interval: 3000; onTriggered: root.armed = false }
+    // new copies show while the view is open
+    Timer { interval: 2000; repeat: true; running: ClipHistory.enabled; onTriggered: ClipHistory.refresh() }
 
     Component.onCompleted: ClipHistory.refresh()
 
@@ -93,7 +103,7 @@ Panel {
         visible: ClipHistory.items.length === 0
         icon: ClipHistory.enabled ? "content_paste" : "content_paste_off"
         title: ClipHistory.enabled ? "Nothing copied yet" : "Clipboard history is off"
-        hint: ClipHistory.enabled ? "What you copy shows here, until the session ends."
+        hint: ClipHistory.enabled ? "What you copy shows here" + (Config.clipboardPersist ? ", and is kept on disk after a restart." : ", until you log out.")
                                   : "It needs cliphist and wl-clipboard installed."
     }
 }

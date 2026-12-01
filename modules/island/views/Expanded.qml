@@ -83,10 +83,11 @@ Item {
             width: parent.width
             kind: "memo"
         }
-        // the time read when the hover begins: Expanded lives only as long as it
+        // the time read when the hover begins: Expanded lives only as long as it. Not while the screen is shared: a hover
+        // would put what the message says in front of everyone watching (the center is a click away)
         Loader {
             readonly property var newest: Notifier.items[0] ?? null
-            active: newest !== null && Date.now() - newest.time < 60 * 60 * 1000
+            active: newest !== null && Date.now() - newest.time < 60 * 60 * 1000 && !Privacy.screen
             visible: active
             width: parent.width
             sourceComponent: NotificationCard {

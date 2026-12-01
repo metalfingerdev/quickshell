@@ -121,12 +121,14 @@ Loader item ──implicit size──► proxy (invisible, snaps instantly, the 
 
 ### View swaps
 
-When `Engine.view` changes, `swap` fades the loader out (90 ms), sets `shown = target` (the Loader loads
-the new file, which resizes the proxy and starts the morph), then fades in (140 ms).
+When `Engine.view` changes, `show()` loads the new view into the idle one of two loaders (`asynchronous`, so no frame
+freezes) while the old view stays on screen. When it is ready its size is known: at that moment `commit()` takes the new
+`Engine.anchorX`, sets `shown`, and the proxy takes the new size, so the morph starts at once, while the two views
+cross-fade inside the growing surface (160 ms in, 100 ms out). Then the old one is unloaded. A target that changes
+during the load restarts it. Reduce motion makes the cross-fade instant.
 
-The swap also takes the new `Engine.anchorX` at that moment, not when it changes, so x, width and height
-all start together once the view is in. If x started first, the load (synchronous, tens of ms for a
-list view) and the new size's redirect would land mid-slide and the island would visibly stutter.
+The commit takes the new `Engine.anchorX` at that moment, not when it changes, so x, width and height all start
+together once the view is in. Starting x first, or loading the view in the middle of the slide, made the island stutter.
 
 ### Keyboard and hover
 

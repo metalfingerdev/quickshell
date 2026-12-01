@@ -13,7 +13,8 @@ Item {
     property string title: ""
     signal moved(real value)
 
-    function clamp(v) { return Math.max(0, Math.min(1, v)) }
+    // 0 for what is not a number (a press before the layout has a width): NaN here once got into the accent and everything after it
+    function clamp(v) { return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0 }
     function nudge(dir) { moved(clamp(value + dir * step)) }
 
     implicitWidth: 320
@@ -73,7 +74,7 @@ Item {
         cursorShape: Qt.PointingHandCursor
         preventStealing: true
 
-        function set(mouse) { root.moved(root.clamp((mouse.x - root.height / 2) / (width - root.height))) }
+        function set(mouse) { root.moved(root.clamp((mouse.x - root.height / 2) / Math.max(1, width - root.height))) }
         onPressed: mouse => { root.forceActiveFocus(); set(mouse) }
         onPositionChanged: mouse => { if (pressed) set(mouse) }
     }

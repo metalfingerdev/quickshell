@@ -101,9 +101,18 @@ def host(url):
     return urllib.parse.urlsplit(url).hostname or ""
 
 
+class _KeepHttps(urllib.request.HTTPRedirectHandler):
+    """The address is the secret, so an https one is never sent on to plain http by a redirect."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if urllib.parse.urlsplit(req.full_url).scheme == "https" and urllib.parse.urlsplit(newurl).scheme.lower() != "https":
+            raise urllib.error.URLError("redirected to plain http")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def fetch(url):
     request = urllib.request.Request(url, headers={"User-Agent": "calendar", "Accept": "text/calendar, */*"})
-    with urllib.request.urlopen(request, timeout=TIMEOUT) as answer:
+    with urllib.request.build_opener(_KeepHttps).open(request, timeout=TIMEOUT) as answer:
         data = answer.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise ValueError("too big")

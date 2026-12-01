@@ -5,6 +5,7 @@ import qs.modules.island
 import qs.modules.parts
 import qs.modules.components
 import qs.modules.services
+import "../../services/Art.js" as Art
 
 // The island grows to fit, so it's a capsule of whatever is there.
 Item {
@@ -12,6 +13,17 @@ Item {
 
     implicitWidth: Math.max(120, row.implicitWidth + 32)
     implicitHeight: 36
+
+    // what the capsule shows, in words, for a screen reader: it is all icons and numbers
+    Accessible.role: Accessible.StaticText
+    Accessible.name: Qt.formatDateTime(clock.date, Config.timeFormat)
+        + (Toggles.recording ? ", recording the screen " + Toggles.recordTime : "")
+        + (Toggles.memoRecording ? ", recording a voice memo " + Toggles.memoTime : "")
+        + (Players.hasTrack ? (Players.playing ? ", playing " : ", paused: ") + (Players.active?.trackTitle ?? "") : "")
+        + (Activities.working ? ", " + Activities.label : "")
+        + (Notifier.dnd ? ", Do not disturb" : "")
+        + (Notifier.unread > 0 ? ", " + Notifier.unread + " unread notifications" : "")
+        + (Energy.present && Energy.percent >= 0 && Energy.level !== "ok" && !Energy.plugged ? ", battery " + Energy.percent + " percent" : "")
 
     // the glass may be clear: what the capsule shows sits on a capsule of its own
     Rectangle {
@@ -49,9 +61,9 @@ Item {
                     radius: 2
                     color: Config.primary
                     width: Activities.level >= 0 ? Math.max(height, parent.width * Activities.level) : parent.width * 0.4
-                    x: Activities.level >= 0 ? 0 : sweep
+                    x: Activities.level >= 0 || Config.reduceMotion ? 0 : sweep
                     NumberAnimation on sweep {
-                        running: Activities.working && Activities.level < 0
+                        running: Activities.working && Activities.level < 0 && !Config.reduceMotion
                         loops: Animation.Infinite
                         from: -12; to: 28; duration: Config.durationSweep
                     }
@@ -72,11 +84,13 @@ Item {
             spacing: Config.spaceXs
 
             Rectangle {
+                id: recDot
                 anchors.verticalCenter: parent.verticalCenter
                 width: 8; height: 8; radius: 4
                 color: Config.recording
                 SequentialAnimation on opacity {
-                    running: Toggles.recording
+                    running: Toggles.recording && !Config.reduceMotion          // with Reduce motion it holds still
+                    onRunningChanged: if (!running) recDot.opacity = 1
                     loops: Animation.Infinite
                     NumberAnimation { to: 0.35; duration: Config.durationPulse }
                     NumberAnimation { to: 1; duration: Config.durationPulse }
@@ -107,13 +121,15 @@ Item {
             spacing: Config.spaceXs
 
             Icon {
+                id: memoMic
                 anchors.verticalCenter: parent.verticalCenter
                 name: "mic"
                 size: 16
                 filled: true
                 color: Config.recording
                 SequentialAnimation on opacity {
-                    running: Toggles.memoRecording
+                    running: Toggles.memoRecording && !Config.reduceMotion
+                    onRunningChanged: if (!running) memoMic.opacity = 1
                     loops: Animation.Infinite
                     NumberAnimation { to: 0.4; duration: Config.durationPulse }
                     NumberAnimation { to: 1; duration: Config.durationPulse }
@@ -138,7 +154,7 @@ Item {
 
             CoverImage {
                 id: cover
-                source: Players.active?.trackArtUrl ?? ""
+                source: Art.safe(Players.active?.trackArtUrl, Config.remoteArt)
                 sourceSize: Qt.size(44, 44)
                 visible: status === Image.Ready
                 opacity: Players.playing ? 1 : 0.5

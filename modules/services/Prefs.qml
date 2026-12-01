@@ -25,12 +25,16 @@ Singleton {
     property var defaults: ({})
     property string written: ""
     property bool ready: false
+    // true while Theme is only previewing a pick: nothing is written until it is applied (or put back)
+    property bool hold: false
+    onHoldChanged: if (!hold) later.restart()
 
     function target(e) { return targets[e.t] ?? null }
     function get(e) {
         const o = target(e)
         if (!o) return undefined
         const v = o[e.p]
+        if (e.kind === "colour" && !e.m) return Schema.colourText(v)
         return e.m ? (v ?? {})[e.m] : v
     }
     function set(e, v) {
@@ -73,7 +77,7 @@ Singleton {
     }
 
     function save() {
-        if (!ready || loading) return
+        if (!ready || loading || hold) return
         const out = {}
         entries.forEach(e => { if (isSet(e)) nest(out, e.key, get(e)) })
         const text = JSON.stringify(out, null, 2) + "\n"

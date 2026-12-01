@@ -30,7 +30,7 @@ Row {
 
             // each bar at its own pace, so they don't move in step
             SequentialAnimation on level {
-                running: root.running && root.visible
+                running: root.running && root.visible && !Config.reduceMotion
                 loops: Animation.Infinite
                 NumberAnimation { to: 1.0;  duration: 280 + bar.index * 90; easing.type: Easing.InOutSine }
                 NumberAnimation { to: 0.25; duration: 320 + bar.index * 70; easing.type: Easing.InOutSine }

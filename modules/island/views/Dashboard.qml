@@ -40,7 +40,7 @@ Item {
     function val(x) { return typeof x === "function" ? x() : x }
     function usable(item) { return (item.usable?.() ?? true) && (!item.tool || Toggles.has(item.tool)) }
     function open(view) { return x => Engine.open(view, x) }
-    function launch(command) { return () => { Engine.close(); Toggles.launch(command) } }
+    function launch(command) { return () => Engine.closeThen(() => Toggles.launch(typeof command === "function" ? command() : command)) }
     function caption(item) {
         const status = val(item.status) ?? (item.isOn ? (item.isOn() ? "On" : "Off") : "")
         return item.title + (status ? "  ·  " + status : "")
@@ -121,33 +121,26 @@ Item {
         caffeine: { kind: "small", letter: "c", title: "Caffeine", tool: "systemd-inhibit", icon: "coffee", isOn: () => Toggles.caffeine,
                     status: () => Toggles.caffeine ? "Staying awake" : "Off", run: () => Toggles.caffeine = !Toggles.caffeine },
         screenshot: { kind: "small", letter: "s", title: "Screenshot", tool: "grimblast", icon: Config.symbol.screenshot,
-                      status: "Select an area", run: () => { Engine.close(); Toggles.screenshot() } },
-        record: { kind: "small", letter: "r", title: "Record the screen", tool: "wf-recorder",
-                  icon: () => Toggles.recording && !Toggles.recordingMic ? "stop_circle" : Config.symbol.record,
-                  isOn: () => Toggles.recording && !Toggles.recordingMic,
-                  status: () => Toggles.recording && !Toggles.recordingMic ? Toggles.recordTime : "", run: () => root.record(false) },
-        recordmic: { kind: "small", title: "Record with the microphone", tool: "wf-recorder",
-                     icon: () => Toggles.recording && Toggles.recordingMic ? "stop_circle" : "record_voice_over",
-                     isOn: () => Toggles.recording && Toggles.recordingMic,
-                     status: () => Toggles.recording && Toggles.recordingMic ? Toggles.recordTime : "", run: () => root.record(true) },
-        memo: { kind: "small", letter: "n", title: "Voice memo", icon: () => Toggles.memoRecording ? "stop_circle" : "graphic_eq",
-                isOn: () => Toggles.memoRecording, status: () => Toggles.memoRecording ? Toggles.memoTime : "",
-                run: () => Toggles.voiceMemo(!Toggles.memoRecording) },
+                      status: "Select an area", run: () => Engine.closeThen(() => Toggles.screenshot()) },
+        record: { kind: "small", letter: "r", title: "Record", icon: () => Toggles.recording || Toggles.memoRecording ? "stop_circle" : "screen_record",
+                  isOn: () => Toggles.recording || Toggles.memoRecording,
+                  status: () => Toggles.recording ? Toggles.recordTime : Toggles.memoRecording ? Toggles.memoTime : "Screen, voice",
+                  run: root.open(Engine.View.Record) },
         clipboard: { kind: "small", letter: "v", title: "Clipboard", icon: "content_paste", status: "Everything copied",
                      run: root.open(Engine.View.Clipboard) },
         emoji: { kind: "small", letter: ".", title: "Emoji", icon: "mood", status: "And symbols, kaomoji",
                  run: () => { Engine.launcherFilter = "emoji"; Engine.open(Engine.View.Launcher) } },
-        codeagent: { kind: "small", title: "Coding agent", icon: "code", status: "Crush, in kitty", run: root.launch(["kitty", "-e", "crush"]) },
+        codeagent: { kind: "small", title: "Coding agent", usable: () => Defaults.hasTerminal, icon: "code", status: "Crush, in a terminal", run: root.launch(() => Defaults.inTerminal(["crush"])) },
         picker: { kind: "small", letter: "u", title: "Colour picker", tool: "hyprpicker", icon: "colorize",
-                  status: "A colour from anywhere, copied", run: () => { Engine.close(); Toggles.pickColour("copy") } },
+                  status: "A colour from anywhere, copied", run: () => Engine.closeThen(() => Toggles.pickColour("copy")) },
         shuffle: { kind: "small", title: "Shuffle the wallpaper", icon: "shuffle", run: () => Wallpaper.random() },
         colours: { kind: "small", title: "Colours", icon: Config.symbol.colours, status: "Palettes, an accent", run: root.open(Engine.View.Colours) },
         theme: { kind: "small", title: "Theme", icon: Config.symbol.theme, run: root.open(Engine.View.Theme) },
         workspaces: { kind: "small", letter: "g", title: "Workspaces", icon: Config.symbol.overview, run: root.open(Engine.View.Workspaces) },
         media: { kind: "small", title: "Media", icon: Config.symbol.media, status: "What's playing", run: root.open(Engine.View.Media) },
         calendar: { kind: "small", title: "Calendar", icon: Config.symbol.calendar, run: root.open(Engine.View.Clock) },
-        files: { kind: "small", letter: "f", title: "Files", icon: "folder", status: "Yazi, in kitty", run: root.launch(["kitty", "-e", "yazi"]) },
-        terminal: { kind: "small", letter: "t", title: "Terminal", icon: "terminal", status: "Kitty", run: root.launch(["kitty"]) },
+        files: { kind: "small", letter: "f", title: "Files", icon: "folder", status: () => Defaults.filesName, run: () => Engine.closeThen(() => Defaults.filesEntry ? Pins.run(Defaults.filesEntry) : Toggles.open(Quickshell.env("HOME"))) },
+        terminal: { kind: "small", letter: "t", title: "Terminal", usable: () => Defaults.hasTerminal, icon: "terminal", status: () => Defaults.terminal !== "" ? Defaults.terminal.split("/").pop() : "None found", run: root.launch(() => [Defaults.terminal]) },
         tasks: { kind: "small", letter: "o", title: "Tasks", icon: "checklist", count: () => Tasks.open,
                  status: () => Tasks.open > 0 ? Tasks.open + " not done" : "None", run: root.open(Engine.View.Tasks) },
         nixos: { kind: "small", letter: "h", title: "NixOS", icon: "history", status: "Generations, updates", run: root.open(Engine.View.Generations) },
@@ -156,13 +149,6 @@ Item {
         lock: { kind: "small", title: "Lock", icon: "lock", run: () => { Engine.close(); Session.run("lock") } },
         settings: { kind: "small", letter: "i", title: "Settings", icon: Config.symbol.settings, run: root.open(Engine.View.Settings) }
     })
-    // record the screen, not the Control Center; either button stops whichever recording is on
-    function record(mic) {
-        if (Toggles.recording) return Toggles.record(false, false)
-        Engine.close()
-        Toggles.record(true, mic)
-    }
-
     // Restart asks for a second press, as in the Power view: "Again?" for three seconds.
     readonly property var session: [
         { title: "Lock", icon: "lock", run: () => { Engine.close(); Session.run("lock") } },
@@ -371,6 +357,8 @@ Item {
         x: root.cx(mod.col); y: root.cy(mod.row)
         width: root.cw(mod.w); height: root.ch(mod.h)
         activeFocusOnTab: root.editing
+        Accessible.role: Accessible.ListItem
+        Accessible.name: root.editing ? def.title : ""
 
         Loader {
             anchors.fill: parent
@@ -450,7 +438,7 @@ Item {
                 : Energy.percent + "%" + (Energy.full ? " · Full" : Energy.charging ? " · Charging"
                 : !Energy.plugged && Energy.minutesLeft >= 0 ? " · " + Energy.duration(Energy.minutesLeft) : "")
             on: Energy.plugged
-            shortcut: "e"
+            shortcut: "a"
             enabled: Energy.present
             onToggled: Engine.open(Engine.View.Battery)
             onClicked: x => Engine.open(Engine.View.Battery, x)
@@ -672,12 +660,17 @@ Item {
                 anchors { right: parent.right; rightMargin: Config.spaceM; verticalCenter: parent.verticalCenter }
                 spacing: Config.spaceS
 
+                // wipes the layout, with no undo: a second press, as Restart asks for
                 Pill {
                     visible: root.editing
-                    kind: "text"
-                    text: "Reset"
+                    kind: root.armed === "Reset" ? "filled" : "text"
+                    text: root.armed === "Reset" ? "Again?" : "Reset"
                     shortcut: "r"
-                    onClicked: root.setIds([])
+                    onClicked: {
+                        if (root.armed !== "Reset") { root.armed = "Reset"; disarm.restart(); return }
+                        root.armed = ""
+                        root.setIds([])
+                    }
                 }
                 Pill {
                     kind: root.editing ? "filled" : "text"

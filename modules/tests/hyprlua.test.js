@@ -1,7 +1,7 @@
 // Run: node modules/tests/hyprlua.test.js
 const fs = require("fs"), path = require("path"), assert = require("assert")
 const src = fs.readFileSync(path.join(__dirname, "../services/HyprLua.js"), "utf8").replace(".pragma library", "")
-const H = new Function(src + "; return { str, hyprlandColour, glassColour, kindOf, hyprland, glass, blurGlass, blurHyprland, shellGlass }")()
+const H = new Function(src + "; return { single, address, str, hyprlandColour, glassColour, kindOf, hyprland, glass, blurGlass, blurHyprland, shellGlass }")()
 let n = 0
 const t = (name, f) => { f(); n++ }
 t("strings are escaped", () => assert.strictEqual(H.str('a"b\\c\n'), '"a\\"b\\\\c\\n"'))
@@ -39,4 +39,17 @@ t("two presets, the island on the windows', the layer with its mask", () => {
     assert.ok(out[3].includes('preset = "shell_island"') && out[3].includes('mask_mode = "contour"') && out[3].includes("mask_threshold = 0.01"))
 })
 t("a look name can't inject", () => assert.ok(H.shellGlass({ look: 'x") os.exit() --', enabled: false, dark: false, known: {}, windows: {}, island: {}, windowBlur: -1, islandBlur: -1 })[0].includes('inherits = "x\\") os.exit() --"')))
+// what a dispatch builds from names the compositor lists
+t("a name is one Lua string whatever it holds", () => {
+    const name = "x'); os.execute('touch /tmp/pwned'); (\\"
+    const lua = H.single(name)
+    assert.strictEqual(lua, "'x\\'); os.execute(\\'touch /tmp/pwned\\'); (\\\\'")
+    // quotes inside are escaped: no unescaped quote but the first and the last
+    assert.strictEqual((lua.slice(1, -1).match(/(?<!\\)'/g) ?? []).length, 0)
+})
+t("a newline cannot end the string", () => assert.strictEqual(H.single("a\nb"), "'a\\nb'"))
+t("only a hex address is an address", () => {
+    assert.strictEqual(H.address("0x55d0c1a2"), "0x55d0c1a2")
+    for (const bad of ["", "55d0", "0x", "0x1'}) os.exit() --", "address:0x1", undefined]) assert.strictEqual(H.address(bad), "", String(bad))
+})
 console.log(n + " ok")

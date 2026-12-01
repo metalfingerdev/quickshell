@@ -23,9 +23,8 @@ Singleton {
 
     // As the launcher starts any app: in a scope of its own (Toggles.launch), so restarting the shell
     // leaves it open.
-    readonly property string terminal: "kitty"
     function run(app) {
-        if (app.runInTerminal) Toggles.launch([terminal, "-e"].concat(app.command), app.workingDirectory)
+        if (app.runInTerminal) Toggles.launch(Defaults.inTerminal(app.command), app.workingDirectory)      // no terminal: nothing
         else if (Toggles.has("uwsm")) Toggles.launch([app.id + ".desktop"])
         else app.execute()
     }

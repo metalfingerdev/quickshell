@@ -32,13 +32,15 @@ Rectangle {
         color: Qt.rgba(Config.recording.r, Config.recording.g, Config.recording.b, 0.16)
 
         Icon {
+            id: beat
             anchors.centerIn: parent
             name: root.screen ? "screen_record" : "mic"
             size: 26
             filled: true
             color: Config.recording
             SequentialAnimation on opacity {
-                running: root.visible
+                running: root.visible && !Config.reduceMotion
+                onRunningChanged: if (!running) beat.opacity = 1
                 loops: Animation.Infinite
                 NumberAnimation { to: 0.4; duration: Config.durationPulse }
                 NumberAnimation { to: 1; duration: Config.durationPulse }

@@ -36,11 +36,10 @@ Singleton {
 		stdout: StdioCollector { onStreamFinished: root.still = text.trim() }
 	}
 	property string avatar: ""
-	// The login screen's own pictures ("" = the shipped ones). It runs as another user that can't read your
-	// home, so a chosen picture is copied to greeterDir (see sync); it falls back to the shipped one if
-	// the copy is missing or won't load.
+	// The login screen's own background ("" = the shipped one). Your profile picture is the lock's `avatar`, one
+	// picture for both. It runs as another user that can't read your home, so the pictures are copied to
+	// greeterDir (see sync); it falls back to the shipped ones if a copy is missing or won't load.
 	property string greeterImage: ""
-	property string greeterAvatar: ""
 	property string avatarShape: "circle"
 	property string name: ""
 	property string info: ""
@@ -52,7 +51,6 @@ Singleton {
 		property alias image: root.image
 		property alias avatar: root.avatar
 		property alias greeterImage: root.greeterImage
-		property alias greeterAvatar: root.greeterAvatar
 		property alias avatarShape: root.avatarShape
 		property alias name: root.name
 		property alias info: root.info
@@ -73,19 +71,19 @@ Singleton {
 	function sync() {
 		if (!greeterAvailable) return
 		const bg = greeterImage !== "" ? "background." + ext(greeterImage) : ""
-		const av = greeterAvatar !== "" ? "avatar." + ext(greeterAvatar) : ""
+		const av = avatar !== "" ? "avatar." + ext(avatar) : ""
 		const json = JSON.stringify({ background: bg, avatar: av, shape: avatarShape, name: shownName, blur: blur })
 		syncer.command = ["sh", "-c",
 			'd=$1; shift; rm -f "$d"/background.* "$d"/avatar.*; [ -n "$3" ] && cp -- "$3" "$d/$1"; [ -n "$4" ] && cp -- "$4" "$d/$2"; '
 			+ 'printf %s "$5" > "$d/config.json.tmp" && mv -f "$d/config.json.tmp" "$d/config.json"; chmod a+r "$d"/* 2>/dev/null; true',
-			"sh", greeterDir, bg, av, greeterImage, greeterAvatar, json]
+			"sh", greeterDir, bg, av, greeterImage, avatar, json]
 		syncer.running = false
 		syncer.running = true
 	}
 	Process { id: syncer }
 	Timer { id: syncSoon; interval: 600; onTriggered: root.sync() }
 	onGreeterImageChanged: syncSoon.restart()
-	onGreeterAvatarChanged: syncSoon.restart()
+	onAvatarChanged: syncSoon.restart()
 	onAvatarShapeChanged: syncSoon.restart()
 	onBlurChanged: syncSoon.restart()
 	onNameChanged: syncSoon.restart()

@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import qs.modules.island
 import qs.modules.components
 import qs.modules.parts
@@ -70,6 +71,29 @@ Item {
 
             SettingTile {
                 width: parent.width
+                title: "Open where I click"
+                icon: "ads_click"
+                checked: Engine.followPointer
+                onFlipped: on => Engine.followPointer = on
+            }
+            // only with more than one screen: where the island is while you move between them
+            SettingTile {
+                visible: Quickshell.screens.length > 1
+                width: parent.width
+                title: "Follow me across screens"
+                icon: "monitor"
+                checked: Engine.followScreens
+                onFlipped: on => Engine.followScreens = on
+            }
+            Segmented {
+                visible: Quickshell.screens.length > 1 && !Engine.followScreens
+                width: parent.width
+                options: Engine.screens().map(n => ({ key: n, label: n }))
+                current: Engine.activeScreen
+                onPicked: key => Engine.setScreen(key)
+            }
+            SettingTile {
+                width: parent.width
                 title: "Hide when not in use"
                 icon: "visibility_off"
                 checked: Engine.autoHideSetting
@@ -98,6 +122,40 @@ Item {
                 onPicked: key => Config.firstDay = Number(key)
             }
 
+            // the place the weather (the dashboard, the forecast) is for: Open-Meteo finds it by name; empty forgets it
+            SectionLabel { text: "Weather"; topPadding: Config.spaceXs }
+            SearchBar {
+                id: place
+                width: parent.width
+                height: 52
+                icon: "location_on"
+                placeholder: "A city for the weather"
+                fieldSize: Config.body
+                text: Weather.name
+                onKey: Engine.key()
+                onEscaped: Engine.close()
+                onBackspaceEmpty: Engine.back()
+                onAccepted: Weather.search(text)
+            }
+            Label {
+                width: parent.width
+                wrapMode: Text.Wrap
+                color: Weather.notFound !== "" ? Config.bad : Config.dim
+                font.pixelSize: Config.small
+                text: Weather.searching !== "" ? "Looking for " + Weather.searching + "…"
+                    : Weather.notFound !== "" ? "No place called " + Weather.notFound
+                    : Weather.placed ? (Weather.label || Weather.name) + ". Empty it and press Enter to forget it."
+                    : "Press Enter to set it. Only the place's coordinates are sent."
+            }
+
+            SettingTile {
+                width: parent.width
+                title: "Fahrenheit"
+                icon: "device_thermostat"
+                checked: Config.fahrenheit
+                onFlipped: on => Config.fahrenheit = on
+            }
+
             SectionLabel { text: "Desktop"; topPadding: Config.spaceXs }
             SettingTile {
                 width: parent.width
@@ -105,6 +163,27 @@ Item {
                 icon: "verified"
                 checked: Config.activateLinux
                 onFlipped: on => Config.activateLinux = on
+            }
+            SettingTile {
+                width: parent.width
+                title: "Keep the clipboard history after a restart"
+                icon: "content_paste"
+                checked: Config.clipboardPersist
+                onFlipped: on => Config.clipboardPersist = on
+            }
+            SettingTile {
+                width: parent.width
+                title: "Covers from the web"
+                icon: "image"
+                checked: Config.remoteArt
+                onFlipped: on => Config.remoteArt = on
+            }
+            SettingTile {
+                width: parent.width
+                title: "Tray icons in one colour"
+                icon: "palette"
+                checked: Config.trayMono
+                onFlipped: on => Config.trayMono = on
             }
             Rectangle {
                 visible: Tray.hidden !== ""

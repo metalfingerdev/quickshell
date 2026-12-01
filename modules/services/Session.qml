@@ -64,11 +64,29 @@ Singleton {
         }
     }
 
+    // What was asked comes back: systemctl says no when an inhibitor blocks it (a program that holds the system), or it is not allowed,
+    // and the island has closed by then, so the answer is a notification and not nothing.
     function run(id) {
         if (id === "lock") { lockRequested(); return }
         const c = commands[id]
-        if (c) Quickshell.execDetached(c)
+        if (!c || runner.running) return
+        runner.what = id
+        runner.command = c
+        runner.running = true
     }
+    Process {
+        id: runner
+        property string what: ""
+        stderr: StdioCollector { id: runErr }
+        onExited: code => {
+            if (code === 0) return
+            const why = runErr.text.trim().split("\n").pop()
+            if (Toggles.has("notify-send"))
+                Quickshell.execDetached(["notify-send", "-a", "Power", "-u", "critical", "-i", "dialog-error", "Couldn't " + (root.verbs[runner.what] ?? runner.what), why || "The system said no."])
+        }
+    }
+    readonly property var verbs: ({ suspend: "suspend", hibernate: "hibernate", logout: "log out", reboot: "restart", poweroff: "shut down",
+                                    windows: "restart into Windows", firmware: "restart into the firmware setup" })
 
     property int uptime: -1              // seconds
     function refresh() { uptimeFile.reload() }

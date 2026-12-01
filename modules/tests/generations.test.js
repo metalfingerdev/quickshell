@@ -57,3 +57,8 @@ test("an input's standing: what keeps a change from the system comes first", () 
     assert.strictEqual(G.standing({ name: "nixpkgs", rev: "r1" }, undefined, "r2").text, "An update is available")
     assert.strictEqual(G.standing({ name: "nixpkgs", rev: "r1" }, undefined, "").text, "")
 })
+
+test("only addresses git may be asked about", () => {
+    for (const ok of ["https://github.com/o/r", "ssh://git@host/r.git", "git://host/r", "git@github.com:o/r.git"]) assert.strictEqual(G.safeUrl(ok), true, ok)
+    for (const bad of ["ext::sh -c 'touch /tmp/x'", "file:///etc", "/home/u/repo", "./x", "", undefined, "http://host/r"]) assert.strictEqual(G.safeUrl(bad), false, String(bad))
+})

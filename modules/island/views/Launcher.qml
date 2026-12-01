@@ -5,6 +5,8 @@ import Quickshell.Widgets
 import qs.modules.island
 import qs.modules.components
 import qs.modules.services
+import "../../services/Calc.js" as Calc
+import "../../services/FileSearch.js" as FileSearch
 
 Item {
     id: root
@@ -12,8 +14,7 @@ Item {
     readonly property int maxRows: 7
     readonly property int maxResults: 24     // per source
     readonly property int rowH: 64
-    readonly property string terminal: "kitty"
-    readonly property string agent: "crush"      // the terminal coding agent: the Coding agent action starts it
+    readonly property string agent: "crush"      // the terminal coding agent: the Coding agent action starts it (the terminal is Defaults')
     // Each filter has a sign: typed first in the field it switches there (as "?" asks the agent), so a filter
     // is a keystroke away, as in Walker, Raycast or Ulauncher; the row under the field shows the signs.
     readonly property var filters: [
@@ -46,6 +47,7 @@ Item {
     property Store store: Store {
         category: "launcher"
         property alias uses: root.usesJson
+        property alias fileUses: root.fileUsesJson
     }
     readonly property var uses: { try { return JSON.parse(usesJson) } catch (e) { return {} } }
     function used(app) { return uses[app.id] ?? 0 }
@@ -76,17 +78,18 @@ Item {
             ? all.map(a => ({ app: a, score: used(a) > 0 ? 1 : 0 }))
             : all.map(a => ({ app: a, score: score(a, q) })).filter(m => m.score > 0)
         return pinned.concat(ranked
-            .sort((a, b) => (b.score - a.score) || (used(b.app) - used(a.app)) || (a.app.name.length - b.app.name.length)
+            .sort((a, b) => (b.score - a.score) || (used(b.app) - used(a.app)) || (q === "" ? 0 : a.app.name.length - b.app.name.length)
                             || a.app.name.localeCompare(b.app.name))
             .map(m => m.app))
-            .slice(0, maxResults)
+            .slice(0, filter === "apps" ? 10000 : maxResults)          // the Apps tab is every app; All keeps the best few beside the other kinds
             .map(a => ({ kind: "app", app: a, name: a.name, description: a.comment || a.genericName || "" }))
     }
 
     function view(v) { return () => Engine.open(v) }
-    function quit(f) { return () => { Engine.close(); f() } }
+    function quit(f) { return () => Engine.closeThen(f) }          // after the island has let go of the keyboard, so the app is focused
     readonly property var actions: [
         { name: "Tabs", description: "Every view, and the workspaces", icon: Config.symbol.hub, keys: "hub all views", run: view(Engine.View.Tabs) },
+        { name: "Record", description: "The screen, with or without the microphone, or a voice memo", icon: "screen_record", keys: "record recorder recording capture screencast voice memo", run: view(Engine.View.Record) },
         { name: "Dashboard", description: "Quick settings, volume and brightness", icon: Config.symbol.dashboard, run: view(Engine.View.Dashboard) },
         { name: "Wi-Fi", description: "Networks and connections", icon: "wifi", keys: "network internet wlan ethernet", run: view(Engine.View.Network) },
         { name: "Bluetooth", description: "Devices", icon: "bluetooth", keys: "headphones pair", run: view(Engine.View.Bluetooth) },
@@ -108,17 +111,17 @@ Item {
         { name: "Do not disturb", description: Notifier.dnd ? "On: turn it off" : "Off: turn it on", icon: Config.symbol.dnd, keys: "dnd quiet silence", run: quit(() => Notifier.dnd = !Notifier.dnd) },
         { name: "Screenshot", description: "Select an area; saved and copied", icon: Config.symbol.screenshot, keys: "capture grab", run: quit(() => Toggles.screenshot()) },
         { name: Toggles.recording ? "Stop recording the screen" : "Record the screen",
-          description: Toggles.recording ? "Recording " + Toggles.recordTime + ": stop and save it" : "The screen you're on, into Videos/Recordings",
+          description: Toggles.recording ? "Recording: stop and save it" : "The screen you're on, into Videos/Recordings",
           icon: Toggles.recording ? "stop_circle" : "screen_record", keys: "record video capture screencast", run: quit(() => Toggles.record(!Toggles.recording, false)) },
         { name: "Record the screen with the microphone", description: "The screen you're on and your voice", icon: "mic",
           keys: "record video capture screencast audio voice mic", hidden: Toggles.recording, run: quit(() => Toggles.record(true, true)) },
         { name: Toggles.memoRecording ? "Stop the voice memo" : "Voice memo",
-          description: Toggles.memoRecording ? "Recording " + Toggles.memoTime + ": stop and save it" : "Record the microphone into Music/Voice memos",
+          description: Toggles.memoRecording ? "Recording: stop and save it" : "Record the microphone into Music/Voice memos",
           icon: Toggles.memoRecording ? "stop_circle" : "mic", keys: "record audio voice memo note microphone dictaphone", run: quit(() => Toggles.voiceMemo(!Toggles.memoRecording)) },
-        { name: "Clipboard", description: "Everything copied this session", icon: "content_paste", keys: "history paste copied", run: () => { bar.text = ""; root.filter = "clipboard" } },
+        { name: "Clipboard", description: "What you copied: pick one to paste it", icon: "content_paste", keys: "history paste copied", run: () => { bar.text = ""; root.filter = "clipboard" } },
         { name: "Emoji", description: "Emoji, symbols and kaomoji", icon: "mood", keys: "smiley symbols kaomoji characters", run: () => { bar.text = ""; root.filter = "emoji" } },
         { hidden: !Toggles.has("nilo-agent"), name: "Agent", description: "Ask the local model; ? before a question does it from here", icon: "smart_toy", keys: "ai assistant llm chat ask ollama", run: view(Engine.View.Agent) },
-        { hidden: !Toggles.has("crush"), name: "Coding agent", description: "Crush, in a terminal, for work in a repository", icon: "terminal", keys: "ai crush code agent repository", run: quit(() => Toggles.launch([terminal, "-e", agent])) },
+        { hidden: !Toggles.has("crush") || !Defaults.hasTerminal, name: "Coding agent", description: "Crush, in a terminal, for work in a repository", icon: "terminal", keys: "ai crush code agent repository", run: quit(() => Toggles.launch(Defaults.inTerminal([agent]))) },
         { name: "Lock", description: "Lock the session", icon: "lock", run: quit(() => Session.run("lock")) },
         { name: "Suspend", description: "Sleep", icon: "bedtime", keys: "sleep", run: quit(() => Session.run("suspend")) },
         { hidden: !Session.canHibernate, name: "Hibernate", description: "Save the session to disk and power off", icon: "ac_unit", keys: "sleep disk", run: quit(() => Session.run("hibernate")) },
@@ -143,7 +146,8 @@ Item {
     // The clipboard history (ClipHistory): the Clipboard filter, and the few best in All once there are
     // two letters. Picked, one is pasted into the window you were in (ClipHistory.paste).
     readonly property var clipRows: {
-        if (filter !== "clipboard" && !(filter === "all" && query.length >= 2)) return []
+        // in All only from three letters, and never while the screen is shared: what was copied may be a password
+        if (filter !== "clipboard" && !(filter === "all" && query.length >= 3 && !Privacy.screen)) return []
         const q = query
         return ClipHistory.items
             .filter(i => q === "" || (i.picture === "" ? i.text.toLowerCase().includes(q) : ("picture image " + i.info).toLowerCase().includes(q)))
@@ -152,30 +156,12 @@ Item {
                          description: i.picture !== "" ? i.info : filter === "all" ? "Copied" : "" }))
     }
 
-    // The calculator: a sum typed anywhere shows its answer first; "=" before it is the calculator alone, and
-    // there Math's functions and constants work by name too (sqrt, sin, log, ln, pi, e...). Only these names,
-    // digits and operators get through, so nothing else can run.
-    readonly property var mathNames: ({ sqrt: "Math.sqrt", cbrt: "Math.cbrt", abs: "Math.abs", round: "Math.round",
-        floor: "Math.floor", ceil: "Math.ceil", sin: "Math.sin", cos: "Math.cos", tan: "Math.tan", asin: "Math.asin",
-        acos: "Math.acos", atan: "Math.atan", ln: "Math.log", log: "Math.log10", log2: "Math.log2", exp: "Math.exp",
-        pow: "Math.pow", min: "Math.min", max: "Math.max", hypot: "Math.hypot", pi: "Math.PI", e: "Math.E", tau: "(2*Math.PI)" })
+    // The calculator (services/Calc.js, tested): a sum typed anywhere shows its answer first; "=" before it is the
+    // calculator alone, and there Math's functions and constants work by name too.
     readonly property bool calcMode: bar.text.trim().startsWith("=")
     readonly property var calc: {
-        const q = calcMode ? bar.text.trim().slice(1).trim() : bar.text.trim()
-        if (q === "" || !/^[\d\s+\-*/%^().,a-z]+$/i.test(q)) return null
-        const named = /[a-z]/i.test(q)
-        if (!calcMode && (named || !/\d/.test(q) || !/[+\-*/%^]/.test(q))) return null
-        let unknown = false
-        // a letter after a digit is an exponent (1e3), not a name
-        const js = q.replace(/\^/g, "**").replace(/[a-z][a-z0-9]*/gi, (w, at, s) =>
-            /[\d.]/.test(s[at - 1] ?? "") && /^e\d*$/i.test(w) ? w : (mathNames[w.toLowerCase()] ?? (unknown = true, w)))
-        if (unknown) return null
-        try {
-            const v = Function('"use strict"; return (' + (named ? js : js.replace(/,/g, ".")) + ")")()
-            if (typeof v !== "number" || !isFinite(v)) return null
-            const shown = String(Math.round(v * 1e10) / 1e10)
-            return { kind: "calc", name: "= " + shown, value: shown, description: q + "  ·  Enter copies it", icon: "calculate" }
-        } catch (e) { return null }
+        const r = Calc.evaluate(bar.text)
+        return r ? { kind: "calc", name: "= " + r.value, value: r.value, description: r.expr + "  ·  Enter copies it", icon: "calculate" } : null
     }
 
     // "!" before a command runs it in the terminal, which stays open to show what it said
@@ -183,7 +169,8 @@ Item {
         const q = bar.text.trim()
         if (!q.startsWith("!") || q.slice(1).trim() === "") return null
         const cmd = q.slice(1).trim()
-        return { kind: "run", name: "Run: " + cmd, command: cmd, description: "In " + terminal + ", which stays open", icon: "terminal" }
+        if (!Defaults.hasTerminal) return { kind: "none", name: "No terminal found", description: "Set $TERMINAL, or install one", icon: "terminal" }
+        return { kind: "run", name: "Run: " + cmd, command: cmd, description: "In " + Defaults.terminal + ", which stays open", icon: "terminal" }
     }
 
     // "?why is the sky blue" asks the agent (views/Conversation.qml), which loads its model while you type.
@@ -196,62 +183,63 @@ Item {
         return { kind: "ask", name: "Ask: " + prompt, prompt: prompt, description: "Enter asks the agent", icon: "smart_toy" }
     }
 
-    property var files: []
+    // Files (services/FileSearch.js ranks them): what `find` found under ~, the better name matches first, then the
+    // nearer and the newer and the ones opened before. Typed words must all be in the path; the first one is what find looks for.
+    property var found: []                   // parsed lines of the last search, as many as were found
+    property var files: []                   // the ranked rows
     property string searched: ""
     property bool pending: false
+    property string fileUsesJson: "{}"
+    readonly property var fileUses: { try { return JSON.parse(fileUsesJson) } catch (e) { return {} } }
+    readonly property string firstTerm: query.split(/\s+/)[0]
     readonly property bool wantFiles: (filter === "all" || filter === "files") && query.length >= 2
+    function rankFiles() {
+        const now = Date.now() / 1000
+        files = FileSearch.rank(found, query, now, fileUses, maxResults).map(f => ({
+            kind: "file", name: f.base, path: f.path, dir: f.dir, icon: FileSearch.glyph(f), description: FileSearch.describe(f, now) }))
+    }
     onQueryChanged: {
         selected = 0
-        files = []
+        rankFiles()                                                     // what was found already is ranked for the new words at once
         if (wantFiles) debounce.restart()
     }
     onFilterChanged: {
         selected = 0
         if (filter === "clipboard") ClipHistory.refresh()
-        if (wantFiles && searched !== query) debounce.restart()
+        if (wantFiles && searched !== firstTerm) debounce.restart()
     }
 
     Timer {
         id: debounce
-        interval: 180
+        interval: 160
         onTriggered: root.find()
     }
+    // One search at a time, and the newest wins: a running one is stopped and the next starts when it has ended.
     function find() {
-        if (finder.running) { pending = true; return }
-        searched = query
-        finder.command = ["sh", "-c", "find \"$HOME\" -mindepth 1 -maxdepth 5 \\( -name '.*' -o -name node_modules -o -name target -o -name __pycache__ \\) -prune "
-                                   + "-o -iname \"*$1*\" -print 2>/dev/null | head -n 60", "sh", searched]
+        if (finder.running) { pending = true; finder.running = false; return }
+        searched = firstTerm
+        const first = firstTerm
+        finder.command = ["sh", "-c", "find \"$HOME\" -mindepth 1 -maxdepth 6 \\( -name '.*' -o -name node_modules -o -name target -o -name __pycache__ -o -name result -o -name venv \\) -prune "
+                                   + "-o -iname \"*$1*\" -printf '%T@\\t%s\\t%y\\t%p\\n' 2>/dev/null | head -n 500", "sh", first]
         finder.running = true
     }
     Process {
         id: finder
         stdout: StdioCollector {
             onStreamFinished: {
-                if (root.searched !== root.query) return
-                const home = Quickshell.env("HOME")
-                const q = root.query
-                root.files = text.split("\n").filter(p => p !== "")
-                    .map(p => ({ path: p, base: p.split("/").pop() }))
-                    .sort((a, b) => (b.base.toLowerCase().startsWith(q) - a.base.toLowerCase().startsWith(q))
-                                    || (a.path.split("/").length - b.path.split("/").length) || a.base.localeCompare(b.base))
-                    .slice(0, root.maxResults)
-                    .map(f => ({ kind: "file", name: f.base, path: f.path, icon: root.fileGlyph(f.base),
-                                 description: "~" + f.path.slice(home.length, f.path.length - f.base.length - 1) }))
+                if (root.searched !== root.firstTerm) return
+                root.found = FileSearch.parse(text, Quickshell.env("HOME"))
+                root.rankFiles()
             }
         }
         onExited: if (root.pending) { root.pending = false; root.find() }
     }
-    function fileGlyph(name) {
-        const ext = name.includes(".") ? name.split(".").pop().toLowerCase() : ""
-        if (ext === "") return "folder"
-        if (["png", "jpg", "jpeg", "webp", "gif", "svg", "bmp"].includes(ext)) return "image"
-        if (["mp4", "mkv", "webm", "mov", "avi"].includes(ext)) return "movie"
-        if (["mp3", "flac", "ogg", "wav", "m4a", "opus"].includes(ext)) return "music_note"
-        if (["pdf"].includes(ext)) return "picture_as_pdf"
-        if (["zip", "tar", "gz", "xz", "7z", "zst", "rar"].includes(ext)) return "folder_zip"
-        if (["nix", "qml", "js", "ts", "py", "rs", "go", "c", "h", "lua", "sh", "json", "toml"].includes(ext)) return "code"
-        return "description"
+    function openFile(row) {
+        fileUsesJson = JSON.stringify(FileSearch.remember(fileUses, row.path))
+        Engine.closeThen(() => Toggles.open(row.path))
     }
+    // Ctrl+O: the folder it is in
+    function reveal(row) { Engine.closeThen(() => Toggles.open(row.path.slice(0, row.path.lastIndexOf("/")) || "/")) }
 
     readonly property var results: {
         if (ask) return [ask]
@@ -263,7 +251,7 @@ Item {
         if (calc) out.push(calc)
         if (filter === "all" || filter === "apps") out.push(...apps)
         if (filter === "actions" || (filter === "all" && query !== "")) out.push(...actionRows)
-        if (filter === "all" && query.length >= 2) out.push(...clipRows.slice(0, 3))
+        if (filter === "all") out.push(...clipRows.slice(0, 3))
         if (filter === "all" || filter === "files") out.push(...files)
         return out
     }
@@ -283,7 +271,7 @@ Item {
         : calcMode ? "A sum, or sqrt, sin, cos, log, ln, pow, min, max, pi, e…"
         : emojiMode && !Emoji.ready ? "The emoji list needs unicode-emoji"
         : filter === "clipboard" && !ClipHistory.enabled ? "The clipboard history needs cliphist and wl-clipboard"
-        : filter === "clipboard" && query === "" ? "What you copy shows here, until the session ends"
+        : filter === "clipboard" && query === "" ? "What you copy shows here"
         : filter === "files" && query.length < 2 ? "Type at least two letters to search your files"
         : finder.running || debounce.running ? "Searching…"
         : query !== "" ? "Nothing matches “" + bar.text.trim() + "”" : "Nothing here"
@@ -293,13 +281,12 @@ Item {
         switch (row.kind) {
         case "app":
             count(row.app)
-            Pins.run(row.app)
-            Engine.close()
+            Engine.closeThen(() => Pins.run(row.app))
             break
-        case "file":   Toggles.open(row.path); Engine.close(); break
+        case "file":   openFile(row); break
         case "calc":   Quickshell.clipboardText = row.value; Engine.close(); break
-        case "run":    Engine.close(); Toggles.launch([root.terminal, "--hold", "sh", "-c", row.command]); break
-        case "ask":    Agent.ask(row.prompt); Engine.open(Engine.View.Agent); break
+        case "run":    Engine.closeThen(() => Toggles.launch(Defaults.inTerminal([row.command], true))); break
+        case "ask":    if (!Agent.ask(row.prompt)) Agent.draft = row.prompt; Engine.open(Engine.View.Agent); break
         case "action": row.run(); break
         case "clip":   Engine.closeThen(() => ClipHistory.paste(row.item)); break
         case "emoji":
@@ -330,7 +317,7 @@ Item {
         id: hints
         x: 36; y: root.implicitHeight - hints.implicitHeight - Config.spaceXs
         width: parent.width - 72
-        keys: [["↑ ↓", "choose"], ["↵", "open"], ["Tab", "filter"], ["Ctrl P", "pin"], ["Esc", "close"]]
+        keys: [["↑ ↓", "choose"], ["↵", "open"], ["Tab", "filter"], ["Ctrl P", "pin"], ["Ctrl O", "its folder"], ["Esc", "close"]]
     }
 
     SearchBar {
@@ -344,10 +331,11 @@ Item {
         takesArrows: true
         takesSides: root.emojiMode
         focus: true
-        controlKeys: [Qt.Key_P]
+        controlKeys: [Qt.Key_P, Qt.Key_O]
         onControl: key => {
             const row = root.results[root.selected]
-            if (row?.kind === "app") { Engine.key(); Pins.toggle(row.app) }
+            if (key === Qt.Key_O) { if (row?.kind === "file") { Engine.key(); root.reveal(row) } }
+            else if (row?.kind === "app") { Engine.key(); Pins.toggle(row.app) }
         }
 
         onKey: Engine.key()
@@ -489,6 +477,9 @@ Item {
             width: list.width
             height: root.rowH
             radius: Config.innerRadius
+            Accessible.role: Accessible.ListItem
+            Accessible.name: modelData.name + (modelData.description ? ", " + modelData.description : "")
+            Accessible.selected: current
             color: current ? Config.secondary : "transparent"
             Behavior on color { ColorAnimation { duration: Config.durationFast } }
 

@@ -12,7 +12,7 @@ default.
 | `qs ipc call island alert <name>` | raise the view as a toast (priority and queue rules apply) |
 | `qs ipc call island peek <true\|false>` | show the rest view (Compact) until `peek false`, then hide it (auto-hide) |
 | `qs ipc call island togglePeek` | `peek true` if the peek isn't on, else `peek false`: the peek key as one binding |
-| `qs ipc call island screen <name>` | show the island on that screen (e.g. `DP-1`); unknown names are ignored |
+| `qs ipc call island screen <name>` | show the island on that screen (e.g. `DP-1`); unknown names are ignored. It also follows you between screens on its own: Settings > Island turns that off (`island.followScreens`) |
 | `qs ipc call island screens` | list screen names, one per line |
 | `qs ipc call island close` | close the current view |
 | `qs ipc call island back` | go back one step in history |
@@ -35,6 +35,8 @@ default.
 | `qs ipc call island dump` | the full machine snapshot as JSON, with view names instead of numbers |
 | `qs ipc call island status` | prints `phase / view / screen`, plus ` / autohide` when it is on |
 
+`open`, `alert` and `cycle` print nothing when they worked and `unknown view: <name> (<the names>)` for a name that is not a view. `open auth` and `alert auth` say "nothing is asking for a password" when no program is.
+
 `open compact` (the rest view) goes home, the same as `close`. `alert compact` is ignored.
 
 Every view opened this way is Pinned, so it has the keyboard (Tab/arrows, Enter, Escape, each
@@ -45,7 +47,7 @@ what hovering shows), `dashboard` (everything), `launcher`, `network`, `bluetoot
 `battery`, `power`, `theme` (colours and the wallpaper), `settings` (its pages: `island`, `glass`, `alerts`, `energy`, `lockscreen`, each a view of its own),
 `clipboard` (the history), `activity` (what's running), `system` (processor, memory, temperature, disk,
 network and the local model; alias `stats`), `weather` (`forecast`), `agenda` (`events`, `schedule`), `tray` (the tray's apps and their menus), `generations` (`updates`, `nixos`: NixOS's
-generations and the flake's inputs), `tasks` (`todo`, `kanban`: the task board), `dock` (`favourites`: pinned apps),
+generations and the flake's inputs), `tasks` (`todo`, `kanban`: the task board), `record` (`recording`, `recorder`, `capture`: the screen, with the microphone, or a voice memo), `dock` (`favourites`: pinned apps),
 and the toasts `switcher`
 (`alert switcher` shows the workspace dots) and `mic`.
 
@@ -104,6 +106,8 @@ column 0 to do, 1 doing, 2 done): edit it by hand and the board follows.
 `Lock.qml` has its own target, `lock`. Everything but `screen` and `status` is remembered across
 restarts and shows at once, even while locked.
 
+It shows the privacy lights (microphone, camera, screen share) top right of every screen, while any is in use. Top left: Wi-Fi and battery. Bottom left: what is playing, with previous, play/pause and next. Awake: a Caps Lock warning in the password field, and Sleep, Restart and Shut down below it (the last two on a second press).
+
 | Command | Effect |
 |---|---|
 | `qs ipc call lock screen` | lock now |
@@ -117,6 +121,9 @@ restarts and shows at once, even while locked.
 The Settings view's Lock section sets the same things. `image` and `avatar` need an absolute path: anything else prints an error and changes nothing. A picture
 that can't be loaded isn't an error until it shows: the background falls back to the wallpaper, the
 avatar to the glyph.
+
+The profile picture is one setting for the lock screen and the login screen: the greeter gets a copy of `avatar` (and of the
+shape and name). Only the background has a login screen setting of its own (`greeterImage`, in Settings).
 
 ## Idle
 
@@ -137,10 +144,12 @@ The Settings view's Idle section sets the same things.
 Wayland idle inhibitor is active or logind has an `idle` inhibitor (Caffeine is one). One skipped this
 way waits for the next time the session goes idle.
 
-Media counts as input, for all four steps: starting it undoes `dim` and `off`, nothing counts down while
-it plays, and the wait starts over when it stops. Media is any MPRIS player that's playing, or an unmuted
-app stream that has been sending sound to an output for 10 s (so a chime doesn't count). An app holding a
-stream open on silence looks like media too: mute it in the Mixer to let the steps run.
+Media counts as input for `dim`, `off` and `suspend`: starting it undoes `dim` and `off`, those three don't
+count down while it plays, and the wait starts over when it stops. `lock` does not wait for media: the screen
+locks at its time and the sound keeps playing (a fullscreen video still holds it, through its Wayland
+inhibitor). Media is any MPRIS player that's playing, or an unmuted app stream that has been sending sound to
+an output for 10 s (so a chime doesn't count). An app holding a stream open on silence looks like media too:
+mute it in the Mixer to let the other steps run.
 
 Separately from the steps, the screen locks before any sleep (logind's `PrepareForSleep`, held back with
 a delay inhibitor until the lock is up) and on `loginctl lock-session`.

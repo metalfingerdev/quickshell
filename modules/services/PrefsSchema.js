@@ -14,6 +14,13 @@ var entries = [
  { "key": "colours.surfaceFollows", "t": "Config", "p": "surfaceFollows", "m": "", "kind": "bool", "label": "Surfaces match the colour", "group": "colours", "ini": "theme/surfaceFollows" },
  { "key": "colours.surfaceHue", "t": "Config", "p": "surfaceHue", "m": "", "kind": "number", "label": "Surface hue", "group": "colours", "min": 0, "max": 1, "step": 0.005, "ini": "theme/surfaceHue" },
  { "key": "colours.tint", "t": "Config", "p": "tint", "m": "", "kind": "number", "label": "Surface tint", "group": "colours", "min": 0, "max": 1, "step": 0.01, "ini": "theme/tint" },
+ { "key": "colours.perMode", "t": "Config", "p": "perMode", "m": "", "kind": "bool", "label": "Different colours for light and dark", "group": "colours" },
+ { "key": "colours.accentLight", "t": "Config", "p": "accentLight", "m": "", "kind": "colour", "label": "Custom colour (light)", "group": "colours" },
+ { "key": "colours.accentDark", "t": "Config", "p": "accentDark", "m": "", "kind": "colour", "label": "Custom colour (dark)", "group": "colours" },
+ { "key": "colours.surfaceHueLight", "t": "Config", "p": "surfaceHueLight", "m": "", "kind": "number", "label": "Surface hue (light)", "group": "colours", "min": 0, "max": 1, "step": 0.01 },
+ { "key": "colours.surfaceHueDark", "t": "Config", "p": "surfaceHueDark", "m": "", "kind": "number", "label": "Surface hue (dark)", "group": "colours", "min": 0, "max": 1, "step": 0.01 },
+ { "key": "colours.tintLight", "t": "Config", "p": "tintLight", "m": "", "kind": "number", "label": "Surface tint (light)", "group": "colours", "min": 0, "max": 1, "step": 0.01 },
+ { "key": "colours.tintDark", "t": "Config", "p": "tintDark", "m": "", "kind": "number", "label": "Surface tint (dark)", "group": "colours", "min": 0, "max": 1, "step": 0.01 },
  { "key": "colours.wallpaperSaturation", "t": "Config", "p": "wallpaperSaturation", "m": "", "kind": "number", "label": "Wallpaper colourfulness", "group": "colours", "min": 0, "max": 1, "step": 0.01, "ini": "theme/wallpaperSaturation" },
  { "key": "colours.wallpaperTone", "t": "Config", "p": "wallpaperTone", "m": "", "kind": "number", "label": "Wallpaper brightness", "group": "colours", "min": 0, "max": 1, "step": 0.01, "ini": "theme/wallpaperTone" },
  { "key": "colours.rolesDark.surface", "t": "Config", "p": "rolesDark", "m": "surface", "kind": "colour", "label": "surface (dark)", "group": "roles" },
@@ -59,12 +66,20 @@ var entries = [
  { "key": "colours.levels.secLight", "t": "Config", "p": "levels", "m": "secLight", "kind": "number", "label": "Light secondary lightness", "group": "scheme", "min": 0, "max": 1, "step": 0.005, "res": "lv:secLight" },
  { "key": "island.style", "t": "Config", "p": "style", "m": "", "kind": "choice", "label": "Shape", "group": "island", "options": ["pill", "notch"], "ini": "theme/style" },
  { "key": "island.handle", "t": "Config", "p": "handle", "m": "", "kind": "choice", "label": "Handle when hidden", "group": "island", "options": ["strip", "none"], "ini": "theme/handle" },
+ { "key": "island.followPointer", "t": "Engine", "p": "followPointer", "m": "", "kind": "bool", "label": "Open where I click", "group": "island" },
+ { "key": "island.followScreens", "t": "Engine", "p": "followScreens", "m": "", "kind": "bool", "label": "Follow me across screens", "group": "island" },
+ { "key": "island.screen", "t": "Engine", "p": "screenName", "m": "", "kind": "text", "label": "Screen the island stays on", "group": "island" },
  { "key": "island.scale", "t": "Config", "p": "scale", "m": "", "kind": "number", "label": "Size", "group": "island", "min": 0.3, "max": 3, "step": 0.05, "ini": "theme/scale" },
  { "key": "island.opacity", "t": "Config", "p": "islandOpacity", "m": "", "kind": "number", "label": "Opacity (-1: like the windows)", "group": "island", "min": -1, "max": 1, "step": 0.01, "ini": "theme/islandOpacity" },
  { "key": "island.surfaceAlpha", "t": "Config", "p": "surfaceAlpha", "m": "", "kind": "number", "label": "Cards and controls: how solid", "group": "island", "min": 0, "max": 1, "step": 0.01 },
  { "key": "controlCentre.layout", "t": "Config", "p": "controlLayout", "m": "", "kind": "object", "label": "Control Centre modules, in order", "group": "island" },
  { "key": "island.shadow", "t": "Config", "p": "shadowStrength", "m": "", "kind": "number", "label": "Shadow", "group": "island", "min": 0, "max": 1, "step": 0.01 },
  { "key": "island.roundness", "t": "Config", "p": "roundness", "m": "", "kind": "number", "label": "Roundness", "group": "island", "min": 0, "max": 3, "step": 0.05, "ini": "theme/roundness" },
+ { "key": "energy.chargeLimit", "t": "Config", "p": "chargeLimit", "m": "", "kind": "number", "label": "Charge limit: where charging stops", "group": "island", "min": 20, "max": 100, "step": 5 },
+ { "key": "clipboard.persist", "t": "Config", "p": "clipboardPersist", "m": "", "kind": "bool", "label": "Keep the clipboard history after a restart", "group": "island" },
+ { "key": "weather.fahrenheit", "t": "Config", "p": "fahrenheit", "m": "", "kind": "bool", "label": "Weather in Fahrenheit", "group": "island" },
+ { "key": "media.remoteArt", "t": "Config", "p": "remoteArt", "m": "", "kind": "bool", "label": "Covers from the web", "group": "island" },
+ { "key": "media.lyrics", "t": "Config", "p": "lyrics", "m": "", "kind": "bool", "label": "Lyrics from lrclib.net", "group": "island" },
  { "key": "island.trayMono", "t": "Config", "p": "trayMono", "m": "", "kind": "bool", "label": "Tray icons in one colour", "group": "island" },
  { "key": "island.activateLinux", "t": "Config", "p": "activateLinux", "m": "", "kind": "bool", "label": "\"Activate Linux\"", "group": "island", "ini": "theme/activateLinux" },
  { "key": "island.tuning.gap", "t": "Config", "p": "tuning", "m": "gap", "kind": "number", "label": "Gap from the screen's top", "group": "geometry", "min": 0, "max": 200, "step": 1, "res": "gap" },
@@ -94,6 +109,9 @@ var entries = [
  { "key": "alerts.popupLength", "t": "Notifier", "p": "popupLength", "m": "", "kind": "choice", "label": "Popups stay", "group": "alerts", "options": ["short", "normal", "long"], "ini": "notifications/popupLength" },
  { "key": "alerts.sounds", "t": "Sounds", "p": "enabled", "m": "", "kind": "bool", "label": "Sounds", "group": "alerts", "ini": "sounds/enabled" },
  { "key": "alerts.soundVolume", "t": "Sounds", "p": "volume", "m": "", "kind": "number", "label": "Sound volume", "group": "alerts", "min": 0, "max": 1, "step": 0.01, "ini": "sounds/volume" },
+ { "key": "alerts.maxPopups", "t": "Notifier", "p": "maxPopups", "m": "", "kind": "number", "label": "Popups on screen at once", "group": "alerts", "min": 1, "max": 6, "step": 1 },
+ { "key": "alerts.historySize", "t": "Notifier", "p": "historySize", "m": "", "kind": "number", "label": "Notifications kept in the center", "group": "alerts", "min": 10, "max": 200, "step": 10 },
+ { "key": "alerts.stackDuplicates", "t": "Notifier", "p": "stackDuplicates", "m": "", "kind": "bool", "label": "Stack repeated notifications", "group": "alerts" },
  { "key": "glass.liquid", "t": "Glass", "p": "enabled", "m": "", "kind": "bool", "label": "Liquid glass", "group": "glass", "ini": "glass/enabled" },
  { "key": "glass.preset", "t": "Glass", "p": "preset", "m": "", "kind": "choice", "label": "Liquid glass look", "group": "glass", "options": ["pomme", "glass", "subtle", "clear", "default", "high_contrast"], "ini": "glass/preset" },
  { "key": "glass.windowBlur", "t": "Glass", "p": "windowBlur", "m": "", "kind": "number", "label": "Windows' blur (-1: as it is)", "group": "glass", "min": -1, "max": 1, "step": 0.01 },
@@ -103,3 +121,12 @@ var entries = [
  { "key": "glass.hyprglass", "t": "Glass", "p": "hg", "m": "", "kind": "object", "label": "hyprglass settings (shared, dark, light)", "group": "glass" },
  { "key": "glass.hyprland", "t": "Glass", "p": "hl", "m": "", "kind": "object", "label": "Hyprland settings (shared, dark, light)", "group": "glass" }
 ]
+
+// A colour setting as text: "#aarrggbb", as Qt reads it back. A `color` property reads as an object (r, g, b, a), and
+// the object does not serialise to its hex, so it was never seen as changed and never saved. Not a colour: undefined.
+function colourText(v) {
+    if (typeof v === "string") return v
+    if (!v || !isFinite(v.r) || !isFinite(v.g) || !isFinite(v.b)) return undefined
+    const h = x => Math.round(Math.max(0, Math.min(1, x)) * 255).toString(16).padStart(2, "0")
+    return "#" + h(v.a === undefined ? 1 : v.a) + h(v.r) + h(v.g) + h(v.b)
+}

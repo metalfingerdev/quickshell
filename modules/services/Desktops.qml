@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import "HyprLua.js" as HyprLua
 
 // The window GEOMETRY the overview needs (at, size, floating, stacking) only comes from
 // `hyprctl clients -j`, so this reads hyprctl. It only does so while someone holds a
@@ -71,27 +72,31 @@ Singleton {
         dispatch("hl.dsp.focus({workspace = '" + ws + "'})", "workspace " + ws)
     }
     function focusWindow(address) {
-        if (address) dispatch("hl.dsp.focus({ window = 'address:" + address + "' })", "focuswindow address:" + address)
+        const a = HyprLua.address(address)
+        if (a) dispatch("hl.dsp.focus({ window = 'address:" + a + "' })", "focuswindow address:" + a)
     }
     function closeWindow(address) {
-        if (address) dispatch("hl.dsp.window.close('address:" + address + "')", "closewindow address:" + address)
+        const a = HyprLua.address(address)
+        if (a) dispatch("hl.dsp.window.close('address:" + a + "')", "closewindow address:" + a)
     }
     function moveWindowToWorkspace(address, workspaceId) {
         const ws = Number(workspaceId)
-        if (!address || !Number.isFinite(ws) || ws <= 0) return
-        dispatch("hl.dsp.window.move({workspace = '" + ws + "', follow = false, window = 'address:" + address + "'})",
-                 "movetoworkspacesilent " + ws + ", address:" + address)
+        const a = HyprLua.address(address)
+        if (!a || !Number.isFinite(ws) || ws <= 0) return
+        dispatch("hl.dsp.window.move({workspace = '" + ws + "', follow = false, window = 'address:" + a + "'})",
+                 "movetoworkspacesilent " + ws + ", address:" + a)
     }
     function moveWindowToSpecial(address, name) {
         const special = String(name || "").trim()
-        if (!address || special.length === 0) return
-        dispatch("hl.dsp.window.move({workspace = 'special:" + special + "', follow = false, window = 'address:" + address + "'})",
-                 "movetoworkspacesilent special:" + special + ", address:" + address)
+        const a = HyprLua.address(address)
+        if (!a || special.length === 0) return
+        dispatch("hl.dsp.window.move({workspace = " + HyprLua.single("special:" + special) + ", follow = false, window = 'address:" + a + "'})",
+                 "movetoworkspacesilent special:" + special.replace(/\n/g, " ") + ", address:" + a)
     }
     function toggleSpecial(name) {
         const special = String(name || "").trim()
         if (special.length > 0)
-            dispatch("hl.dsp.workspace.toggle_special('" + special + "')", "togglespecialworkspace " + special)
+            dispatch("hl.dsp.workspace.toggle_special(" + HyprLua.single(special) + ")", "togglespecialworkspace " + special.replace(/\n/g, " "))
     }
     function stepWorkspace(delta, minId, maxId) {
         const d = Number(delta)

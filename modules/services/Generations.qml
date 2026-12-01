@@ -6,8 +6,8 @@ import Quickshell.Io
 import qs.modules.components
 import "Generations.js" as Read
 
-// NixOS's generations, and the flake this machine is built from. Read-only on purpose: switching,
-// rolling back and deleting take root, and stay the person's to run with nixos-rebuild.
+// NixOS's generations, and the flake this machine is built from. Switching and rolling back stay the person's, with nixos-rebuild:
+// the one thing done here that takes root is the cleanup of old generations (clean(), by hand, behind the polkit prompt).
 Singleton {
     id: root
 
@@ -83,11 +83,11 @@ Singleton {
         if (upstream.running || (!force && now() - checkedAt < 600)) return
         if (local.running) { wanted = true; return }
         const args = []
-        for (const i of inputs.filter(i => i.url !== "" && i.type !== "path"))
+        for (const i of inputs.filter(i => i.url !== "" && i.type !== "path" && Read.safeUrl(i.url)))
             args.push(i.name, i.url, i.ref !== "" ? "refs/heads/" + i.ref : "HEAD")
         if (args.length === 0) return
         upstream.command = ["sh", "-c", "while [ $# -ge 3 ]; do (printf '%s\\t%s\\n' \"$1\" "
-            + "\"$(timeout 15 git ls-remote \"$2\" \"$3\" 2>/dev/null | head -n 1 | cut -f1)\") & shift 3; done; wait", "sh"].concat(args)
+            + "\"$(GIT_ALLOW_PROTOCOL=https:ssh:git timeout 15 git ls-remote \"$2\" \"$3\" 2>/dev/null | head -n 1 | cut -f1)\") & shift 3; done; wait", "sh"].concat(args)
         upstream.running = true
     }
 

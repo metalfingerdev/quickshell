@@ -26,22 +26,43 @@ Panel {
 
     Component.onDestruction: Bluez.scan(false)
 
+    // the device whose panel is open (more than connect and disconnect: trust, forget)
+    property var selected: null
+    property bool armedForget: false
+    Timer { id: disarmForget; interval: 3000; onTriggered: root.armedForget = false }
+    function closePanel() { selected = null; armedForget = false }
+    // a device forgotten (here or elsewhere) is gone from the list: its panel goes with it
+    readonly property bool selectedGone: selected !== null && !Bluez.devices.includes(selected)
+    onSelectedGoneChanged: if (selectedGone) closePanel()
+    Keys.onEscapePressed: event => { if (root.selected) { root.closePanel(); Engine.key() } else event.accepted = false }
+
     implicitWidth: 720
 
     icon: "bluetooth"
     title: "Bluetooth"
     subtitle: Bluez.summary
-    actions: Pill {
-        visible: Bluez.enabled
-        implicitHeight: 48
-        icon: "radar"
-        text: Bluez.scanning ? "Stop" : "Search"
-        active: Bluez.scanning
-        shortcut: "s"
-        onClicked: Bluez.scan(!Bluez.scanning)
-    }
+    actions: [
+        Pill {
+            visible: Toggles.has("blueman-manager")
+            implicitHeight: 48
+            icon: "settings_bluetooth"
+            text: "Manager"
+            shortcut: "m"
+            Accessible.description: "Blueman: pairing that asks for a code, file transfers"
+            onClicked: Engine.closeThen(() => Toggles.launch(["blueman-manager"]))
+        },
+        Pill {
+            visible: Bluez.enabled
+            implicitHeight: 48
+            icon: "radar"
+            text: Bluez.scanning ? "Stop" : "Search"
+            active: Bluez.scanning
+            shortcut: "s"
+            onClicked: Bluez.scan(!Bluez.scanning)
+        }
+    ]
     spacing: Config.spaceL
-    keys: [["1–9", "a device"], ["B", "Bluetooth on/off"], ["S", "search"], ["⌫", "back"], ["Esc", "close"]]
+    keys: [["1–9", "a device"], ["B", "Bluetooth on/off"], ["S", "search"], ["M", "manager"], ["⌫", "back"], ["Esc", root.selected ? "close the panel" : "close"]]
 
     ListSection {
         ListEntry {
@@ -89,6 +110,16 @@ Panel {
                 shortcut: number < 9 ? String(number + 1) : ""
                 onClicked: Bluez.activate(device)
                 Icon { visible: device.connected; name: "check"; size: 20; color: Config.primary }
+                // trust, forget, the address: for a device that is kept
+                Pill {
+                    visible: device.paired
+                    implicitHeight: 36
+                    kind: "text"
+                    icon: "more_horiz"
+                    iconSize: 20
+                    Accessible.name: "More about " + (device.name || device.address)
+                    onClicked: root.selected = root.selected === device ? null : device
+                }
             }
 
             ListSection {
@@ -110,5 +141,76 @@ Panel {
                 }
             }
         }
+    }
+
+    // the chosen device: connect or not, whether it may connect by itself, forget
+    Rectangle {
+        visible: root.selected !== null && !root.selectedGone
+        width: parent.width
+        height: more.implicitHeight + 32
+        radius: Config.cardRadius
+        color: Config.tile
+
+        Column {
+            id: more
+            x: 16; y: 16
+            width: parent.width - 32
+            spacing: Config.spaceM
+
+            Label {
+                leftPadding: Config.spaceXs
+                text: root.selected ? (root.selected.name || root.selected.address) : ""
+                font.pixelSize: Config.large
+                font.weight: Font.Medium
+            }
+            Label {
+                leftPadding: Config.spaceXs
+                color: Config.dim
+                text: root.selected ? root.selected.address + (root.selected.batteryAvailable ? "  ·  battery " + Math.round(root.selected.battery * 100) + "%" : "") : ""
+                font.family: Config.mono
+                font.pixelSize: Config.small + 1
+            }
+            SettingTile {
+                width: parent.width
+                title: "Connect by itself when it is near"
+                icon: "bluetooth_connected"
+                checked: root.selected?.trusted ?? false
+                onFlipped: on => { if (root.selected) root.selected.trusted = on }
+            }
+            Row {
+                spacing: Config.spaceM
+
+                Pill {
+                    implicitHeight: 52
+                    icon: root.selected?.connected ? "link_off" : "link"
+                    text: root.selected?.connected ? "Disconnect" : "Connect"
+                    shortcut: "x"
+                    onClicked: Bluez.activate(root.selected)
+                }
+                Pill {
+                    implicitHeight: 52
+                    icon: "delete"
+                    shortcut: "f"
+                    kind: root.armedForget ? "filled" : "tonal"
+                    text: root.armedForget ? "Again to forget" : "Forget"
+                    onClicked: {
+                        if (!root.armedForget) { root.armedForget = true; disarmForget.restart(); return }
+                        const d = root.selected
+                        root.closePanel()
+                        Bluez.forget(d)
+                    }
+                }
+                Pill { implicitHeight: 52; kind: "text"; text: "Close"; onClicked: root.closePanel() }
+            }
+        }
+    }
+
+    Label {
+        visible: Bluez.lastError !== ""
+        width: parent.width
+        leftPadding: Config.spaceM
+        text: Bluez.lastError
+        elide: Text.ElideRight
+        color: Config.bad
     }
 }

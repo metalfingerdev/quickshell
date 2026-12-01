@@ -27,8 +27,7 @@ Panel {
     function run(app) {
         const open = windowOf(app)
         if (open) { Engine.closeThen(() => open.activate()); return }
-        Pins.run(app)
-        Engine.close()
+        Engine.closeThen(() => Pins.run(app))             // after the island has let go, so the new window is focused
     }
 
     icon: "keep"

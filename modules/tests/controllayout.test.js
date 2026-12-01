@@ -22,8 +22,8 @@ t("the first rows are the ones it always had", () => {
     const at = id => L.pack(L.defaults, 6).items.find(i => i.id === id)
     assert.deepStrictEqual([at("wifi").row, at("bluetooth").col, at("airplane").col], [0, 3, 5])
     assert.deepStrictEqual([at("volume").row, at("mic").col, at("mixer").col], [1, 4, 5])
-    assert.deepStrictEqual([at("agent").row, at("agent").col, at("screenshot").col, at("screenshot").row], [4, 0, 2, 4])
-    assert.strictEqual(at("picker").row, 6)          // after Wallpaper and Tasks, which the marin layout adds
+    assert.deepStrictEqual([at("screenshot").row, at("screenshot").col, at("wallpaper").col, at("wallpaper").row], [4, 0, 2, 4])
+    assert.strictEqual(at("picker").row, 5)          // under Wallpaper and Tasks
 })
 t("a 1x1 fills the hole beside a tall one", () => {
     const { items } = L.pack(["wallpaper", "mic", "mixer"], 6)

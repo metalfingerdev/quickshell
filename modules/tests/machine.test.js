@@ -20,6 +20,7 @@ const cfg = {
     priority: v => REG[v] ? REG[v].priority : -1,
     queues:   v => REG[v] ? !!REG[v].queue : false,
     timeout:  v => REG[v] ? REG[v].timeout : 0,
+    follows:  v => REG[v] ? !!REG[v].follows : false,
 }
 const run = (s, ...evs) => evs.reduce((st, e) => M.reduce(st, typeof e === "string" ? { type: e } : e, cfg), s)
 const E = M.Event, P = M.Phase
@@ -126,7 +127,7 @@ test("opening from Expanded leaves no history entry: Back closes, it never pins 
 console.log("anchor")
 test("Back restores the view's anchor x; the rest view always centres", () => {
     let s = run(M.initial(V.Compact, false), open(V.Tabs, 120), open(V.Network, 300))
-    assert.strictEqual(s.x, 300)
+    assert.strictEqual(s.x, 120)         // Network does not follow: it stays where Tabs put the island
     s = run(s, E.Back); assert.strictEqual(s.view, V.Tabs); assert.strictEqual(s.x, 120)
     assert.strictEqual(run(s, E.Close).x, -1)
 })
@@ -416,6 +417,70 @@ test("an alert no higher than the pinned view stays parked when the pointer leav
     const s = run(M.initial(V.Compact, false), open(V.Tabs), E.Hover, alert(V.Notifications), E.Leave)
     assert.strictEqual(s.phase, P.Pinned); assert.strictEqual(s.queued, V.Notifications)
     assert.ok(s.timer && s.timer.kind === "hold")
+})
+test("a forced alert shows under the pointer; an unforced one waits", () => {
+    const held = run(M.initial(V.Compact, false), open(V.Tabs), E.Hover)
+    assert.strictEqual(run(held, alert(V.Auth, 3)).view, V.Tabs)
+    const forced = run(held, { type: E.Alert, view: V.Auth, priority: 3, force: true })
+    assert.strictEqual(forced.phase, P.Toast); assert.strictEqual(forced.view, V.Auth)
+})
+
+console.log("where the island is centred")
+test("a view that follows opens at the click, and what is opened after keeps it", () => {
+    const tabs = run(M.initial(V.Compact, false), open(V.Tabs, 300))
+    assert.strictEqual(tabs.x, 300)
+    const dash = run(tabs, open(V.Dashboard, 700))
+    assert.strictEqual(dash.x, 300)
+    assert.strictEqual(run(dash, open(V.Settings, 50)).x, 300)
+})
+test("going back never moves it", () => {
+    const s = run(M.initial(V.Compact, false), open(V.Tabs, 300), open(V.Dashboard), open(V.Settings), E.Back)
+    assert.strictEqual(s.view, V.Dashboard); assert.strictEqual(s.x, 300)
+    assert.strictEqual(run(s, E.Back).x, 300)
+})
+test("a view that does not follow, opened with nothing open, is centred", () => {
+    assert.strictEqual(run(M.initial(V.Compact, false), open(V.Dashboard, 700)).x, -1)
+})
+test("returning to rest forgets the position", () => {
+    const s = run(M.initial(V.Compact, false), open(V.Tabs, 300), E.Close, open(V.Dashboard))
+    assert.strictEqual(s.x, -1)
+})
+test("a toast is centred, and Back from it restores what it interrupted", () => {
+    const s = run(M.initial(V.Compact, false), open(V.Tabs, 300), alert(V.Notifications, CRIT))
+    assert.strictEqual(s.x, -1)
+    assert.strictEqual(run(s, E.Back).x, 300)
+})
+test("with follow off everything is centred", () => {
+    const off = Object.assign({}, cfg, { follows: () => false })
+    const s = [open(V.Tabs, 300), open(V.Dashboard, 700)].reduce((st, e) => M.reduce(st, e, off), M.initial(V.Compact, false))
+    assert.strictEqual(s.x, -1)
+})
+
+console.log("invariants under random events")
+// A seeded walk through every event with every view: whatever happens, the state stays one the island can show.
+test("random event sequences keep the state valid", () => {
+    let seed = 12345
+    const rnd = n => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n }
+    const types = Object.values(E), views = Object.values(V)
+    for (let run_ = 0; run_ < 300; run_++) {
+        let s = M.initial(V.Compact, rnd(2) === 0)
+        const log = []
+        for (let i = 0; i < 60; i++) {
+            const e = { type: types[rnd(types.length)], view: views[rnd(views.length)], x: rnd(3) === 0 ? undefined : rnd(800), on: rnd(2) === 0, beside: rnd(4) === 0 }
+            if (rnd(4) === 0) e.priority = rnd(4)
+            log.push(e.type + (e.type === E.Open || e.type === E.Alert ? ":" + e.view : ""))
+            s = M.reduce(s, e, cfg)
+            const where = " after " + log.slice(-8).join(", ") + " (phase " + s.phase + ")"
+            assert.ok(Object.values(P).includes(s.phase), "unknown phase" + where)
+            assert.ok(REG[s.view] !== undefined, "a view nothing can show" + where)
+            if (s.phase === P.Rest || s.phase === P.Hidden) assert.strictEqual(s.view, V.Compact, "rest shows the resting view" + where)
+            if (s.phase === P.Hidden) assert.strictEqual(s.timer, null, "a timer while hidden" + where)
+            if (!s.autoHide) assert.notStrictEqual(s.phase, P.Hidden, "hidden without auto-hide" + where)
+            assert.ok(!s.history.some(h => h.view === V.Compact), "the resting view in history" + where)
+            if (s.queued >= 0) assert.ok(REG[s.queued].queue, "a view that never queues is queued" + where)
+            assert.ok(s.queued !== s.view, "the shown view is also queued" + where)
+        }
+    }
 })
 
 console.log(`\n${pass} passed, ${fail} failed`)

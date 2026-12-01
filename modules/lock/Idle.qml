@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import qs.modules.components
 import qs.modules.services
+import "Logind.js" as Logind
 
 // What hypridle would do, inside the shell (commands: docs/ipc.md).
 // A step doesn't run while something inhibits idling: a Wayland inhibitor (a fullscreen video) or a
@@ -44,12 +45,14 @@ Singleton {
 		property int after: 0        // seconds; 0 = never
 		property bool done: false    // it ran, and input hasn't undone it yet
 		property bool armed: true
+		// Media keeps the step from counting down. Not the lock: music playing is no reason to leave the screen open.
+		property bool holdsForMedia: true
 		signal run()
 		signal undo()
 
 		timeout: after
 		// Turned off it isn't idle, and turned on it counts from then: just what input does.
-		enabled: root.enabled && after > 0 && armed && !root.mediaPlaying
+		enabled: root.enabled && after > 0 && armed && (!holdsForMedia || !root.mediaPlaying)
 		// IdleMonitor ignores a new timeout until it's turned off and on again.
 		onTimeoutChanged: {
 			armed = false;
@@ -57,7 +60,7 @@ Singleton {
 		}
 		onIsIdleChanged: {
 			if (isIdle) {
-				inhibitCheck.running = true;
+				root.check();
 			} else if (done) {
 				done = false;
 				undo();
@@ -66,6 +69,10 @@ Singleton {
 	}
 
 	property int dimmedFrom: -1
+	// The backlight moving because the screen dims or comes back is no brightness change to show (Triggers):
+	// true from the step until a moment after, as the sysfs poll may still round the value once.
+	readonly property bool dimBusy: dimmedFrom >= 0 || dimSettle.running
+	Timer { id: dimSettle; interval: 1500 }
 
 	Step {
 		id: dimStep
@@ -74,10 +81,12 @@ Singleton {
 		onRun: {
 			if (Backlight.percent <= root.dimTo) return;
 			root.dimmedFrom = Backlight.percent;
+			dimSettle.restart();
 			Backlight.set(root.dimTo);
 		}
 		onUndo: {
 			if (root.dimmedFrom < 0) return;
+			dimSettle.restart();
 			Backlight.set(root.dimmedFrom);
 			root.dimmedFrom = -1;
 		}
@@ -86,6 +95,7 @@ Singleton {
 	Step {
 		id: lockStep
 		name: "lock"
+		holdsForMedia: false
 		after: root.lockAfter
 		onRun: root.lockRequested();
 	}
@@ -115,10 +125,22 @@ Singleton {
 	}
 
 	// logind has no signal for its inhibitors, so ask when a step comes due. It answers `s "idle:sleep"`.
+	// One check at a time. A step that comes due while one runs would miss its answer, so ask again after it.
+	property bool checkAgain: false
+	function check() {
+		if (inhibitCheck.running) checkAgain = true;
+		else inhibitCheck.running = true;
+	}
+
 	Process {
 		id: inhibitCheck
 		command: ["busctl", "get-property", "org.freedesktop.login1", "/org/freedesktop/login1",
 			"org.freedesktop.login1.Manager", "BlockInhibited"]
+		// after it has ended, not in the answer: a Process can't be started again while it is still running
+		onExited: if (root.checkAgain) {
+			root.checkAgain = false;
+			running = true;
+		}
 		stdout: StdioCollector {
 			onStreamFinished: {
 				if (/\bidle\b/.test(text)) return;
@@ -143,19 +165,14 @@ Singleton {
 			"sleep", "infinity"]
 	}
 
-	property string signalName: ""
+	property string signalState: ""
 
-	// One signal is two lines: a header ending in `member=PrepareForSleep`, then `   boolean true`.
 	function readLogind(line) {
-		const header = line.match(/member=(\w+)$/);
-		if (header) {
-			signalName = header[1];
-			if (signalName === "Lock") lockRequested();
-		} else if (signalName === "PrepareForSleep" && line.includes("boolean")) {
-			goingToSleep = line.includes("true");
-			if (goingToSleep) lockRequested();
-			else screens(true);
-		}
+		const r = Logind.parse(signalState, line);
+		signalState = r.state;
+		if (r.event === "lock") lockRequested();
+		else if (r.event === "sleep") { goingToSleep = true; lockRequested(); }
+		else if (r.event === "wake") { goingToSleep = false; screens(true); }
 	}
 
 	Process {

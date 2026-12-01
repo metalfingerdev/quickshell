@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Notifications
 import qs.modules.components
+import "NotifyRate.js" as Rate
 
 // Behaves like dunst, down to keeping what timed out or was closed in `items` (dunst's history, our
 // center) until dismissed. An item's text, icons and actions are read live from its `ref`.
@@ -85,6 +86,15 @@ Singleton {
         return String(h["x-dunst-stack-tag"] ?? h["x-canonical-private-synchronous"] ?? "")
     }
 
+    // A program that notifies faster than six in ten seconds (twelve if critical) has the rest kept in the center, with no popup
+    // and no sound, until it has stopped: services/NotifyRate.js.
+    property var rates: ({})
+    function flooding(n) {
+        const r = Rate.take(rates, String(n.appName ?? ""), Date.now(), n.urgency === NotificationUrgency.Critical ? 12 : 6, 10000)
+        rates = r.rates
+        return !r.ok
+    }
+
     function add(n) {
         const prev = find(n.id)
         const tag = tagOf(n)
@@ -92,7 +102,7 @@ Singleton {
         const rest = items.filter(i => !replaced.includes(i))
         const dup = stackDuplicates ? (rest.find(i => i.id !== n.id && same(i.ref, n)) ?? null) : null
         const gone = dup ? replaced.concat([dup]) : replaced
-        const quiet = dnd && n.urgency !== NotificationUrgency.Critical
+        const quiet = (dnd && n.urgency !== NotificationUrgency.Critical) || (!prev && flooding(n))
         const ms = timeoutFor(n)
         if (ms > 0 && !quiet) left[n.id] = ms; else delete left[n.id]
         gone.forEach(i => delete left[i.id])

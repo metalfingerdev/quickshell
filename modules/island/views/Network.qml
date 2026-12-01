@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Networking
 import qs.modules.island
 import qs.modules.components
 import qs.modules.services
@@ -20,19 +21,34 @@ Panel {
     readonly property bool asking: selected !== null && !selected.connected
     readonly property bool connecting: selected !== null && (Net.attempt === selected || Net.busy(selected))
 
-    function open(n) { frozen = Net.networks.slice(); selected = n }
-    function close()  { selected = null }
+    // a password typed for one network is never left in the field for the next
+    function open(n) { password.text = ""; frozen = Net.networks.slice(); selected = n }
+    function close()  { password.text = ""; selected = null; armedForget = false }
+    // Forget asks twice, as the island's other undo-less buttons do
+    property bool armedForget: false
+    Timer { id: disarmForget; interval: 3000; onTriggered: root.armedForget = false }
+
+    // a hidden network: the name, and a password unless it is open
+    property bool hiddenOpen: false
+    property bool hiddenSecured: true
+    function closeHidden() { hiddenOpen = false; hiddenName.text = ""; hiddenPass.text = "" }
+    function joinHidden() {
+        if (hiddenName.text.trim() === "" || (hiddenSecured && !Net.validPsk(hiddenPass.text))) return
+        Net.joinHidden(hiddenName.text, hiddenSecured ? hiddenPass.text : "")
+        closeHidden()
+    }
 
     function choose(n) {
         if (selected === n) { close(); return }
-        if (n.connected || Net.needsPassword(n)) { open(n); return }
+        if (n.connected || Net.needsPassword(n) || Net.needsSetup(n)) { open(n); return }
         close()
         if (!Net.busy(n)) Net.connect(n)
     }
     function status(n) {
         if (Net.attempt === n || Net.busy(n)) return n.connected ? "Disconnecting…" : "Connecting…"
         if (n.connected) return "Connected"
-        return (n.known ? "Saved" : Net.secured(n) ? "Secured" : "Open")
+        const kind = Net.securityName(n)
+        return n.known ? "Saved  ·  " + kind : Net.weak(n) ? kind + (n.security === WifiSecurityType.Open ? "  ·  not encrypted" : "  ·  weak") : kind
     }
 
     // the open network came up (password panel) or went down (actions panel): that panel is done
@@ -44,7 +60,7 @@ Panel {
     onAskingChanged: if (asking) password.forceActiveFocus()
     onConnectingChanged: if (asking && !connecting) password.forceActiveFocus()
 
-    Component.onCompleted: { Net.scan(true); Net.readDetails() }
+    Component.onCompleted: { Net.scan(true); Net.readDetails(); Net.readVpns() }
     Component.onDestruction: Net.scan(false)
 
     // Escape closes the panel first (the field has its own); otherwise it goes on to "back"
@@ -56,7 +72,15 @@ Panel {
     title: "Internet"
     subtitle: Net.attempt ? "Connecting to " + Net.attempt.name + "…" : Net.summary
     spacing: Config.spaceL
-    keys: [["1–9", "a network"], ["W", "Wi-Fi on/off"], ["I", "details"], ["⌫", "back"], ["Esc", root.selected ? "close the panel" : "close"]]
+    keys: [["1–9", "a network"], ["W", "Wi-Fi on/off"], ["H", "hidden network"], ["I", "details"], ["N", "nmtui"], ["⌫", "back"], ["Esc", root.selected ? "close the panel" : "close"]]
+    // everything else (proxy, a fixed address, enterprise networks, bridges) is in NetworkManager's own text interface
+    actions: Pill {
+        visible: Toggles.has("nmtui") && Defaults.hasTerminal
+        icon: "terminal"
+        text: "nmtui"
+        shortcut: "n"
+        onClicked: Engine.closeThen(() => Toggles.launch(Defaults.inTerminal(["nmtui"])))
+    }
 
     ListSection {
         ListEntry {
@@ -144,6 +168,93 @@ Panel {
         }
     }
 
+    ListSection {
+        visible: Net.wifiEnabled && Net.wifi !== null
+        ListEntry {
+            flat: true
+            icon: "add"
+            title: "Join a hidden network"
+            subtitle: Net.joining ? "Joining…" : "Its name is not announced: type it"
+            shortcut: "h"
+            onClicked: { root.hiddenOpen = !root.hiddenOpen; if (root.hiddenOpen) hiddenName.field.forceActiveFocus() }
+        }
+    }
+    Rectangle {
+        visible: root.hiddenOpen
+        width: parent.width
+        height: hiddenColumn.implicitHeight + 32
+        radius: Config.cardRadius
+        color: Config.tile
+
+        Column {
+            id: hiddenColumn
+            x: 16; y: 16
+            width: parent.width - 32
+            spacing: Config.spaceM
+
+            SearchBar {
+                id: hiddenName
+                width: parent.width
+                implicitHeight: 52
+                icon: "wifi"
+                placeholder: "Network name"
+                fieldSize: Config.body + 1
+                onKey: Engine.key()
+                onEscaped: root.closeHidden()
+                onAccepted: root.hiddenSecured ? hiddenPass.field.forceActiveFocus() : root.joinHidden()
+            }
+            Segmented {
+                width: parent.width
+                options: [{ key: "wpa", label: "Password (WPA)", icon: "lock" }, { key: "open", label: "Open", icon: "lock_open" }]
+                current: root.hiddenSecured ? "wpa" : "open"
+                onPicked: key => root.hiddenSecured = key === "wpa"
+            }
+            SearchBar {
+                id: hiddenPass
+                visible: root.hiddenSecured
+                width: parent.width
+                implicitHeight: 52
+                icon: "key"
+                placeholder: "Password"
+                fieldSize: Config.body + 1
+                field.echoMode: TextInput.Password
+                field.inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+                onKey: Engine.key()
+                onEscaped: root.closeHidden()
+                onAccepted: root.joinHidden()
+            }
+            Row {
+                spacing: Config.spaceM
+                Pill {
+                    implicitHeight: 52
+                    kind: "filled"
+                    text: "Join"
+                    enabled: hiddenName.text.trim() !== "" && (!root.hiddenSecured || Net.validPsk(hiddenPass.text)) && !Net.joining
+                    onClicked: root.joinHidden()
+                }
+                Pill { implicitHeight: 52; kind: "text"; text: "Cancel"; onClicked: root.closeHidden() }
+            }
+        }
+    }
+
+    // VPNs NetworkManager has (wireguard and the others), each switched with a click
+    ListSection {
+        title: "VPN"
+        visible: Net.vpns.length > 0
+        Repeater {
+            model: Net.vpns
+            ListEntry {
+                required property var modelData
+                flat: true
+                lit: modelData.active
+                icon: "vpn_key"
+                title: modelData.name
+                subtitle: modelData.active ? "Connected" : modelData.type === "wireguard" ? "WireGuard, off" : "Off"
+                onClicked: Net.toggleVpn(modelData)
+            }
+        }
+    }
+
     Rectangle {
         visible: root.selected !== null
         width: parent.width
@@ -164,8 +275,26 @@ Panel {
                 font.weight: Font.Medium
             }
 
+            // Enterprise and WEP networks are not joined with a password
+            Label {
+                visible: root.asking && root.selected !== null && Net.needsSetup(root.selected)
+                width: parent.width
+                wrapMode: Text.Wrap
+                color: Config.dim
+                text: root.selected && Net.securityName(root.selected) === "WEP"
+                    ? "WEP is not safe and is not set up here. Use nmtui or nm-connection-editor if you must."
+                    : "This network needs more than a password (a username or a certificate). Set it up in nmtui or nm-connection-editor, then it shows here as saved."
+            }
+            Pill {
+                visible: root.asking && root.selected !== null && Net.needsSetup(root.selected)
+                implicitHeight: 52
+                kind: "text"
+                text: "Close"
+                onClicked: root.close()
+            }
+
             Row {
-                visible: root.asking
+                visible: root.asking && root.selected !== null && !Net.needsSetup(root.selected)
                 width: parent.width
                 spacing: Config.spaceM
 
@@ -182,6 +311,8 @@ Panel {
                         anchors { fill: parent; leftMargin: Config.spaceXl; rightMargin: Config.spaceXl }
                         verticalAlignment: TextInput.AlignVCenter
                         echoMode: TextInput.Password
+                        inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
+                        passwordMaskDelay: 0
                         enabled: !root.connecting
                         color: Config.text
                         font.family: Config.font
@@ -208,7 +339,7 @@ Panel {
                     implicitHeight: 52
                     kind: "filled"
                     text: root.connecting ? "Connecting…" : "Connect"
-                    enabled: password.text.length >= 8 && !root.connecting      // WPA: 8..63 characters
+                    enabled: Net.validPsk(password.text) && !root.connecting      // WPA: 8 to 63 characters, or the 64-digit key
                     onClicked: {
                         Net.connect(root.selected, password.text)
                         password.text = ""
@@ -237,9 +368,14 @@ Panel {
                 Pill {
                     implicitHeight: 52
                     icon: "delete"
-                    text: "Forget"
                     shortcut: "f"
-                    onClicked: { Net.forget(root.selected); root.close() }
+                    kind: root.armedForget ? "filled" : "tonal"
+                    text: root.armedForget ? "Again to forget" : "Forget"
+                    onClicked: {
+                        if (!root.armedForget) { root.armedForget = true; disarmForget.restart(); return }
+                        Net.forget(root.selected)
+                        root.close()
+                    }
                 }
                 Pill {
                     implicitHeight: 52

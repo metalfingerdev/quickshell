@@ -1,5 +1,6 @@
 import Quickshell.Io
 import qs.modules.components
+import qs.modules.services
 
 // Strings exist only here. Unknown names are rejected, never silently defaulted.
 IpcHandler {
@@ -7,10 +8,14 @@ IpcHandler {
 
     // A view opened from here is almost always a keybind, but focus rings and keycaps still wait for a
     // navigation key (ViewLoader): opening says nothing about whether the keys will be used.
-    function open(name: string): void {
+    // The three that take a view name answer "" when it worked and say what was wrong otherwise, so a script
+    // can tell a typo from success. The prompt for a password is not something to open by hand.
+    function open(name: string): string {
         const e = Registry.byName(name)
-        if (!e) return
+        if (!e) return Registry.unknown(name)
+        if (e.view === Engine.View.Auth && !Auth.active) return "nothing is asking for a password"
         Engine.open(e.view)
+        return ""
     }
 
     // The Control Centre, in Edit: add, take off and move its modules
@@ -34,15 +39,19 @@ IpcHandler {
 
     // Held, as Alt+Tab is: the first press opens the view, each one after moves on (1, or -1 for the
     // one before), and letting go of Super picks what was reached (Held.qml)
-    function cycle(name: string, delta: int): void {
+    function cycle(name: string, delta: int): string {
         const e = Registry.byName(name)
-        if (!e) return
+        if (!e) return Registry.unknown(name)
         Held.cycle(e.view, delta)
+        return ""
     }
 
-    function alert(name: string): void {
+    function alert(name: string): string {
         const e = Registry.byName(name)
-        if (e) Engine.alert(e.view)
+        if (!e) return Registry.unknown(name)
+        if (e.view === Engine.View.Auth && !Auth.active) return "nothing is asking for a password"
+        Engine.alert(e.view)
+        return ""
     }
 
     function peek(on: bool): void { Engine.peek(on) }

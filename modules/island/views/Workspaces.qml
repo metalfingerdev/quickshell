@@ -345,7 +345,7 @@ Item {
         x: root.pad
         y: root.pad + root.headerH + content.height + Config.spaceM
         width: content.width
-        keys: [["← → ↑ ↓", "select"], ["↵", "go"], ["⌫", "back"]]
+        keys: [["← → ↑ ↓ · H J K L", "select"], ["1–9", "pick one"], ["wheel", "step through all"], ["↵", "go"], ["⌫", "back"], ["Esc", "close"]]
     }
 
     // thumbnails dragged out of a special tile live here (the tile clips them)

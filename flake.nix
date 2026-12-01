@@ -1,6 +1,7 @@
 {
   # Quickshell plus what the island calls: the WebP/Qt image plugins nixpkgs' quickshell lacks, the
-  # clipboard history, the colour picker, typing, night light and screen record, the sound theme and
+  # clipboard history, the colour picker, typing, night light and screen record, screenshots (grimblast), curl (the weather and
+  # lyrics), notify-send (what a finished recording or a refused shutdown says) and fuser (the camera light), the sound theme and
   # Unicode's emoji list (both found through XDG_DATA_DIRS), and `calendar` (calendars.py). Optional:
   # without Nix, install the same by hand. The config is still ~/.config/quickshell.
   description = "Quickshell with the programs the island calls";
@@ -11,7 +12,7 @@
     let
       mkPackage = pkgs:
         let
-          tools = with pkgs; [ hyprsunset wf-recorder cliphist wl-clipboard hyprpicker wtype ];
+          tools = with pkgs; [ hyprsunset wf-recorder cliphist wl-clipboard hyprpicker wtype curl libnotify psmisc grimblast ];
           data = [ pkgs.sound-theme-freedesktop pkgs.unicode-emoji ];
           # What's next in the calendars (services/Calendar.qml): iCal subscriptions, read with the Python
           # that understands their repeats and time zones. An address is a secret, so it's added in a

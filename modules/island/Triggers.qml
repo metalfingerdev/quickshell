@@ -2,13 +2,13 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import qs.modules.services
+import qs.modules.lock
 import qs.modules.components
 
 // System events -> alerts. Knows nothing about priority, timing or queueing: the machine decides.
 Scope {
     id: root
 
-    property bool followFocus: true
     readonly property bool switcherToasts: Config.switcherToasts
 
     // services report their initial values at startup; don't toast those
@@ -30,15 +30,31 @@ Scope {
     Connections {
         target: Backlight
         enabled: Config.levelToasts
-        function onPercentChanged() { root.alert(Engine.View.Brightness) }
+        function onPercentChanged() { if (!Idle.dimBusy) root.alert(Engine.View.Brightness) }
     }
 
     Connections {
         target: Hyprland
-        enabled: root.followFocus
+        enabled: Engine.followScreens
         function onFocusedMonitorChanged() {
             const name = Hyprland.focusedMonitor?.name
             if (name && Engine.idle) Engine.setScreen(name)
+        }
+    }
+
+    // The island is hidden over a fullscreen window, so an alert for that screen would be missed: show it on a screen
+    // that has none, and go back to the screen you are on once it is done. (Needs two screens; untried on one.)
+    Connections {
+        target: Engine
+        enabled: Engine.followScreens
+        function onAlerting() {
+            if (!Engine.idle || !Desktops.fullscreenOn(Engine.screen)) return
+            const free = Array.from(Quickshell.screens).find(s => s.name !== Engine.activeScreen && !Desktops.fullscreenOn(s))
+            if (free) Engine.setScreen(free.name)
+        }
+        function onIdleChanged() {
+            const name = Hyprland.focusedMonitor?.name
+            if (Engine.idle && name && name !== Engine.activeScreen) Engine.setScreen(name)
         }
     }
 
@@ -50,7 +66,7 @@ Scope {
     // a program asks for root: the prompt comes up whatever is open, and goes when it is answered
     Connections {
         target: Auth
-        function onAsked() { Engine.alert(Engine.View.Auth, Registry.priority(Engine.View.Auth)) }
+        function onAsked() { Engine.alert(Engine.View.Auth, Registry.priority(Engine.View.Auth), true) }
         function onEnded() { if (Engine.view === Engine.View.Auth) Engine.close() }
     }
     // the agent is about to use the screen: the island steps aside first
@@ -90,7 +106,7 @@ Scope {
     function place(target, colour) {
         const p = target.split(":"), alpha = (old, key) => key === "tint_color" ? String(old).slice(7, 9) || "ff" : "ff"
         // "copy" has nothing to place: Toggles already copied the hex, as it does for every pick
-        if (p[0] === "accent") { Config.accent = colour; Config.source = "accent"; Config.remember(colour) }
+        if (p[0] === "accent") { Config.setAccentFor(Config.dark, colour); Config.source = "accent"; Config.remember(colour) }
         else if (p[0] === "role") {
             const all = Object.assign({}, p[1] === "dark" ? Config.rolesDark : Config.rolesLight)
             all[p[2]] = Config.argb(Qt.color(colour))

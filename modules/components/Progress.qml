@@ -19,6 +19,11 @@ Item {
 
     signal seek(real fraction)
 
+    // a bar to a screen reader: how far, and a slider when it can be moved
+    Accessible.role: seekable ? Accessible.Slider : Accessible.ProgressBar
+    Accessible.name: seekable ? "Position" : "Progress"
+    Accessible.description: Math.round(shownFraction * 100) + " percent"
+
     function clamp(v) { return isFinite(v) ? Math.max(0, Math.min(1, v)) : 0 }
 
     activeFocusOnTab: seekable

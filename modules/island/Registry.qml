@@ -7,8 +7,8 @@ QtObject {
 
     readonly property var entries: [
         { name: "compact",    priority: 0, timeout: 0,    view: Engine.View.Compact,    url: Qt.resolvedUrl("views/Compact.qml") },
-        { name: "expanded",   priority: 2, timeout: 6000, view: Engine.View.Expanded,   url: Qt.resolvedUrl("views/Expanded.qml") },
-        { name: "tabs",       priority: 2, timeout: 8000, view: Engine.View.Tabs,       url: Qt.resolvedUrl("views/Tabs.qml") },
+        { name: "expanded",   follows: true, priority: 2, timeout: 6000, view: Engine.View.Expanded,   url: Qt.resolvedUrl("views/Expanded.qml") },
+        { name: "tabs",       follows: true, priority: 2, timeout: 8000, view: Engine.View.Tabs,       url: Qt.resolvedUrl("views/Tabs.qml") },
         { name: "dashboard",  priority: 2, timeout: 12000, view: Engine.View.Dashboard, url: Qt.resolvedUrl("views/Dashboard.qml") },
         { name: "network",    priority: 2, timeout: 5000, view: Engine.View.Network,    url: Qt.resolvedUrl("views/Network.qml") },
         { name: "launcher",   priority: 2, timeout: 8000, view: Engine.View.Launcher,   url: Qt.resolvedUrl("views/Launcher.qml") },
@@ -47,7 +47,7 @@ QtObject {
         { name: "system",     aliases: ["stats"],    priority: 2, timeout: 8000, view: Engine.View.System,   url: Qt.resolvedUrl("views/System.qml") },
         { name: "weather",    aliases: ["forecast"], priority: 2, timeout: 8000, view: Engine.View.Weather,  url: Qt.resolvedUrl("views/Forecast.qml") },
         { name: "agenda",     aliases: ["events", "schedule"], priority: 2, timeout: 8000, view: Engine.View.Agenda, url: Qt.resolvedUrl("views/Schedule.qml") },
-        { name: "tray",       aliases: ["systray"], priority: 2, timeout: 8000, view: Engine.View.Tray, url: Qt.resolvedUrl("views/TrayMenu.qml") },
+        { name: "tray",       aliases: ["systray"], follows: true, priority: 2, timeout: 8000, view: Engine.View.Tray, url: Qt.resolvedUrl("views/TrayMenu.qml") },
         { name: "generations", aliases: ["updates", "nixos"], priority: 2, timeout: 12000, view: Engine.View.Generations, url: Qt.resolvedUrl("views/History.qml") },
         // timeout 0: a board being sorted stays until Escape or a click outside, as the agent does
         { name: "tasks",      aliases: ["todo", "kanban", "board"], priority: 2, timeout: 0, view: Engine.View.Tasks, url: Qt.resolvedUrl("views/Board.qml") },
@@ -56,6 +56,7 @@ QtObject {
         { name: "shortcuts", aliases: ["keys", "keybinds", "binds"], priority: 2, timeout: 0, view: Engine.View.Shortcuts, url: Qt.resolvedUrl("views/Shortcuts.qml") },
         // a program asking for root (polkit): above every view but a critical alert, and it stays until answered
         { name: "auth", priority: 3, timeout: 0, view: Engine.View.Auth, url: Qt.resolvedUrl("views/Auth.qml"), queue: true },
+        { name: "record", aliases: ["recording", "recorder", "capture"], priority: 2, timeout: 0, view: Engine.View.Record, url: Qt.resolvedUrl("views/Record.qml") },
         // `opens`: a click on the toast opens this instead of pinning the toast
         { name: "switcher",   priority: 1, timeout: 1200, view: Engine.View.Switcher,   url: Qt.resolvedUrl("views/Switcher.qml"), queue: false,
           opens: Engine.View.Tabs }
@@ -64,6 +65,8 @@ QtObject {
     // A non-number (e.g. an enum name that doesn't exist yet: Qt keeps a singleton's old enum across a
     // hot reload) must never match an entry, or the machine would accept a view nothing can show or end.
     function get(view) { return typeof view === "number" ? entries.find(e => e.view === view) || null : null }
+    // for a script that named a view that is not one (island open, alert, cycle): what it can name
+    function unknown(name) { return "unknown view: " + name + " (" + entries.map(e => e.name).join(", ") + ")" }
     function byName(name)    { return entries.find(e => e.name === name || (e.aliases ?? []).includes(name)) || null }
     function priority(view, critical) {
         const e = get(view)
@@ -71,6 +74,8 @@ QtObject {
         return critical && e.critical !== undefined ? e.critical : e.priority
     }
     function timeout(view)   { return get(view)?.timeout ?? 0 }
+    // opened at the click, and what is opened after it stays there (Machine.anchor)
+    function follows(view)   { return !!get(view)?.follows }
     function queues(view)    { return !!get(view)?.queue }
     function name(view)      { return get(view)?.name ?? "?" }
 }

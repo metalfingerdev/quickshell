@@ -3,6 +3,8 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs.modules.components
+import "Power.js" as Power
 
 // sysfs has no change events, so this polls each device's `uevent` file (every value in one read).
 // No UPower needed. Each threshold warns once per discharge (check()).
@@ -11,7 +13,10 @@ Singleton {
 
     property int lowAt: 15
     property int criticalAt: 5
-    property int pollMs: 2000
+    // read often while something shows the battery (the Battery view), else now and then: each read is a wakeup
+    property int watchers: 0
+    function watch(on) { watchers = Math.max(0, watchers + (on ? 1 : -1)) }
+    readonly property int pollMs: watchers > 0 ? 2000 : 10000
 
     property string battery: ""
     property string charger: ""
@@ -31,12 +36,9 @@ Singleton {
     readonly property bool discharging: status === "Discharging" || (!plugged && !charging && present)
     readonly property int health: designWh > 0 ? Math.round(fullWh * 100 / designWh) : -1
 
-    readonly property int minutesLeft: {
-        if (watts <= 0) return -1
-        if (charging) return Math.round((fullWh - energyWh) / watts * 60)
-        if (discharging) return Math.round(energyWh / watts * 60)
-        return -1
-    }
+    property string lastStatus: ""
+    property real avgWatts: 0            // the draw, averaged: what the time left is worked out from
+    readonly property int minutesLeft: Power.minutes(avgWatts, energyWh, fullWh, charging, discharging)
 
     readonly property string level: percent <= criticalAt ? "critical" : percent <= lowAt ? "low" : "ok"
     // a Config role, by name: services stay free of the theme. "" = the viewer's own colour
@@ -54,7 +56,7 @@ Singleton {
     // Frameworks and others have it; no file, no toggle). Only root may write it, so it goes through pkexec
     // as Generations' cleanup does. Many firmwares forget it at a reboot, and the island doesn't set it at start.
     property int limit: 100
-    property int limitTo: 80                       // what the toggle sets
+    readonly property int limitTo: Config.chargeLimit       // what the toggle sets (Settings, and the Battery view)
     property bool limitAvailable: false
     property bool limitBusy: false
     readonly property bool limited: limitAvailable && limit < 100
@@ -62,9 +64,11 @@ Singleton {
 
     function setLimit(percent) {
         if (!limitAvailable || limitBusy) return
+        // an absolute sh (pkexec gives the command a bare PATH); the file and the number are arguments of a fixed script, checked first
+        const command = Power.limitCommand(limitFile, percent)
+        if (!command) return
         limitBusy = true
-        // an absolute sh: pkexec gives the command a bare PATH
-        limiter.command = ["pkexec", "/run/current-system/sw/bin/sh", "-c", "echo " + Math.max(20, Math.min(100, Math.round(percent))) + " > " + limitFile]
+        limiter.command = command
         limiter.running = true
     }
     function toggleLimit() { setLimit(limited ? 100 : limitTo) }
@@ -82,11 +86,7 @@ Singleton {
 
     signal warn(bool critical)
 
-    function duration(minutes) {
-        if (minutes < 0) return ""
-        const h = Math.floor(minutes / 60), m = minutes % 60
-        return h > 0 ? h + " h " + String(m).padStart(2, "0") + " min" : m + " min"
-    }
+    function duration(minutes) { return Power.duration(minutes) }
 
     Process {
         running: true
@@ -105,21 +105,8 @@ Singleton {
         }
     }
 
-    function parse(text) {
-        const out = {}
-        for (const line of text.split("\n")) {
-            const i = line.indexOf("=")
-            if (i > 0) out[line.slice(0, i).replace("POWER_SUPPLY_", "")] = line.slice(i + 1)
-        }
-        return out
-    }
-    // energy in µWh, or charge in µAh (some batteries only report that) times the voltage
-    function wh(u, key) {
-        if (u["ENERGY_" + key] !== undefined) return u["ENERGY_" + key] / 1e6
-        if (u["CHARGE_" + key] !== undefined && u.VOLTAGE_NOW !== undefined)
-            return u["CHARGE_" + key] / 1e6 * u.VOLTAGE_NOW / 1e6
-        return 0
-    }
+    function parse(text) { return Power.parse(text) }
+    function wh(u, key) { return Power.wh(u, key) }
 
     // 0 above the warnings, 1 low, 2 critical. Each band warns once per discharge, also when the
     // session starts already in it; charging only takes back the bands it climbs out of, so
@@ -142,10 +129,10 @@ Singleton {
         fullWh = wh(u, "FULL")
         designWh = wh(u, "FULL_DESIGN")
         cycles = u.CYCLE_COUNT !== undefined ? parseInt(u.CYCLE_COUNT) : -1
-        if (u.POWER_NOW !== undefined) watts = Math.abs(u.POWER_NOW) / 1e6
-        else if (u.CURRENT_NOW !== undefined && u.VOLTAGE_NOW !== undefined)
-            watts = Math.abs(u.CURRENT_NOW) / 1e6 * u.VOLTAGE_NOW / 1e6
-        else watts = 0
+        watts = Power.watts(u)
+        const mode = status
+        avgWatts = mode === lastStatus ? Power.ema(avgWatts, watts, 0.1) : watts         // plugged in or out: start the average again
+        lastStatus = mode
         if (charger === "") plugged = status === "Charging" || status === "Full"
 
         percent = u.CAPACITY !== undefined ? parseInt(u.CAPACITY)

@@ -85,3 +85,7 @@ function standing(input, clone, head) {
     if (head) return { text: "Up to date", attention: false }
     return { text: "", attention: false }
 }
+
+// A flake input's address, as `git ls-remote` may be given it: https, ssh or git, and the scp form. git also runs programs for an
+// `ext::` address and reads local ones for `file://` and paths: an input's `url` is whatever a flake.lock says, so those are left out.
+function safeUrl(url) { return /^(https:\/\/|ssh:\/\/|git:\/\/|[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:)/.test(String(url ?? "")) }

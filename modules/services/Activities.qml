@@ -4,6 +4,7 @@ import QtQuick
 import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
+import "Jobs.js" as Jobs
 
 // Work that takes a while: shown on the island while it runs (Compact), with a toast when it ends,
 // what the Dynamic Island calls a Live Activity. Anything can report one (docs/ipc.md):
@@ -34,18 +35,19 @@ Singleton {
 
     function start(id, label, own = false) { put(id, label, -1, own) }
     function progress(id, fraction) { put(id, jobs[id]?.label ?? id, fraction, jobs[id]?.own ?? false) }
-    function put(id, label, fraction, own) {
-        const next = Object.assign({}, jobs)
-        next[id] = { label: label || id, fraction: isFinite(fraction) && fraction >= 0 ? Math.min(1, fraction) : -1, own: own }
-        jobs = next
+    // (services/Jobs.js: at most twenty, short one-line labels, and one nobody has touched for two hours is let go)
+    function put(id, label, fraction, own) { jobs = Jobs.put(jobs, id, label, fraction, own, Date.now()) }
+    Timer {
+        interval: 60000
+        repeat: true
+        running: root.working
+        onTriggered: for (const id of Jobs.stale(root.jobs, Date.now())) root.finish(id, "quiet")
     }
     // outcome: "done", "failed" or "quiet" (gone without a toast)
     function finish(id, outcome) {
         if (!(id in jobs)) return
         const label = jobs[id].label
-        const next = Object.assign({}, jobs)
-        delete next[id]
-        jobs = next
+        jobs = Jobs.remove(jobs, id)
         if (outcome === "quiet") return
         lastLabel = label
         lastOk = outcome === "done"
@@ -68,8 +70,14 @@ Singleton {
     property string downloads: ""
     property int growing: 0
     readonly property bool downloading: downloads !== "" && partial.count > 0 && growing > 0
+    // what the job is called follows the files (one name, or how many)
+    function downloadNames() {
+        const out = []
+        for (let i = 0; i < partial.count; i++) out.push(String(partial.get(i, "fileName") ?? ""))
+        return out
+    }
     onDownloadingChanged: {
-        if (downloading) start("downloads", "Download")
+        if (downloading) start("downloads", Jobs.downloadLabel(downloadNames()))
         else finish("downloads", partial.count === 0 ? "done" : "quiet")
     }
 
@@ -82,6 +90,7 @@ Singleton {
         onCountChanged: {
             if (count > 0) look.restart()
             else root.growing = 0
+            if (root.downloading) root.put("downloads", Jobs.downloadLabel(root.downloadNames()), root.jobs.downloads?.fraction ?? -1, false)
         }
     }
 

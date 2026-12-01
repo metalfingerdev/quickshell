@@ -28,6 +28,7 @@ Scope {
     readonly property bool notch: Config.style === "notch"
     readonly property real gap: Config.tv("gap", notch ? 0 : 8)
     Binding { target: Engine; property: "room"; value: root.screen.height - 2 * root.gap - 24; when: root.active }
+    Binding { target: Engine; property: "roomWidth"; value: root.screen.width - 2 * root.edgePad; when: root.active }
     readonly property real edgePad: Config.tv("edgePad", 8)
     readonly property real hotZone: Config.tv("hotZone", 4)
     readonly property bool debug: Engine.debug
@@ -42,7 +43,7 @@ Scope {
     // true: the view sits at its final screen position and the surface slides over it, instead of riding inside it
     readonly property bool pinView: false
 
-    // `shown` lags `target` until swap has faded the old view out
+    // `shown` is the view the island has taken the size of: it lags `target` until the next view has loaded
     readonly property int target: Engine.view
     property int shown: -1
     // Locking, the island grows over the whole screen and takes every input, and the lock takes over
@@ -56,7 +57,7 @@ Scope {
     property color fill: covering ? Qt.rgba(Config.surface.r, Config.surface.g, Config.surface.b, 1)
                                   : Qt.rgba(Config.island.r, Config.island.g, Config.island.b, Math.max(0.012, Config.islandAlpha))
     Behavior on fill { ColorAnimation { duration: Config.durationMedium } }
-    onTargetChanged: swap.restart()
+    onTargetChanged: show()
 
     // The x the shown view is centred on (Engine.anchorX, -1 = screen centre). Opening a view moves
     // Engine.anchorX at once, but the island only follows once swap has loaded that view, so it moves
@@ -87,7 +88,10 @@ Scope {
     Timer { id: armTimer; onTriggered: root.armed = true }
     function disarm(ms) { armed = false; armTimer.interval = ms; armTimer.restart() }
 
-    onActiveChanged: { if (active) disarm(150); else armed = false }
+    // Arriving on this screen (the island followed you here) it fades in at its size, rather than appearing
+    property real arrival: 1
+    NumberAnimation { id: arrive; target: root; property: "arrival"; to: 1; duration: Config.reduceMotion ? 0 : Config.durationMedium }
+    onActiveChanged: { if (active) { disarm(150); arrival = 0; arrive.restart(); show() } else armed = false }
 
     // Clamped against the FINAL width, so it is right on the first frame.
     function abscissa(w, center) {
@@ -112,20 +116,58 @@ Scope {
     readonly property bool atEdge: !covering && (edgeHover.hovered
         || (pointer.hovered && pointer.point.position.y < hotZone && (Engine.autoHide || !root.notch || !overlay.overX(pointer.point.position.x))))
     onAtEdgeChanged: Engine.edge(atEdge, screen.name)
+    // A screen unplugged with the pointer on it takes its Bar away without a "left": the engine would hold its
+    // countdowns for good.
+    Component.onDestruction: {
+        if (hovering) Engine.hover(false)
+        if (atEdge) Engine.edge(false)
+    }
 
     function pinShown() {
         if (Engine.toast) Engine.open(Registry.get(Engine.view)?.opens ?? Engine.view)
         else if (Engine.atRest || Engine.peeked) Engine.open(Engine.View.Tabs)
     }
 
-    SequentialAnimation {
-        id: swap
-        NumberAnimation { target: loader; property: "opacity"; to: 0; duration: root.shown === -1 ? 0 : 90 }
-        ScriptAction    { script: { root.anchor = Engine.anchorX; root.shown = root.target } }
-        NumberAnimation { target: loader; property: "opacity"; to: 1; duration: 140 }
-    }
+    // One motion, not three steps. Two loaders: the view being left stays on show while the next one loads, off the
+    // main thread (a Loader destroys its item the moment its source changes, and a synchronous load froze a frame).
+    // When the new view is ready its size is known, so at once the island starts to morph to it, takes its x, and the
+    // two views cross-fade inside the growing surface. Then the old one is let go.
+    property Item current: slotA              // the view the island has the size of
+    property Item outgoing: null              // the one fading out, until `cleanup`
+    readonly property Item other: current === slotA ? slotB : slotA
 
-    Component.onCompleted: { snap(); swap.start(); disarm(500) }
+    function show() {
+        if (!active) { shown = target; return }
+        finishFade()
+        if (current.view === target && current.status !== Loader.Null) {      // already there: drop what was loading
+            other.source = ""; other.view = -1
+            return
+        }
+        other.view = target
+        other.source = Registry.get(target)?.url ?? ""
+    }
+    // called as a slot becomes Ready: only the one that was asked for, and only once
+    function commit(slot) {
+        if (slot !== other || slot.view !== target) return
+        anchor = Engine.anchorX
+        shown = slot.view
+        outgoing = current
+        current = slot
+        cleanup.restart()
+        // two siblings can't both hold the focus: this one takes it, once it is on show (and so can have it)
+        Qt.callLater(() => {
+            if (slot !== current) return
+            slot.forceActiveFocus()
+            if (!slot.focusedInside(slot.item)) slot.step(true)
+        })
+    }
+    function finishFade() {
+        cleanup.stop()
+        if (outgoing) { outgoing.source = ""; outgoing.view = -1; outgoing = null }
+    }
+    Timer { id: cleanup; interval: 160; onTriggered: root.finishFade() }
+
+    Component.onCompleted: { snap(); show(); disarm(500) }
 
     // Its own window: it reserves the screen space (auto-hide off), or is the hot zone on EVERY screen
     // (auto-hide on), so reaching any screen's edge can call an idle island there.
@@ -286,14 +328,14 @@ Scope {
 
             Binding {
                 target: proxy; property: "viewW"
-                value: loader.item ? Math.round(loader.item.implicitWidth * Config.scale) : 0
-                when: loader.item !== null
+                value: root.current.viewW
+                when: root.current.item !== null
                 restoreMode: Binding.RestoreNone
             }
             Binding {
                 target: proxy; property: "viewH"
-                value: loader.item ? Math.round(loader.item.implicitHeight * Config.scale) : 0
-                when: loader.item !== null
+                value: root.current.viewH
+                when: root.current.item !== null
                 restoreMode: Binding.RestoreNone
             }
 
@@ -325,6 +367,7 @@ Scope {
             width: Math.min(12, root.sh / 2)
             height: width
             visible: root.notch && root.sh > 1
+            opacity: root.arrival
             preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
@@ -344,6 +387,7 @@ Scope {
 
         Rectangle {
             id: surface
+            opacity: root.arrival
 
             // the corners square off over the last quarter of the screen's height, so covering it the island
             // fills it to its corners, and they round again as it shrinks back (no view is that tall)
@@ -377,26 +421,43 @@ Scope {
 
                 // The view always has its FINAL size, even while the surface is still smaller.
                 // Inactive screens load nothing, so e.g. the launcher's text field exists once, not per monitor.
-                ViewLoader {
-                    id: loader
+                component Slot: ViewLoader {
+                    id: slot
+
+                    property int view: -1                  // what it was asked to hold
+                    // The island's Size, unless the view would then be taller or wider than the screen: a tall view
+                    // (Theme, the Dashboard) is shrunk to fit instead of running off it, where nothing could reach it.
+                    readonly property real fit: item ? Math.min(Config.scale,
+                        Engine.room / Math.max(1, item.implicitHeight),
+                        (root.screen.width - 2 * root.edgePad) / Math.max(1, item.implicitWidth)) : Config.scale
+                    readonly property real viewW: item ? Math.round(item.implicitWidth * fit) : 0
+                    readonly property real viewH: item ? Math.round(item.implicitHeight * fit) : 0
 
                     active: root.active
+                    asynchronous: true
+                    enabled: slot !== root.outgoing        // the view being left takes no more keys
+                    // the current one is shown, the other waits (loading) or fades out
+                    opacity: slot === root.current ? 1 : 0
+                    visible: slot === root.current || slot === root.outgoing     // an unseen item can't take the focus, so not while it fades in
+                    Behavior on opacity { NumberAnimation { duration: Config.reduceMotion ? 0 : slot === root.current ? 160 : 100 } }
+
                     onCancel: Engine.close()
                     onBack: Engine.back()
                     onActivity: Engine.key()
                     onNavigated: Config.focusVisible = true
+                    onStatusChanged: if (status === Loader.Ready) root.commit(slot)
 
                     // laid out at 100 %, drawn at the island's Size
-                    width: proxy.viewW / Config.scale
-                    height: proxy.viewH / Config.scale
-                    scale: Config.scale
+                    width: viewW / fit
+                    height: viewH / fit
+                    scale: fit
                     transformOrigin: Item.TopLeft
 
-                    x: root.pinView ? proxy.x - surface.x : (surface.width - proxy.viewW) / 2
+                    x: root.pinView ? proxy.x - surface.x : (surface.width - viewW) / 2
                     y: root.pinView ? proxy.y - surface.y : 0
-
-                    source: Registry.get(root.shown)?.url ?? ""
                 }
+                Slot { id: slotA }
+                Slot { id: slotB }
             }
 
         }
@@ -425,41 +486,18 @@ Scope {
         TrayGroup {
             id: tray
             visible: Tray.strip.length > 0 && !Engine.hidden
-            x: root.sx - width - (root.notch ? 14 : 8)
+            x: Math.max(root.edgePad, root.sx - width - (root.notch ? Config.spaceL : Config.spaceS))
             y: Math.max(4, root.sy + Math.min(root.sh, 36) / 2 - height / 2)
         }
 
-        Row {
+        PrivacyLights {
             id: privacy
             readonly property bool small: Engine.hidden
-            readonly property int dot: small ? 5 : 8
+            dot: small ? 5 : 8
 
-            visible: Privacy.active
-            x: root.sx + root.sw + (root.notch ? 14 : 8)
+            // beside the island, but never off the screen when the island sits near its edge
+            x: Math.min(root.screen.width - width - root.edgePad, root.sx + root.sw + (root.notch ? Config.spaceL : Config.spaceS))
             y: Math.max(small ? 0 : 4, root.sy + Math.min(root.sh, 36) / 2 - height / 2)
-            spacing: small ? 3 : 6
-
-            Repeater {
-                model: [
-                    { on: Privacy.microphone, color: Config.microphone },
-                    { on: Privacy.camera,     color: Config.camera },
-                    { on: Privacy.screen,     color: Config.screenShare }
-                ]
-
-                Item {
-                    id: light
-                    required property var modelData
-                    visible: modelData.on
-                    width: privacy.dot
-                    height: width
-
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: privacy.dot; height: width; radius: width / 2
-                        color: light.modelData.color
-                    }
-                }
-            }
         }
     }
 }

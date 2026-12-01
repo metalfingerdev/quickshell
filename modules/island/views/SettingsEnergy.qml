@@ -76,7 +76,7 @@ Item {
             icon: "bolt"
             title: "Energy"
             subtitle: !Idle.enabled ? "Stays on" : Toggles.caffeine ? "Caffeine: stays on"
-                      : Idle.mediaPlaying ? "Media playing: stays on" : "Locks after " + root.spoken(Idle.lockAfter)
+                      : "Locks after " + root.spoken(Idle.lockAfter)
             onBack: Engine.back()
         }
 
@@ -117,11 +117,32 @@ Item {
                 checked: Toggles.caffeine
                 onFlipped: on => Toggles.caffeine = on
             }
+
+            // the dashboard's Night light tile switches it; how warm it is lives here
+            SectionLabel { visible: Toggles.has("hyprsunset"); text: "Night light"; topPadding: Config.spaceXs }
+            SettingTile {
+                width: parent.width
+                visible: Toggles.has("hyprsunset")
+                title: "Night light"
+                shortcut: "n"
+                icon: "nightlight"
+                checked: Toggles.nightLight
+                onFlipped: on => Toggles.nightLight = on
+            }
+            Slider {
+                width: parent.width
+                visible: Toggles.has("hyprsunset")
+                icon: "thermostat"
+                value: (Toggles.warmth - 2500) / 4000
+                valueText: "Warmth  " + Math.round((2500 + shown * 4000) / 100) * 100 + " K"
+                step: 0.025
+                onCommitted: v => Toggles.warmth = Math.round((2500 + v * 4000) / 100) * 100
+            }
         }
 
         KeyHints {
             width: parent.width
-            keys: [["← →", "wait"], ["C", "caffeine"], ["⌫", "back"], ["Esc", "close"]]
+            keys: [["← →", "wait"], ["C", "caffeine"], ["N", "night light"], ["⌫", "back"], ["Esc", "close"]]
         }
     }
 }

@@ -58,6 +58,36 @@ Item {
                 checked: Sounds.enabled
                 onFlipped: on => Sounds.enabled = on
             }
+            Slider {
+                width: parent.width
+                enabled: Sounds.enabled
+                icon: "volume_down"
+                value: Sounds.volume
+                valueText: "Sound volume  " + Math.round(shown * 100) + "%"
+                step: 0.05
+                onCommitted: v => Sounds.volume = Math.round(v * 20) / 20
+            }
+
+            SectionLabel { text: "Popups and the center"; topPadding: Config.spaceXs }
+            SettingTile {
+                width: parent.width
+                title: "Stack repeated notifications"
+                icon: "layers"
+                checked: Notifier.stackDuplicates
+                onFlipped: on => Notifier.stackDuplicates = on
+            }
+            Segmented {
+                width: parent.width
+                options: [{ key: "1", label: "1 popup" }, { key: "3", label: "3 popups" }, { key: "5", label: "5 popups" }]
+                current: String(Notifier.maxPopups)
+                onPicked: key => Notifier.maxPopups = Number(key)
+            }
+            Segmented {
+                width: parent.width
+                options: [{ key: "25", label: "Keep 25" }, { key: "50", label: "Keep 50" }, { key: "100", label: "Keep 100" }]
+                current: String(Notifier.historySize)
+                onPicked: key => Notifier.historySize = Number(key)
+            }
 
             SectionLabel { text: "Toasts"; topPadding: Config.spaceXs }
             SettingTile {

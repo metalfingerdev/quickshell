@@ -4,6 +4,7 @@ import Quickshell.Widgets
 import qs.modules.island
 import qs.modules.components
 import qs.modules.services
+import "../services/Art.js" as Art
 
 // One notification as a card (Material 3): the app's icon in a circle, "app · time", the summary,
 // up to two lines of body, its named actions, and a close button. A critical one has a red edge.
@@ -21,7 +22,8 @@ Rectangle {
     function iconFor(name) {
         if (!name) return ""
         if (name.startsWith("/")) return "file://" + name
-        if (name.includes("://")) return name
+        if (name.startsWith("image://")) return name
+        if (name.includes("://")) return Art.safe(name, Config.remoteArt)          // an app's icon from the web, only if web covers are allowed
         return Quickshell.iconPath(name, true)
     }
     // A picture given as a bare path (`notify-send -h string:image-path:/a.png`) reaches us as an
@@ -29,6 +31,7 @@ Rectangle {
     // A real icon name goes through the theme, and is nothing if the theme hasn't got it.
     function picture(given) {
         const prefix = "image://icon/"
+        if (given.includes("://") && !given.startsWith("image://")) return Art.safe(given, Config.remoteArt)
         if (!given.startsWith(prefix) || given.includes("?")) return given
         let name = given.slice(prefix.length)
         try { name = decodeURIComponent(name) } catch (e) {}
@@ -36,11 +39,18 @@ Rectangle {
         if (name.startsWith("/")) return "file://" + name.split("/").map(encodeURIComponent).join("/")
         return Quickshell.iconPath(name, true)
     }
+    // "now" and "5 min" move on while the card is up
+    property int tick: 0
+    Timer { interval: 30000; repeat: true; running: true; onTriggered: root.tick++ }
     function ago(t) {
-        const m = Math.floor((Date.now() - t) / 60000)
+        const m = Math.floor((Date.now() - t + 0 * root.tick) / 60000)
         return m < 1 ? "now" : m < 60 ? m + " min" : Qt.formatTime(new Date(t), Config.timeFormat)
     }
 
+    Accessible.role: Accessible.Button
+    Accessible.name: (n?.appName || "Notification") + ": " + (n?.summary ?? "")
+    Accessible.description: n?.body ?? ""
+    Accessible.onPressAction: press()
     activeFocusOnTab: center
     // The island holds the keyboard in the center, and a window can't take it meanwhile: close first.
     function press() {

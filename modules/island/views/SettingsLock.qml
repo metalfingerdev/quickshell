@@ -104,7 +104,7 @@ Item {
                 onMoved: v => LockConfig.blur = v
             }
 
-            // The login screen, before you are in: its own pictures, the shipped ones when empty. Name,
+            // The login screen, before you are in: its own background, the shipped one when empty. The profile picture, name,
             // shape and softness are the lock's. Copied for it to read: it can't open your home.
             SectionLabel { visible: LockConfig.greeterAvailable; text: "Login screen"; topPadding: Config.spaceS }
             LockPicture {
@@ -121,26 +121,11 @@ Item {
                     onClicked: { root.pathError = ""; LockConfig.greeterImage = LockConfig.image }
                 }
             }
-            LockPicture {
-                visible: LockConfig.greeterAvailable
-                setting: "greeterAvatar"
-                icon: "person"
-                placeholder: "Login profile picture: the default"
-
-                Pill {
-                    implicitHeight: 38
-                    kind: "text"
-                    icon: "lock"
-                    iconSize: 20
-                    onClicked: { root.pathError = ""; LockConfig.greeterAvatar = LockConfig.avatar }
-                }
-            }
-
             Label {
                 visible: LockConfig.greeterAvailable
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: "The lock button takes the lock screen's picture. Both are copied for the login screen, which can't open your home."
+                text: "The lock button takes the lock screen's picture. The profile picture is the same one on both screens. Both are copied for the login screen, which can't open your home."
                 color: Config.dim
                 font.pixelSize: Config.small
             }

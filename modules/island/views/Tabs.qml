@@ -32,9 +32,10 @@ Item {
     }
 
     Keys.onPressed: event => {
-        if (event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
+        // 1 to 9 go to that workspace, 0 to the tenth (as in the Workspaces view)
+        if (event.key >= Qt.Key_0 && event.key <= Qt.Key_9 && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))) {
             Engine.key()
-            Desktops.focus(event.key - Qt.Key_0)
+            Desktops.focus(event.key === Qt.Key_0 ? 10 : event.key - Qt.Key_0)
             event.accepted = true
         } else event.accepted = false
     }

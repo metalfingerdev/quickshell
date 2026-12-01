@@ -63,6 +63,7 @@ Item {
                     radius: Config.cardRadius + 4
                     readonly property bool waiting: root.armed === modelData.id
                     shortcut: modelData.key
+                    Accessible.name: waiting ? "Again to " + modelData.label.toLowerCase() : modelData.label
                     tint: waiting ? Config.bad : "transparent"
                     onClicked: root.press(modelData)
 
@@ -83,6 +84,13 @@ Item {
                             }
                         }
                         Label {
+                            visible: tile.waiting && Toplevels.list.length > 0 && tile.modelData.id !== "suspend"
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: Toplevels.list.length + (Toplevels.list.length === 1 ? " window" : " windows") + " open"
+                            color: Config.surface
+                            font.pixelSize: Config.small
+                        }
+                        Label {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: tile.waiting ? "Again?" : tile.modelData.label
                             color: tile.waiting ? Config.surface : Config.text
@@ -95,7 +103,7 @@ Item {
 
         KeyHints {
             width: parent.width
-            keys: [["↵", "run (twice to end the session)"], ["⌫", "back"]]
+            keys: [["↵", "run (twice to end the session)"], ["L S H O R P", "by letter"], ["I", "restart into…"], ["⌫", "back"], ["Esc", "close"]]
         }
     }
 
