@@ -19,6 +19,7 @@ HueStrip     1.0 HueStrip.qml
 Knob         1.0 Knob.qml
 SearchBar    1.0 SearchBar.qml
 Progress     1.0 Progress.qml
+HScroll      1.0 HScroll.qml
 ScrollList   1.0 ScrollList.qml
 CalendarGrid 1.0 CalendarGrid.qml
 FocusRing    1.0 FocusRing.qml

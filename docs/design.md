@@ -18,7 +18,7 @@ patterns where they are clearer (whole-scheme colour circles, accent section tit
 - Progressive disclosure. A panel shows the common case. The rest is one level down, as a registered view
   (Back and IPC work), never more rows or a section swapped inside a view.
 - Honest. A control shows what it will really do: a colour circle is the scheme it makes, as drawn
-  (`Config.readable`); when something set elsewhere wins (a colour set by hand), the view says so.
+  ; when something set elsewhere wins (a colour set by hand), the view says so.
 - Motion that settles. The island's own curve, never overshooting. Reduce motion removes it.
 
 ## Containers

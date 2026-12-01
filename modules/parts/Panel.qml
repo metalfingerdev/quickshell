@@ -16,7 +16,7 @@ Item {
     property alias actions: header.actions
     property int spacing: Config.spaceM        // between the header, the content and the hints, and inside the content
     property var keys: []                      // KeyHints' pairs, [["key", "what it does"], ...]
-    default property alias content: body.data
+    default property alias content: body.rows
 
     implicitWidth: 640
     implicitHeight: column.implicitHeight + 2 * pad
@@ -33,12 +33,16 @@ Item {
             width: parent.width
             onBack: Engine.back()
         }
-        Column {
+        // taller than the screen: the body scrolls (the island is never scaled to fit); the header and hints stay
+        ScrollList {
             id: body
-            width: parent.width
+            x: -inset
+            width: parent.width + 2 * inset
             spacing: root.spacing
+            maxHeight: Math.max(160, Engine.room / Config.scale - 2 * root.pad - header.height - hints.height - 2 * root.spacing)
         }
         KeyHints {
+            id: hints
             width: parent.width
             keys: root.keys
         }

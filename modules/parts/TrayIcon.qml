@@ -18,7 +18,7 @@ Rectangle {
     readonly property bool keyboardSelected: activeFocus && Config.focusVisible
 
     function activate() {
-        if (app?.hasMenu) { Tray.current = app; Engine.open(Engine.View.Tray) }
+        if (app?.hasMenu) { Tray.current = app; if (Engine.view !== Engine.View.Tray) Engine.open(Engine.View.Tray) }
         else Engine.closeThen(() => app?.activate())
     }
     activeFocusOnTab: true

@@ -22,10 +22,10 @@ Singleton {
 
     // What each launcher starts: "" is automatic, else a desktop entry's id or a command line. A command is run
     // in a terminal when inTerminalFor says so (an entry knows by itself). Both are written by Prefs.
-    property var appFor: ({ files: "", terminal: "", bluetooth: "", network: "", agent: "" })
-    property var inTerminalFor: ({ bluetooth: true, network: true, agent: true })
+    property var appFor: ({ files: "", terminal: "", bluetooth: "", network: "", agent: "", mixer: "" })
+    property var inTerminalFor: ({ bluetooth: true, network: true, agent: true, mixer: true })
     // what automatic means for the launchers that are a terminal program
-    readonly property var builtin: ({ bluetooth: "bluetuith", network: "nmtui", agent: "crush" })
+    readonly property var builtin: ({ bluetooth: "bluetuith", network: "nmtui", agent: "crush", mixer: "wiremix" })
 
     function entryFor(id) { return id ? (DesktopEntries.byId(id) ?? DesktopEntries.heuristicLookup(id)) : null }
     function programOf(v) { const e = entryFor(v); return e ? e.command[0] : v.trim().split(/\s+/)[0] }

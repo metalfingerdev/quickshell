@@ -108,7 +108,7 @@ Loader item ──implicit size──► proxy (invisible, snaps instantly, the 
   `PrefsSchema.js` (key, target object, property, kind). shell.qml names the target objects, so Prefs imports
   none of the island or lock modules. Numbers the shell derives (radii, the notch's gap, the shadow) live in
   `Config.tuning`, and colour roles in `Config.roles`: a key there wins, a missing one is derived. A derived value
-  is never assigned over. `Config.keepReadable` off stops every adjustment of a colour.
+  is never assigned over. The accent is used exactly as picked (no per-mode shade).
 - Shadow: a `RectangularShadow` from the same animated rect, close and light at Rest, wider and deeper
   once the island opens. Bar draws it because Hyprland only shadows windows, not layers, in a window of its
   own on the top layer (namespace `quickshell:shadow`, no input), under the island's overlay: in the overlay
@@ -190,7 +190,9 @@ opened with the mouse shows none of them.
 
 Bar draws the view slot at `Config.scale` (Theme's Size): the proxy takes the view's implicit size
 times the scale, and `ViewLoader` is laid out at 100 % with a `scale` transform, so views know nothing
-about it.
+about it. The island grows to the screen's height (`Engine.room`) and no further, and a view is never
+shrunk to fit: `Panel` (and the Settings and Dashboard bodies) put the body in a `ScrollList` capped at the
+room, with the header and key hints fixed, so the type and the corner radius stay as chosen on any screen.
 
 On load, the item the view marked `focus: true` gets focus, else the first focusable one. `ViewLoader`
 is plain QtQuick (no `Engine`), so `modules/tests/tst_keyboard.qml` tests it with real key events.

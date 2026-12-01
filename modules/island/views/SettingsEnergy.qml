@@ -80,8 +80,10 @@ Item {
             onBack: Engine.back()
         }
 
-        Column {
-            width: parent.width
+        ScrollList {
+            x: -inset
+            width: parent.width + 2 * inset
+            maxHeight: Math.max(160, Engine.room / Config.scale - 2 * root.pad - 190)
             spacing: Config.spaceL
 
             SettingTile {

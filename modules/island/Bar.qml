@@ -433,13 +433,11 @@ Scope {
                     id: slot
 
                     property int view: -1                  // what it was asked to hold
-                    // The island's Size, unless the view would then be taller or wider than the screen: a tall view
-                    // (Theme, the Dashboard) is shrunk to fit instead of running off it, where nothing could reach it.
-                    readonly property real fit: item?.cover === true ? Config.scale : item ? Math.min(Config.scale,
-                        Engine.room / Math.max(1, item.implicitHeight),
-                        (root.screen.width - 2 * root.edgePad) / Math.max(1, item.implicitWidth)) : Config.scale
+                    // The island's Size, and nothing else: a view taller than the screen scrolls its own body (Panel,
+                    // ScrollList), it is never shrunk, so the corners and the type stay as chosen.
+                    readonly property real fit: Config.scale
                     readonly property real viewW: item ? Math.round(item.implicitWidth * fit) : 0
-                    readonly property real viewH: item ? Math.round(item.implicitHeight * fit) : 0
+                    readonly property real viewH: item ? Math.min(Math.round(item.implicitHeight * fit), item.cover === true ? 1e9 : Engine.room) : 0
 
                     active: root.active
                     asynchronous: true

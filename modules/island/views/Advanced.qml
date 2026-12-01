@@ -257,7 +257,7 @@ Panel {
             id: rolesNote
             anchors { left: parent.left; right: parent.right; margins: Config.spaceM; verticalCenter: parent.verticalCenter }
             wrapMode: Text.Wrap
-            text: "With “Keep colours readable” off nothing is adjusted: a colour is drawn as you set it, readable or not."
+            text: "A colour is drawn as you set it, readable or not."
             color: Config.dim
             font.pixelSize: Config.small + 1
         }

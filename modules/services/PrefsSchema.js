@@ -10,7 +10,6 @@ var entries = [
  { "key": "colours.accent", "t": "Config", "p": "accent", "m": "", "kind": "colour", "label": "Custom colour", "group": "colours", "ini": "theme/accent" },
  { "key": "colours.dark", "t": "Config", "p": "darkMode", "m": "", "kind": "bool", "label": "Dark mode", "group": "colours", "ini": "theme/darkMode" },
  { "key": "colours.contrast", "t": "Config", "p": "contrastLevel", "m": "", "kind": "choice", "label": "Contrast", "group": "colours", "options": ["standard", "high"], "ini": "theme/contrastLevel" },
- { "key": "colours.keepReadable", "t": "Config", "p": "keepReadable", "m": "", "kind": "bool", "label": "Keep colours readable", "group": "colours" },
  { "key": "colours.surfaceFollows", "t": "Config", "p": "surfaceFollows", "m": "", "kind": "bool", "label": "Surfaces match the colour", "group": "colours", "ini": "theme/surfaceFollows" },
  { "key": "colours.surfaceHue", "t": "Config", "p": "surfaceHue", "m": "", "kind": "number", "label": "Surface hue", "group": "colours", "min": 0, "max": 1, "step": 0.005, "ini": "theme/surfaceHue" },
  { "key": "colours.tint", "t": "Config", "p": "tint", "m": "", "kind": "number", "label": "Surface tint", "group": "colours", "min": 0, "max": 1, "step": 0.01, "ini": "theme/tint" },
@@ -125,9 +124,11 @@ var entries = [
  { "key": "apps.app.bluetooth", "t": "Defaults", "p": "appFor", "m": "bluetooth", "kind": "text", "label": "Bluetooth: desktop entry id or command (empty: automatic)", "group": "apps" },
  { "key": "apps.app.network", "t": "Defaults", "p": "appFor", "m": "network", "kind": "text", "label": "Network: desktop entry id or command (empty: automatic)", "group": "apps" },
  { "key": "apps.app.agent", "t": "Defaults", "p": "appFor", "m": "agent", "kind": "text", "label": "Coding agent: desktop entry id or command (empty: automatic)", "group": "apps" },
+ { "key": "apps.app.mixer", "t": "Defaults", "p": "appFor", "m": "mixer", "kind": "text", "label": "Mixer: desktop entry id or command (empty: automatic)", "group": "apps" },
  { "key": "apps.terminal.bluetooth", "t": "Defaults", "p": "inTerminalFor", "m": "bluetooth", "kind": "bool", "label": "Bluetooth: run the command in a terminal", "group": "apps" },
  { "key": "apps.terminal.network", "t": "Defaults", "p": "inTerminalFor", "m": "network", "kind": "bool", "label": "Network: run the command in a terminal", "group": "apps" },
- { "key": "apps.terminal.agent", "t": "Defaults", "p": "inTerminalFor", "m": "agent", "kind": "bool", "label": "Coding agent: run the command in a terminal", "group": "apps" }
+ { "key": "apps.terminal.agent", "t": "Defaults", "p": "inTerminalFor", "m": "agent", "kind": "bool", "label": "Coding agent: run the command in a terminal", "group": "apps" },
+ { "key": "apps.terminal.mixer", "t": "Defaults", "p": "inTerminalFor", "m": "mixer", "kind": "bool", "label": "Mixer: run the command in a terminal", "group": "apps" }
 ]
 
 // A colour setting as text: "#aarrggbb", as Qt reads it back. A `color` property reads as an object (r, g, b, a), and

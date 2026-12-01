@@ -691,6 +691,12 @@ Item {
             }
         }
 
+        ScrollList {
+            x: -inset
+            width: parent.width + 2 * inset
+            maxHeight: Math.max(160, Engine.room / Config.scale - 2 * root.pad - 80 - 190)
+            spacing: Config.spaceL
+
         Item {
             id: grid
             width: parent.width
@@ -748,6 +754,7 @@ Item {
                     onClicked: root.add(modelData)
                 }
             }
+        }
         }
 
         // what the pointer is on, or what's on

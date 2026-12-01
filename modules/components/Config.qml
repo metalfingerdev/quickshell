@@ -94,7 +94,6 @@ QtObject {
     // "standard" or "high": every source, presets too, so it's applied after the palette is picked
     property string contrastLevel: "standard"
     // Off: nothing is adjusted for you. A picked colour is drawn as picked, light on light or not.
-    property bool keepReadable: true
     // A role set here is exactly that colour, over whatever the scheme made: { surface: "#101010", text: ... }
     // (the names of the palette roles), for dark and for light apart. Applied last, so the contrast option
     // doesn't touch them either.
@@ -143,6 +142,20 @@ QtObject {
     property string recent: ""
     // only what is a colour: one bad entry once emptied the whole row of custom colours
     readonly property var recentAccents: recent === "" ? [] : recent.split(",").filter(h => /^#[0-9a-fA-F]{6}$/.test(h))
+    // The colours the person named and saved, newest first: "name\u001f#rrggbb" entries joined by "\u001e".
+    property string saved: ""
+    readonly property var savedAccents: saved === "" ? [] : saved.split("\u001e").map(e => {
+        const i = e.lastIndexOf("\u001f")
+        return { name: e.slice(0, i), hex: e.slice(i + 1) }
+    }).filter(e => e.name !== "" && /^#[0-9a-fA-F]{6}$/.test(e.hex))
+    function saveAccent(name, c) {
+        const n = String(name).replace(/[\u001e\u001f]/g, " ").trim().slice(0, 24)
+        if (n === "" || !finite(c)) return false
+        const h = hex(c)
+        saved = [n + "\u001f" + h].concat(savedAccents.filter(e => e.hex !== h && e.name !== n).map(e => e.name + "\u001f" + e.hex)).slice(0, 24).join("\u001e")
+        return true
+    }
+    function forgetAccent(h) { saved = savedAccents.filter(e => e.hex !== h).map(e => e.name + "\u001f" + e.hex).join("\u001e") }
     function finite(c) { return !!c && isFinite(c.r) && isFinite(c.g) && isFinite(c.b) }
     function remember(c) {
         if (!finite(c)) return
@@ -235,9 +248,7 @@ QtObject {
         out.text = mix(c(p.text), p.dark ? Qt.rgba(1, 1, 1, 1) : Qt.rgba(0, 0, 0, 1), 0.6)
         out.dim = mix(c(p.dim), out.text, 0.55)
         out.outline = mix(c(p.outline), out.text, 0.35)
-        out.primary = readable(c(p.primary), c(p.surface), p.dark, 7)
-        out.onPrimary = inkOn(out.primary)
-        return out
+                return out
     }
     // WCAG's relative luminance, and the contrast ratio between two colours (1 .. 21)
     function luminance(c) {
@@ -252,22 +263,6 @@ QtObject {
     function inkOn(c) {
         return Qt.hsla(Math.max(0, c.hslHue), Math.min(0.5, c.hslSaturation), luminance(c) > 0.179 ? 0.08 : 0.97, 1)
     }
-    // The primary is drawn on the surface (icons, a slider's fill, focus rings), so it has to read there:
-    // the colour as picked when it does, otherwise lighter (dark) or darker (light), only as much as it
-    // takes. Pure blue on a dark island or yellow on a light one would all but vanish as they are.
-    readonly property real primaryContrast: 4.5          // WCAG AA for text
-    function readable(c, surface, dark, ratio) {
-        const need = ratio ?? primaryContrast
-        if (!keepReadable || contrast(c, surface) >= need) return c
-        const h = Math.max(0, c.hslHue), s = c.hslSaturation
-        let fails = c.hslLightness, passes = dark ? 1 : 0   // white on dark, black on light always do
-        for (let i = 0; i < 16; i++) {
-            const mid = (fails + passes) / 2
-            if (contrast(Qt.hsla(h, s, mid, 1), surface) >= need) passes = mid
-            else fails = mid
-        }
-        return Qt.hsla(h, s, passes, 1)
-    }
     // HSL, not Material's HCT, so tones are approximate. Two families that don't touch: the surfaces and
     // the text on them in the surface's hue at `tint` (none of the accent in them), and the accent's own
     // (the primary, and the secondary containers: selected tiles, chips), a greyer accent a greyer secondary.
@@ -278,7 +273,7 @@ QtObject {
         const surf = light => Qt.hsla(surfaceHue, n, Math.max(0, Math.min(1, light)), 1)
         const acc = (sat, light) => Qt.hsla(h, sat, light, 1)
         const d = lv("surfStep"), b = dark ? lv("surfDark") : lv("surfLight"), k = dark ? 1 : -1
-        const primary = readable(picked, surf(b), dark)
+        const primary = picked          // exactly the colour asked for, in either mode
         return dark ? {
             label: "Generated", dark: true,
             surface: surf(b), container: surf(b + d), high: surf(b + 2 * d), highest: surf(b + 3 * d),
@@ -472,6 +467,7 @@ QtObject {
     property Store store: Store {
         category: "theme"
         property alias recent: root.recent
+        property alias saved: root.saved
         property alias surfaceFrom: root.surfaceFrom
         property alias lastDark: root.lastDark
     }

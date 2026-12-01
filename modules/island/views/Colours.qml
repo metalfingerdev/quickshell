@@ -78,6 +78,7 @@ Panel {
         load()
     }
     Component.onDestruction: if (accent) Config.remember(Config.accentFor(editDark))
+    readonly property var savedNow: accent ? Config.savedAccents.find(e => e.hex === Config.hex(Config.accentFor(editDark))) ?? null : null
 
     // the eyedropper (hyprpicker): the island lets go of the screen first; Triggers brings this view back
     function pick() {
@@ -120,7 +121,7 @@ Panel {
         }
     }
     spacing: Config.spaceL
-    keys: [["← → ↑ ↓", "saturation, brightness"], ["Tab", "hue, opacity, hex"], ["C", "copy hex"], ["E", "pick from the screen"], ["U", "the theme's colour"], ["A", "the theme's for all"], ["⌫", "back"], ["Esc", "close"]]
+    keys: [["← → ↑ ↓", "saturation, brightness"], ["Tab", "hue, opacity, hex"], ["C", "copy hex"], ["E", "pick from the screen"], ["S", "save with a name"], ["U", "the theme's colour"], ["A", "the theme's for all"], ["⌫", "back"], ["Esc", "close"]]
 
     Segmented {
         width: parent.width
@@ -288,6 +289,59 @@ Panel {
                 }
             }
 
+            // name the custom colour and keep it in the Custom row, as the ready-made ones are
+            Row {
+                visible: root.accent
+                width: parent.width
+                spacing: Config.spaceS
+
+                Rectangle {
+                    width: parent.width - savePill.width - parent.spacing
+                    height: 44
+                    radius: height / 2
+                    color: Config.tile
+                    border.width: nameField.activeFocus ? 2 : 0
+                    border.color: Config.primary
+
+                    TextInput {
+                        id: nameField
+                        anchors { fill: parent; leftMargin: Config.spaceL; rightMargin: Config.spaceL }
+                        verticalAlignment: TextInput.AlignVCenter
+                        activeFocusOnTab: true
+                        color: Config.text
+                        font.pixelSize: Config.body + 1
+                        maximumLength: 24
+                        clip: true
+                        function save() {
+                            if (Config.saveAccent(text, Config.accentFor(root.editDark))) { text = ""; Engine.key() }
+                        }
+                        Keys.onPressed: event => {
+                            Engine.key()
+                            if (event.key === Qt.Key_Backspace && nameField.text === "") { Engine.back(); event.accepted = true; return }
+                            event.accepted = false
+                        }
+                        Keys.onReturnPressed: save()
+                        Keys.onEnterPressed: save()
+
+                        Text {
+                            visible: nameField.text === ""
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.savedNow ? "Saved as " + root.savedNow.name : "Name this colour"
+                            color: Config.dim
+                            font: nameField.font
+                        }
+                    }
+                }
+                Pill {
+                    id: savePill
+                    implicitHeight: 44
+                    icon: root.savedNow && nameField.text === "" ? "delete" : "bookmark_add"
+                    text: root.savedNow && nameField.text === "" ? "Remove" : "Save"
+                    shortcut: "s"
+                    onClicked: root.savedNow && nameField.text === "" ? Config.forgetAccent(root.savedNow.hex) : nameField.save()
+                }
+            }
+
             Pill {
                 visible: root.overridden
                 width: parent.width
@@ -304,22 +358,6 @@ Panel {
                 text: "Use the theme's for all"
                 shortcut: "a"
                 onClicked: root.resetAll()
-            }
-            Rectangle {
-                visible: root.accent && Config.keepReadable && Config.hex(Config.current.primary) !== Config.hex(Config.accent)
-                width: parent.width
-                height: readableNote.implicitHeight + 2 * Config.spaceM
-                radius: Config.innerRadius
-                color: Config.tile
-
-                Label {
-                    id: readableNote
-                    anchors { left: parent.left; right: parent.right; margins: Config.spaceM; verticalCenter: parent.verticalCenter }
-                    wrapMode: Text.WordWrap
-                    text: "Drawn " + (Config.dark ? "lighter" : "darker") + " to read on the island. Turn off “Keep colours readable” in Theme to draw it as picked."
-                    color: Config.dim
-                    font.pixelSize: Config.small
-                }
             }
         }
     }

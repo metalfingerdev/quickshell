@@ -31,7 +31,13 @@ Item {
     // the player's own window, once the island has let go of the keyboard (or it would come up unfocused)
     function openPlayer() {
         const p = player
-        if (p?.canRaise) Engine.closeThen(() => p.raise())
+        if (!p) return
+        // as the Dock does: the window itself (through Toplevels), since MPRIS Raise is ignored by most players
+        const ids = [p.desktopEntry, p.identity].map(s => String(s ?? "").toLowerCase().replace(/\.desktop$/, "")).filter(Boolean)
+        const win = Toplevels.list.find(t => ids.includes((t.appId ?? "").toLowerCase()))
+        if (win) Engine.closeThen(() => win.activate())
+        else if (p.canRaise) Engine.closeThen(() => p.raise())
+        else if (p.desktopEntry) { const e = Defaults.entryFor(p.desktopEntry); if (e) Engine.closeThen(() => Pins.run(e)) }
     }
 
     Component.onCompleted: Players.watch(true)
@@ -120,7 +126,7 @@ Item {
                 onClicked: Config.lyrics = !Config.lyrics
             }
             Pill {
-                visible: root.player?.canRaise ?? false
+                visible: root.player !== null
                 kind: "text"
                 icon: "open_in_new"
                 iconSize: 22
@@ -156,7 +162,7 @@ Item {
                 }
                 // the picture is also the way to the player itself, where the player can come forward
                 ClickArea {
-                    enabled: root.player?.canRaise ?? false
+                    enabled: root.player !== null
                     onClicked: root.openPlayer()
                 }
             }

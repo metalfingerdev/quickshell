@@ -21,7 +21,8 @@ Item {
         { key: "terminal", name: "Terminal", icon: "terminal", category: "TerminalEmulator" },
         { key: "bluetooth", name: "Bluetooth", icon: "bluetooth", category: "" },
         { key: "network", name: "Network", icon: "wifi", category: "" },
-        { key: "agent", name: "Coding agent", icon: "code", category: "" }]
+        { key: "agent", name: "Coding agent", icon: "code", category: "" },
+        { key: "mixer", name: "Mixer", icon: "tune", category: "" }]
 
     property string selected: ""
     readonly property var current: launchers.find(l => l.key === selected) ?? null

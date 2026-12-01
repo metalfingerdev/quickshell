@@ -8,7 +8,7 @@ import "../../services/ThemeDraft.js" as ThemeDraft
 
 // Android's Wallpaper & style, grouped the Apple way: what it looks like, light or dark, where the colours
 // come from as one row of whole schemes, then the fine-tuning for that source. Every circle is the scheme
-// it would really make (through Config.readable, as the island draws it), and the view says when colours
+// it would really make (as the island draws it), and the view says when colours
 // set by hand in Colours win over all of it.
 Panel {
     id: root
@@ -82,14 +82,16 @@ Panel {
     readonly property var quickNames: ["Red", "Orange", "Amber", "Green", "Mint", "Cyan", "Blue", "Indigo", "Violet", "Pink"]
     readonly property var quick: [0, 0.07, 0.12, 0.3, 0.45, 0.53, 0.6, 0.7, 0.78, 0.9].map(h => Qt.hsla(h, 0.65, 0.62, 1))
     readonly property var customChoices: {
-        const all = quick.map((c, i) => ({ colour: c, name: quickNames[i] }))
-        const seen = all.map(q => Config.hex(q.colour))
+        const all = []
+        const seen = []
         const add = (h, name) => { if (/^#[0-9a-fA-F]{6}$/.test(h) && !seen.includes(h)) { seen.push(h); all.push({ colour: Qt.color(h), name: name }) } }
-        add(Config.hex(Config.accentFor(editDark)), "Yours")
+        const now = Config.hex(Config.accentFor(editDark))
+        add(now, Config.savedAccents.find(e => e.hex === now)?.name ?? "Yours")
+        // the named ones first (the person's own), then the even steps, then what was tried lately
+        Config.savedAccents.forEach(e => add(e.hex, e.name))
+        quick.forEach((c, i) => add(Config.hex(c), quickNames[i]))
         Config.recentAccents.forEach(h => add(h, h.toUpperCase()))
-        const yours = all.findIndex(c => c.name === "Yours")
-        if (yours > 0) all.unshift(all.splice(yours, 1)[0])
-        return all.slice(0, 11)     // and Other: twelve to a row
+        return all                  // the row scrolls, so no cap
     }
     function customScheme(c) {
         return Config.scheme(c, Config.surfaceFollows ? Math.max(0, c.hslHue) : Config.surfaceHueFor(editDark), Config.tintFor(editDark), editDark)
@@ -267,10 +269,9 @@ Panel {
             onPicked: key => root.pickSource(key)
         }
 
-        Flow {
+        HScroll {
             width: parent.width
-            spacing: Config.spaceXs
-            topPadding: Config.spaceXs
+            step: 62 + Config.spaceXs
 
             Repeater {
                 model: root.wallpaper ? Wallpaper.options : []
@@ -411,7 +412,7 @@ Panel {
         }
     }
 
-    // The bars for the source in use, sampled through Config.readable as the primary is
+    // The bars for the source in use, sampled as the primary is
     Card {
         visible: root.generated
         title: root.custom ? "Fine-tune the colour" : "Fine-tune the wallpaper's colour"
@@ -427,8 +428,8 @@ Panel {
         Adjust {
             text: "Colourfulness"
             value: root.custom ? root.saturation : Config.wallpaperSaturation
-            colourAt: t => root.custom ? Config.readable(Qt.hsva(root.hue, t, root.value, 1), root.editSurface, root.editDark)
-                                       : Config.readable(Qt.hsla(root.seedHue, t, Config.wallpaperLightness, 1), root.editSurface, root.editDark)
+            colourAt: t => root.custom ? (Qt.hsva(root.hue, t, root.value, 1))
+                                       : (Qt.hsla(root.seedHue, t, Config.wallpaperLightness, 1))
             onMoved: v => {
                 if (root.custom) { root.saturation = v; root.setAccent() }
                 else { Config.wallpaperSaturation = v; Engine.key() }
@@ -437,8 +438,8 @@ Panel {
         Adjust {
             text: "Brightness"
             value: root.custom ? root.value : Config.wallpaperLightness
-            colourAt: t => root.custom ? Config.readable(Qt.hsva(root.hue, root.saturation, t, 1), root.editSurface, root.editDark)
-                                       : Config.readable(Qt.hsla(root.seedHue, Config.wallpaperSaturation, t, 1), root.editSurface, root.editDark)
+            colourAt: t => root.custom ? (Qt.hsva(root.hue, root.saturation, t, 1))
+                                       : (Qt.hsla(root.seedHue, Config.wallpaperSaturation, t, 1))
             onMoved: v => {
                 if (root.custom) { root.value = v; root.setAccent() }
                 else { Config.setWallpaperLightness(v); Engine.key() }
