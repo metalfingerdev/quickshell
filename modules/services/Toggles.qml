@@ -18,7 +18,7 @@ Singleton {
     // Until the probe answers, has() says no to everything: an app started then would have run inside the shell's
     // service (no uwsm) and closed with it at the next restart. Launches wait for the answer instead.
     property bool probed: false
-    property var waiting: []
+    property var pendingLaunches: []
 
     Process {
         running: true
@@ -28,8 +28,8 @@ Singleton {
             onStreamFinished: {
                 root.tools = text.split("\n").filter(t => t !== "")
                 root.probed = true
-                const run = root.waiting
-                root.waiting = []
+                const run = root.pendingLaunches
+                root.pendingLaunches = []
                 run.forEach(f => f())
             }
         }
@@ -304,14 +304,14 @@ Singleton {
     // properly when it ends. A desktop entry goes by its id: launch(["firefox.desktop"]).
     function launch(command, dir) {
         if (!command || command.length === 0) return
-        if (!probed) { waiting.push(() => launch(command, dir)); return }
+        if (!probed) { pendingLaunches.push(() => launch(command, dir)); return }
         const line = has("uwsm") ? ["uwsm", "app", "--"].concat(command) : command
         Quickshell.execDetached(dir ? { command: line, workingDirectory: dir } : line)
     }
     // A desktop entry: by its id through uwsm, or by itself where there is no uwsm (Pins.run adds the terminal ones).
     function launchApp(app) {
         if (!app) return
-        if (!probed) { waiting.push(() => launchApp(app)); return }
+        if (!probed) { pendingLaunches.push(() => launchApp(app)); return }
         if (has("uwsm")) launch([app.id + ".desktop"])
         else app.execute()
     }
