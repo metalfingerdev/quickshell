@@ -508,7 +508,8 @@ Scope {
         if (!view) return []
         const fills = [], texts = []
         const walk = it => {
-            for (const c of it.children) {
+            for (let k = 0; k < it.children.length; k++) {
+                const c = it.children[k]      // an index loop: Qt's list properties, as ViewLoader walks them
                 if (!c.visible || c.opacity === 0) continue
                 const r = c.mapToItem(surface, 0, 0, c.width, c.height)
                 if (c.border !== undefined && c.color !== undefined && c.color.a > 0.05) fills.push(r)
