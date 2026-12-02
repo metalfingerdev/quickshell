@@ -159,6 +159,27 @@ Singleton {
         pair(d)
     }
 
+    // Windows' pairings into Linux (nixos-dotfiles' bt-windows-keys, as root through pkexec: the island is the polkit agent),
+    // for a machine that dual-boots: a device paired in both then works in both. What it did is said as it said it.
+    readonly property bool canUseWindowsKeys: Toggles.has("bt-windows-keys")
+    property string windowsResult: ""
+    readonly property bool usingWindowsKeys: windowsKeys.running
+    function useWindowsKeys() {
+        if (windowsKeys.running) return
+        windowsResult = ""
+        windowsKeys.running = true
+    }
+    Process {
+        id: windowsKeys
+        command: ["pkexec", "/run/current-system/sw/bin/bt-windows-keys"]
+        stdout: StdioCollector { id: windowsOut }
+        onExited: code => {
+            const said = windowsOut.text.trim()
+            root.windowsResult = code === 126 || code === 127 ? "Not done: the password was refused or cancelled."
+                               : said !== "" ? said : code === 0 ? "Nothing to do." : "It stopped (" + code + ")."
+        }
+    }
+
     function status(d) {
         if (caller.running && caller.address === d.address)
             return caller.method === "Pair" ? "Pairing…" : caller.method === "Disconnect" ? "Disconnecting…" : "Connecting…"

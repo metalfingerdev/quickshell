@@ -61,7 +61,7 @@ Panel {
         }
     ]
     spacing: Config.spaceL
-    keys: [["1–9", "a device"], ["B", "Bluetooth on/off"], ["S", "search"], ["T", "manager"]]
+    keys: [["1–9", "a device"], ["B", "Bluetooth on/off"], ["S", "search"], ["T", "manager"]].concat(Bluez.canUseWindowsKeys ? [["W", "Windows' pairings"]] : [])
         .concat(Bluez.fixLabel !== "" ? [["P", Bluez.fixLabel.toLowerCase()]] : [], root.selected ? [["R", "pair again"]] : [],
                 [["⌫", "back"], ["Esc", root.selected ? "close the panel" : "close"]])
 
@@ -77,6 +77,28 @@ Panel {
             enabled: Bluez.available && !Bluez.blocked
             onClicked: Bluez.setEnabled(!Bluez.enabled)
         }
+    }
+
+    // A machine that dual-boots: Windows' pairings into Linux, so a device paired in both works in both. Pair it in Linux,
+    // then in Windows, then this once here.
+    ListSection {
+        visible: Bluez.canUseWindowsKeys && Bluez.available
+        ListEntry {
+            flat: true
+            icon: "sync_alt"
+            title: Bluez.usingWindowsKeys ? "Using Windows' pairings…" : "Use Windows' pairings"
+            subtitle: "For a device paired in Windows too: no pairing again. Asks for your password."
+            shortcut: "w"
+            enabled: !Bluez.usingWindowsKeys
+            onClicked: Bluez.useWindowsKeys()
+        }
+    }
+    Note {
+        visible: Bluez.windowsResult !== ""
+        width: parent.width
+        text: Bluez.windowsResult
+        wrapMode: Text.Wrap
+        font.family: Config.mono
     }
 
     EmptyState {
