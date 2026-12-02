@@ -187,7 +187,7 @@ Panel {
     title: "Advanced"
     subtitle: Prefs.file
     actions: [
-        Pill { icon: "edit_document"; text: "Open file"; implicitHeight: 48; shortcut: "o"; onClicked: Toggles.open(Prefs.file) },
+        Pill { icon: "edit_document"; text: "Open file"; implicitHeight: 48; shortcut: "o"; onClicked: Engine.closeThen(() => Toggles.open(Prefs.file)) },      // after the island lets go, so the editor has the focus
         Pill {
             icon: root.armed ? "warning" : "restart_alt"
             text: root.armed ? "Reset everything?" : "Reset all"

@@ -178,7 +178,7 @@ Panel {
     }
     spacing: Config.spaceS
     keys: root.pending ? [["A", "apply"], ["R", "revert"], ["W U P", "source"], ["← →", "adjust a bar"], ["⌫", "back (reverts)"]]
-                       : [["D L", "dark, light"], ["H", "high contrast"], ["W U P", "source"], ["C", "every colour"], ["M", "all wallpapers"], ["← →", "adjust a bar"], ["⌫", "back"]]
+                       : [["D L", "dark, light"], ["H", "high contrast"], ["W U P", "source"], ["C", "every colour"], ["T", "light and dark apart"], ["M", "all wallpapers"], ["← →", "adjust a bar"], ["⌫", "back"]]
 
     // Light or dark, each drawn as it will look (the scheme of that mode, for the colours picked
     // now), and how strongly things stand apart.

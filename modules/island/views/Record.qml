@@ -21,7 +21,7 @@ Panel {
             : !canScreen && !canMemo ? "Nothing to record with"
             : "The screen or your voice"
     implicitWidth: 640
-    keys: [["S", "screen"], ["M", "screen and microphone"], ["V", "voice memo"], ["F", "folder"], ["⌫", "back"]]
+    keys: [["S", "screen"], ["M", "screen and microphone"], ["V", "voice memo"]].concat(Toggles.lastSaved !== "" ? [["L", "the last one"]] : [], [["F", "folder"], ["⌫", "back"]])
 
     actions: [
         Pill {

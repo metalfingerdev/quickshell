@@ -27,9 +27,8 @@ Panel {
     function upstream(input) {
         const head = Generations.heads[input.name]?.[0] ?? ""
         if (input.url === "") return
-        Toggles.open(input.type === "github" && head !== "" && head !== input.rev
-                     ? input.url + "/compare/" + input.rev + "..." + head : input.url)
-        Engine.close()
+        const url = input.type === "github" && head !== "" && head !== input.rev ? input.url + "/compare/" + input.rev + "..." + head : input.url
+        Engine.closeThen(() => Toggles.open(url))           // after the island lets go, so the browser comes up focused
     }
     function glyph(kind) {
         return { added: "add_circle", removed: "remove_circle", changed: "sync", size: "data_usage" }[kind] ?? "sync"

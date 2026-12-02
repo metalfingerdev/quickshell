@@ -352,14 +352,22 @@ Panel {
                 shortcut: "u"
                 onClicked: root.reset()
             }
+            // every colour set by hand, gone with no undo: a second press, as the island's other such buttons ask
             Pill {
+                id: resetAllPill
+                property bool armed: false
                 visible: root.anyOverride
                 width: parent.width
-                kind: "text"
+                kind: armed ? "filled" : "text"
                 icon: "undo"
-                text: "Use the theme's for all"
+                text: armed ? "Again: every colour set by hand goes" : "Use the theme's for all"
                 shortcut: "a"
-                onClicked: root.resetAll()
+                onClicked: {
+                    if (!armed) { armed = true; disarmAll.restart(); return }
+                    armed = false
+                    root.resetAll()
+                }
+                Timer { id: disarmAll; interval: 3000; onTriggered: resetAllPill.armed = false }
             }
         }
     }
