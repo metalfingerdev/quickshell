@@ -50,6 +50,8 @@ for (const dir of dirs) {
         const hit = (rule, i, what) => { if (!allowed.includes(rule)) rules[rule].push(`${rel}:${i + 1}  ${what}`) }
         lines.forEach((line, i) => {
             for (const m of line.matchAll(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{3}\b/g)) hit("hex", i, m[0])
+            // a colour by its name is as hard-coded as one by its hex ("transparent" is no colour)
+            for (const m of line.matchAll(/"(white|black|red|green|blue|gr[ae]y|yellow|orange|purple|pink)"/g)) hit("hex", i, m[0])
             for (const m of line.matchAll(/\bduration:\s*(\d+(?:\.\d+)?)\s*(?:[;}\n]|$)/g)) hit("duration", i, "duration: " + m[1])
             for (const m of line.matchAll(/\b\w*(?:[mM]argin\w*|[sS]pacing|[pP]adding\w*):\s*(\d+(?:\.\d+)?)\s*(?:[;}\n]|$)/g))
                 if (!SCALE.includes(Number(m[1]))) hit("spacing", i, m[0].trim())

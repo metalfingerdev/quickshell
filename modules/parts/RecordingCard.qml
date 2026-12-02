@@ -109,14 +109,14 @@ Rectangle {
             width: 44
             height: 44
             radius: 22
-            color: Config.state(Config.recording, "white", stopArea.containsMouse, stopArea.pressed)
+            color: Config.state(Config.recording, Config.pictureInk, stopArea.containsMouse, stopArea.pressed)
 
             Icon {
                 anchors.centerIn: parent
                 name: "stop"
                 size: 22
                 filled: true
-                color: "white"
+                color: Config.pictureInk          // on the recording red, which is the same in every palette
                 renderType: Text.NativeRendering
             }
             ClickArea {
