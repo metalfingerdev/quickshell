@@ -255,7 +255,7 @@ Scope {
         color: "transparent"
         // the notch's inverted corners are the island's too, so they take the pointer as it does
         mask: Region {
-            item: root.covering ? outside : Engine.hidden ? null : Engine.pinned ? outside : proxy
+            item: root.covering ? outside : Engine.hidden ? null : Engine.pinned && !Engine.focusGrab ? outside : proxy
             Region { item: root.notch && !root.covering && !Engine.hidden && !Engine.pinned ? cornerL : null }
             Region { item: root.notch && !root.covering && !Engine.hidden && !Engine.pinned ? cornerR : null }
         }
@@ -264,7 +264,20 @@ Scope {
         WlrLayershell.layer: WlrLayer.Overlay       // the top layer is drawn under fullscreen windows
         // Pinned views get the keyboard (the user is here). Rest, Peek and Toast never take it, so
         // neither the pointer passing over the island nor a toast can steal typing from an app.
-        WlrLayershell.keyboardFocus: root.active && (Engine.pinned || root.covering) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        // The lock's cover is always Exclusive; a pinned view OnDemand with a focus grab (Engine.focusGrab), as Hyprland drops
+        // every focus grab while a layer is exclusive, or Exclusive as before.
+        WlrLayershell.keyboardFocus: !root.active ? WlrKeyboardFocus.None
+            : root.covering ? WlrKeyboardFocus.Exclusive
+            : Engine.pinned ? (Engine.focusGrab ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive)
+            : WlrKeyboardFocus.None
+
+        // The grab gives the island the keyboard while a view is pinned, and is cleared by a click anywhere else (on a window,
+        // another layer): the view closes then, and the click goes on to what was clicked.
+        HyprlandFocusGrab {
+            windows: [overlay]
+            active: root.active && Engine.focusGrab && Engine.pinned && !root.covering
+            onCleared: if (Engine.pinned && Engine.focusGrab) Engine.close()
+        }
 
         // Whether this window really has the keyboard (Hyprland sent it), not only asked for it.
         // Engine.closeThen waits for it to go before it moves Hyprland's focus.
@@ -284,7 +297,7 @@ Scope {
         MouseArea {
             id: outside
             anchors.fill: parent
-            enabled: Engine.pinned || root.covering
+            enabled: (Engine.pinned && !Engine.focusGrab) || root.covering
             acceptedButtons: Qt.AllButtons
             onPressed: mouse => {
                 if (root.covering) return

@@ -78,6 +78,14 @@ Item {
                 checked: Engine.followPointer
                 onFlipped: on => Engine.followPointer = on
             }
+            // a trial: off puts back the exclusive keyboard, as it was
+            SettingTile {
+                width: parent.width
+                title: "Keyboard through a focus grab (trial)"
+                icon: "keyboard"
+                checked: Engine.focusGrab
+                onFlipped: on => Engine.focusGrab = on
+            }
             // only with more than one screen: where the island is while you move between them
             SettingTile {
                 visible: Quickshell.screens.length > 1

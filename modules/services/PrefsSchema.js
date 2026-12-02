@@ -66,6 +66,7 @@ var entries = [
  { "key": "island.style", "t": "Config", "p": "style", "m": "", "kind": "choice", "label": "Shape", "group": "island", "options": ["pill", "notch"], "ini": "theme/style" },
  { "key": "island.handle", "t": "Config", "p": "handle", "m": "", "kind": "choice", "label": "Handle when hidden", "group": "island", "options": ["strip", "none"], "ini": "theme/handle" },
  { "key": "island.followPointer", "t": "Engine", "p": "followPointer", "m": "", "kind": "bool", "label": "Open where I click", "group": "island" },
+ { "key": "island.focusGrab", "t": "Engine", "p": "focusGrab", "m": "", "kind": "bool", "label": "Keyboard through a focus grab (trial)", "group": "island" },
  { "key": "island.followScreens", "t": "Engine", "p": "followScreens", "m": "", "kind": "bool", "label": "Follow me across screens", "group": "island" },
  { "key": "island.screen", "t": "Engine", "p": "screenName", "m": "", "kind": "text", "label": "Screen the island stays on", "group": "island" },
  { "key": "island.scale", "t": "Config", "p": "scale", "m": "", "kind": "number", "label": "Size", "group": "island", "min": 0.3, "max": 3, "step": 0.05, "ini": "theme/scale" },

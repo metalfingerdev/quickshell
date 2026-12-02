@@ -67,6 +67,10 @@ QtObject {
     // Settings (with more than one screen): the island moves to the screen you are on, while it rests. Off, it stays
     // on `screenName` (also remembered), and only `island screen` moves it.
     property bool followScreens: true
+    // Settings (a trial, after Nihil-Shell): a pinned view holds the keyboard through a Hyprland focus grab (OnDemand), not as
+    // an exclusive layer. Hyprland then never loses track of the focused window, a click outside goes to the window under
+    // it and closes the view (the grab is cleared), and only the island's own rect takes the pointer. Off: Exclusive, as before.
+    property bool focusGrab: true
     // an alert is about to be sent: Triggers may first move the island somewhere it can be seen
     signal alerting()
     // the filter the launcher opens on (IPC `launch <filter>`); it reads it as it opens, and puts "all" back
