@@ -279,6 +279,9 @@ bindr = SUPER, B, exec, qs ipc call island peek false
 bind = SUPER, Z, exec, qs ipc call island togglePeek          # or: Super+Z shows it, Super+Z again hides it
 bind = SUPER, Escape, exec, qs ipc call island home
 bind = SUPER, N, exec, qs ipc call island open notifications
+bind = SUPER CTRL, BackSpace, exec, qs ipc call notifications close          # popups never take focus
+bind = SUPER CTRL SHIFT, BackSpace, exec, qs ipc call notifications closeAll
+bind = SUPER CTRL SHIFT, N, exec, qs ipc call notifications pop
 ```
 
 Note: a view opened over IPC isn't hovered, so its Registry `timeout` starts right away, and each

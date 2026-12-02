@@ -169,8 +169,8 @@ Singleton {
         if (address) Desktops.focusWindow(address)
         else if (win) win.activate()
         if (Array.from(i.ref.actions).some(a => a.identifier === "default")) { invoke(id, "default"); return }
-        // the island's own (a saved recording, a power error) has no window: it opens its view
-        const view = Route.viewForApp(i.ref.appName)
+        // the island's own (a saved recording, a power error) and Blueman's or NetworkManager's have no window: they open their view
+        const view = Route.viewFor(names)
         if (view !== "") { dismiss(id); openView(view); return }
         // an app that isn't running: start it, as clicking its notification is meant to bring it up
         const entry = names.map(n => DesktopEntries.byId(n) ?? DesktopEntries.heuristicLookup(n)).find(e => e) ?? null
