@@ -239,7 +239,7 @@ QtObject {
         return scheme(primary, hue, tintFor(darkMode), darkMode)
     }
     // High contrast: the secondary text and the outlines move toward the text, the text to black or
-    // white, and the primary has to reach 7:1 (WCAG AAA) on the surface instead of 4.5:1. A preset's
+    // white. The primary is left as picked (a picked colour is drawn as picked). A preset's
     // roles are hex strings: Qt.darker(x, 1) is the colour itself, as an object with r, g, b.
     function withContrast(p) {
         if (contrastLevel !== "high") return p
@@ -248,7 +248,7 @@ QtObject {
         out.text = mix(c(p.text), p.dark ? Qt.rgba(1, 1, 1, 1) : Qt.rgba(0, 0, 0, 1), 0.6)
         out.dim = mix(c(p.dim), out.text, 0.55)
         out.outline = mix(c(p.outline), out.text, 0.35)
-                return out
+        return out
     }
     // WCAG's relative luminance, and the contrast ratio between two colours (1 .. 21)
     function luminance(c) {
@@ -450,7 +450,7 @@ QtObject {
         return words.charAt(0).toUpperCase() + words.slice(1)
     }
 
-    // Fonts come from modules/features/theme.nix (inter, jetbrains-mono, material-symbols).
+    // Fonts come from nixos-dotfiles' modules/system/theme/fonts.nix (inter, jetbrains-mono, material-symbols).
     readonly property string font: "Inter"
     readonly property string mono: "JetBrains Mono"
     readonly property string icons: "Material Symbols Rounded"

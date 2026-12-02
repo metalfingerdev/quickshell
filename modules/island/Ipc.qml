@@ -30,12 +30,16 @@ IpcHandler {
 
     // The launcher on one of its filters: all, apps, files, actions, clipboard, emoji (Super+. is emoji).
     // Already open, it switches there.
-    function launch(filter: string): void {
-        if (!["all", "apps", "files", "actions", "clipboard", "emoji"].includes(filter)) return
+    function launch(filter: string): string {
+        const filters = ["all", "apps", "files", "actions", "clipboard", "emoji"]
+        if (!filters.includes(filter)) return wrong("filter", filter, filters)
         Engine.launcherFilter = filter
         if (Engine.pinned && Engine.view === Engine.View.Launcher) Engine.launcherAsked(filter)
         else Engine.open(Engine.View.Launcher)
+        return ""
     }
+    // what a setter answers to a value it refuses, so a script can tell a typo from success
+    function wrong(what, value, allowed) { return "unknown " + what + ": " + value + " (" + allowed.join(", ") + ")" }
 
     // Held, as Alt+Tab is: the first press opens the view, each one after moves on (1, or -1 for the
     // one before), and letting go of Super picks what was reached (Held.qml)
@@ -57,35 +61,62 @@ IpcHandler {
     function peek(on: bool): void { Engine.peek(on) }
     function togglePeek(): void   { Engine.togglePeek() }
 
-    function screen(name: string): void { Engine.setScreen(name) }
+    function screen(name: string): string {
+        if (!Engine.screens().includes(name)) return wrong("screen", name, Engine.screens())
+        Engine.setScreen(name)
+        return ""
+    }
     function screens(): string           { return Engine.screens().join("\n") }
 
     function close(): void { Engine.close() }
     function back(): void  { Engine.back() }
     // Whatever is showing, toasts and what waits behind them included, back to the resting view. One
-    // binding for the keyboard, since a toast never takes it (Super+Escape).
+    // binding for the keyboard, since a toast never takes it (Super+Ctrl+Escape).
     function home(): void  { Notifier.closeAll(); Engine.home() }
 
     function autohide(on: bool): void { Engine.setAutoHide(on) }
     function toggleAutohide(): void   { Engine.setAutoHide(!Engine.autoHideSetting) }
-    function palette(name: string): void {
-        if (Config.palettes[name] === undefined) return
+    function palette(name: string): string {
+        if (Config.palettes[name] === undefined) return wrong("palette", name, Config.names)
         Config.name = name
         Config.source = "preset"
+        return ""
     }
-    function colours(source: string): void { if (["preset", "accent", "wallpaper"].includes(source)) Config.source = source }
-    function accent(hex: string): void {
-        if (!/^#?[0-9a-fA-F]{6}$/.test(hex)) return
-        Config.accent = hex.startsWith("#") ? hex : "#" + hex
+    function colours(source: string): string {
+        const sources = ["preset", "accent", "wallpaper"]
+        if (!sources.includes(source)) return wrong("source", source, sources)
+        Config.source = source
+        return ""
+    }
+    // The colour, surface hue and tint of the mode showing: with "Light and dark" on (Config.perMode) each mode has
+    // its own, and the shared ones would change nothing on screen.
+    function accent(hex: string): string {
+        if (!/^#?[0-9a-fA-F]{6}$/.test(hex)) return "not a colour: " + hex + " (rrggbb or #rrggbb)"
+        const c = Qt.color(hex.startsWith("#") ? hex : "#" + hex)
+        Config.setAccentFor(Config.dark, c)
+        Config.remember(c)
         Config.source = "accent"
+        return ""
     }
-    function tint(percent: int): void    { Config.tint = Math.max(0, Math.min(1, percent / 100)) }
-    function surface(degrees: int): void { Config.surfaceHue = (((degrees % 360) + 360) % 360) / 360 }
-    function mode(name: string): void    { if (name === "dark" || name === "light") Config.setDark(name === "dark") }
+    function tint(percent: int): void    { Config.setTintFor(Config.dark, Math.max(0, Math.min(1, percent / 100))) }
+    function surface(degrees: int): void { Config.setSurfaceHueFor(Config.dark, (((degrees % 360) + 360) % 360) / 360) }
+    function mode(name: string): string {
+        if (name !== "dark" && name !== "light") return wrong("mode", name, ["dark", "light"])
+        Config.setDark(name === "dark")
+        return ""
+    }
     function size(percent: int): void    { Config.scale = Math.max(0.8, Math.min(1.4, percent / 100)) }
     function palettes(): string          { return Config.names.join("\n") }
-    function style(name: string): void   { if (name === "pill" || name === "notch") Config.style = name }
-    function handle(name: string): void  { if (name === "strip" || name === "none") Config.handle = name }
+    function style(name: string): string {
+        if (name !== "pill" && name !== "notch") return wrong("style", name, ["pill", "notch"])
+        Config.style = name
+        return ""
+    }
+    function handle(name: string): string {
+        if (name !== "strip" && name !== "none") return wrong("handle", name, ["strip", "none"])
+        Config.handle = name
+        return ""
+    }
     function activateLinux(on: bool): void { Config.activateLinux = on }
     function debug(on: bool): void    { Engine.debug = on }
     function toggleDebug(): void      { Engine.debug = !Engine.debug }

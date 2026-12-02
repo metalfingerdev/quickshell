@@ -12,7 +12,7 @@ default.
 | `qs ipc call island alert <name>` | raise the view as a toast (priority and queue rules apply) |
 | `qs ipc call island peek <true\|false>` | show the rest view (Compact) until `peek false`, then hide it (auto-hide) |
 | `qs ipc call island togglePeek` | `peek true` if the peek isn't on, else `peek false`: the peek key as one binding |
-| `qs ipc call island screen <name>` | show the island on that screen (e.g. `DP-1`); unknown names are ignored. It also follows you between screens on its own: Settings > Island turns that off (`island.followScreens`) |
+| `qs ipc call island screen <name>` | show the island on that screen (e.g. `DP-1`); an unknown name is answered with the screens there are. It also follows you between screens on its own: Settings > Island turns that off (`island.followScreens`) |
 | `qs ipc call island screens` | list screen names, one per line |
 | `qs ipc call island close` | close the current view |
 | `qs ipc call island back` | go back one step in history |
@@ -21,9 +21,9 @@ default.
 | `qs ipc call island toggleAutohide` | toggle auto-hide |
 | `qs ipc call island palette <name>` | a preset palette; `palettes` lists them |
 | `qs ipc call island colours <preset\|accent\|wallpaper>` | where colours come from |
-| `qs ipc call island accent <#rrggbb>` | a scheme generated around that colour, which is its primary (lighter on dark, darker on light, only if it wouldn't read at 4.5:1 on the surface) |
+| `qs ipc call island accent <#rrggbb>` | a scheme generated around that colour, which is its primary, drawn as given. With "Light and dark" on it is the colour of the mode showing; it also goes into the recent colours |
 | `qs ipc call island pickColour` | the eyedropper: a colour from anywhere on the screen, copied as `#rrggbb` (Super + Shift + U); again while it is open cancels it |
-| `qs ipc call island tint <0..100>` | how much of their own hue a generated scheme's surfaces take, in percent (0: grey) |
+| `qs ipc call island tint <0..100>` | how much of their own hue a generated scheme's surfaces take, in percent (0: grey); the mode showing's, with "Light and dark" on |
 | `qs ipc call island surface <0..360>` | the surfaces' hue, in degrees: their own, apart from the accent's |
 | `qs ipc call island mode <dark\|light>` | a generated scheme's dark or light version |
 | `qs ipc call island size <80..140>` | the whole island's size, in percent |
@@ -35,7 +35,7 @@ default.
 | `qs ipc call island dump` | the full machine snapshot as JSON, with view names instead of numbers |
 | `qs ipc call island status` | prints `phase / view / screen`, plus ` / autohide` when it is on |
 
-`open`, `alert` and `cycle` print nothing when they worked and `unknown view: <name> (<the names>)` for a name that is not a view. `open auth` and `alert auth` say "nothing is asking for a password" when no program is.
+`open`, `alert` and `cycle` print nothing when they worked and `unknown view: <name> (<the names>)` for a name that is not a view. `launch`, `screen`, `palette`, `colours`, `accent`, `mode`, `style` and `handle` answer the same way: nothing, or what was wrong and what is allowed. `open auth` and `alert auth` say "nothing is asking for a password" when no program is.
 
 `open compact` (the rest view) goes home, the same as `close`. `alert compact` is ignored.
 
@@ -44,7 +44,7 @@ control's shortcut key) until it closes, and each keystroke restarts its timeout
 mode: focus rings and shortcut keycaps show until the pointer moves. Names: `tabs` (the hub, also
 what hovering shows), `dashboard` (everything), `launcher`, `network`, `bluetooth`, `media`, `mixer`,
 `notifications` (`open` = the center, `alert` = the popups), `workspaces` (the overview), `clock`,
-`battery`, `power`, `theme` (colours and the wallpaper), `settings` (its pages: `island`, `glass`, `alerts`, `energy`, `lockscreen`, each a view of its own),
+`battery`, `power`, `theme` (colours and the wallpaper), `settings` (its pages: `island`, `glass`, `alerts`, `energy`, `lockscreen`, `wallpaper-settings`, `apps`, each a view of its own), `advanced` (`prefs`: every setting raw), `shortcuts` (`keys`, `binds`),
 `clipboard` (the history), `activity` (what's running), `system` (processor, memory, temperature, disk,
 network and the local model; alias `stats`), `weather` (`forecast`), `agenda` (`events`, `schedule`), `tray` (the tray's apps and their menus), `generations` (`updates`, `nixos`: NixOS's
 generations and the flake's inputs), `tasks` (`todo`, `kanban`: the task board), `record` (`recording`, `recorder`, `capture`: the screen, with the microphone, or a voice memo), `dock` (`favourites`: pinned apps),
