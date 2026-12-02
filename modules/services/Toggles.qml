@@ -175,11 +175,39 @@ Singleton {
         onTriggered: root.memoSeconds++
     }
 
-    // Types `text` into the window that has the keyboard (wtype), as if from the keyboard: the
-    // launcher's emoji and its clipboard. After a moment, since the island has only just let go of it.
+    // Types `text` into the window that has the keyboard (wtype), as if from the keyboard: the launcher's emoji and its
+    // clipboard. Called through Engine.closeThen, which runs it once the island's window has lost the keyboard; Hyprland
+    // moves the focus to the window before it tells the island so, so by then the window has it. No wait of a guessed length.
     function typeText(text) {
-        if (text && has("wtype")) Quickshell.execDetached(["sh", "-c", "sleep 0.15; exec wtype -- \"$1\"", "sh", text])
+        if (text && has("wtype")) Quickshell.execDetached(["wtype", "--", text])
     }
+
+    // A capture the island starts (its screenshot, the colour picker) must not catch the island: `capturing` takes it off
+    // the screen (Bar draws nothing meanwhile), and the capture starts once Bar says it is gone (gone(): two frames drawn
+    // without it), or after 300 ms if no frame is drawn (the screens are off). It ends with the capture's process. The
+    // Print keys don't come here: their shots have the island in them, which is how to take a picture of it.
+    property bool capturing: false
+    property bool waiting: false             // capturing, and the capture not started yet: Bar counts frames meanwhile
+    property var pendingCapture: null
+    function capture(run) {
+        if (capturing) return
+        pendingCapture = run
+        capturing = true
+        waiting = true
+        captureFallback.restart()
+    }
+    function gone() {
+        if (!waiting) return
+        waiting = false
+        captureFallback.stop()
+        const run = pendingCapture
+        pendingCapture = null
+        if (run) run()
+        captureStarted.restart()
+    }
+    Timer { id: captureFallback; interval: 300; onTriggered: root.gone() }
+    // a capture whose program never started (gone, or refused) must not leave the island off the screen
+    Timer { id: captureStarted; interval: 1000; onTriggered: if (!shooter.running && !picker.running) root.capturing = false }
 
     IpcHandler {
         target: "record"
@@ -208,14 +236,19 @@ Singleton {
             : p === "performance" ? PowerProfile.Performance : PowerProfile.Balanced
     }
 
+    // An area, saved to Pictures/Screenshots and copied, with the island off the screen (capture)
     function screenshot() {
-        if (!has("grimblast")) return
-        Quickshell.execDetached(["sh", "-c", "sleep 0.4; d=\"$HOME/Pictures/Screenshots\"; mkdir -p \"$d\"; "
-                                           + "exec grimblast --notify copysave area \"$d/$(date +%s).png\""])
+        if (!has("grimblast") || shooter.running) return
+        capture(() => shooter.running = true)
+    }
+    Process {
+        id: shooter
+        command: ["sh", "-c", "d=\"$HOME/Pictures/Screenshots\"; mkdir -p \"$d\"; exec grimblast --notify copysave area \"$d/$(date +%s).png\""]
+        onRunningChanged: if (!running) root.capturing = false
     }
     // A colour from anywhere on the screen (hyprpicker: the zoom lens, a click), as "#rrggbb", or ""
     // if it was left with Escape. A signal, not a callback: whoever asked may be gone by then (a view).
-    // It starts after a moment, as the screenshot does, so the island has gone from what it freezes.
+    // The island is off the screen first (capture), so it isn't in what the lens freezes.
     // Where it goes is a string, as the asker may be gone: "copy" (the clipboard), "accent", "role:dark|light:<role>", "hg:<windows|island>:
     // <shared|dark|light>:<key>", "hl:<table>:<key>" or "pref:<settings key>". pickBack is how the view that
     // asked finds its place again when it comes back.
@@ -234,7 +267,7 @@ Singleton {
         if (picker.running) { picker.running = false; return }
         pickTarget = target ?? "accent"
         pickView = view ?? -1
-        picker.running = true
+        capture(() => picker.running = true)
     }
     function copyText(text) { if (text !== "") launch(["wl-copy", "--", text]) }
     function say(title, body) {
@@ -242,10 +275,10 @@ Singleton {
     }
     Process {
         id: picker
-        onRunningChanged: root.picking = running
+        onRunningChanged: { root.picking = running; if (!running) root.capturing = false }
         // stderr into stdout: hyprpicker prints the colour, or what stopped it. Not --quiet: it silences the colour too
         // (tried with a click: no output at all), which is why the picker never gave one back
-        command: ["sh", "-c", "sleep 0.4; exec timeout 120 hyprpicker --no-fancy --format=hex --lowercase-hex 2>&1"]
+        command: ["sh", "-c", "exec timeout 120 hyprpicker --no-fancy --format=hex --lowercase-hex 2>&1"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const found = text.match(/#[0-9a-fA-F]{6}/)

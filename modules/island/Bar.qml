@@ -52,6 +52,9 @@ Scope {
     // from it (Lock.qml); unlocked, it shrinks back from there. A view open then closes first.
     readonly property bool covering: Session.covering && active
     onCoveringChanged: if (covering) Engine.close()
+    // A capture the island started (Toggles.capture: its screenshot, the colour picker): nothing of the island is drawn,
+    // at once and not faded, so no half of it is caught. The frames counted in the overlay say when it is gone.
+    readonly property bool capturing: Toggles.capturing && active
     // A view that asks for the whole screen (`cover`, the agent's full screen) gets what the lock gets: the surface
     // grows to the screen's edges, solid. Unlike covering, the view stays, and the island stays open and takes keys as usual.
     readonly property bool filling: active && !covering && current.item?.cover === true
@@ -209,7 +212,7 @@ Scope {
     // (above the top layer) there is none.
     PanelWindow {
         screen: root.screen
-        visible: root.active && Config.shadowStrength > 0
+        visible: root.active && Config.shadowStrength > 0 && !root.capturing
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
@@ -268,6 +271,14 @@ Scope {
         Item {
             readonly property bool has: Window.active
             onHasChanged: if (root.active) Engine.hasKeyboard = has
+        }
+
+        // Two frames drawn with the island at nothing, and it is off the screen: the capture may start (Toggles.gone)
+        FrameAnimation {
+            property int frames: 0
+            running: root.capturing && Toggles.waiting
+            onRunningChanged: frames = 0
+            onTriggered: if (++frames >= 2) Toggles.gone()
         }
 
         MouseArea {
@@ -374,7 +385,7 @@ Scope {
             width: Math.min(12, root.sh / 2)
             height: width
             visible: root.notch && root.sh > 1 && !root.filling
-            opacity: root.arrival
+            opacity: root.capturing ? 0 : root.arrival
             preferredRendererType: Shape.CurveRenderer
 
             ShapePath {
@@ -394,7 +405,7 @@ Scope {
 
         Rectangle {
             id: surface
-            opacity: root.arrival
+            opacity: root.capturing ? 0 : root.arrival
 
             // the corners square off over the last quarter of the screen's height, so covering it the island
             // fills it to its corners, and they round again as it shrinks back (no view is that tall)
@@ -473,7 +484,7 @@ Scope {
     // window of its own, off the glass layer, so neither takes a glass edge of its own.
     PanelWindow {
         screen: root.screen
-        visible: root.active && !root.wholeScreen
+        visible: root.active && !root.wholeScreen && !root.capturing
         anchors { top: true; left: true; right: true }
         implicitHeight: 64
         exclusionMode: ExclusionMode.Ignore

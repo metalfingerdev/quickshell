@@ -96,7 +96,7 @@ Singleton {
         if (item.picture !== "" || !Toggles.has("wtype")) return
         Quickshell.execDetached(["sh", "-c", "t=$(printf '%s\\n' \"$1\" | cliphist -db-path \"$2\" decode) || exit 0; "
                                          + "case $t in *\"\n\"*|'') exit 0;; esac; [ ${#t} -gt 500 ] && exit 0; "
-                                         + "printf '%s' \"$t\" | tr -d '\\t' | LC_ALL=C grep -q '[[:cntrl:]]' && exit 0; sleep 0.15; exec wtype -- \"$t\"",
+                                         + "printf '%s' \"$t\" | tr -d '\\t' | LC_ALL=C grep -q '[[:cntrl:]]' && exit 0; exec wtype -- \"$t\"",      // no wait: called through closeThen (Toggles.typeText)
                                  "sh", item.line, dir + "/db"])
     }
 
