@@ -20,7 +20,8 @@ Rectangle {
 
     readonly property bool filled: active || kind === "filled"
     readonly property bool bare: kind === "text" && !filled
-    readonly property color ink: filled ? Config.primaryInk : bare && label.text !== "" ? Config.primary : Config.text
+    property bool neutral: false  // a bare labelled pill in the text colour instead of the accent
+    readonly property color ink: filled ? Config.primaryInk : bare && label.text !== "" && !neutral ? Config.primary : Config.text
 
     activeFocusOnTab: true
     function activate() { clicked(-1) }

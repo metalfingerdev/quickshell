@@ -32,6 +32,7 @@ Rectangle {
         y: root.pad
         implicitHeight: root.segmentHeight
         kind: "text"
+        neutral: true
         icon: "checklist"
         iconSize: 18
         text: String(Tasks.open)
