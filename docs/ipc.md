@@ -30,7 +30,7 @@ default.
 | `qs ipc call island style <pill\|notch>` | the island's shape |
 | `qs ipc call island handle <strip\|none>` | auto-hide: what stays at the top edge while hidden |
 | `qs ipc call island activateLinux <true\|false>` | the "Activate Linux" text in each screen's corner |
-| `qs ipc call island debug <true\|false>` | show the debug overlay and the proxy box |
+| `qs ipc call island debug <true\|false>` | show the debug overlay, the proxy box, and text on the bare glass outlined in red |
 | `qs ipc call island toggleDebug` | toggle debug |
 | `qs ipc call island dump` | the full machine snapshot as JSON, with view names instead of numbers |
 | `qs ipc call island status` | prints `phase / view / screen`, plus ` / autohide` when it is on |
@@ -237,6 +237,18 @@ microphone, Voice memo). Compact shows each while it runs, with its time.
 | `qs ipc call record screen <true\|false>` | start or stop a screen recording (wf-recorder, into Videos/Recordings); `true`: with the microphone |
 | `qs ipc call record memo` | start or stop a voice memo (pw-record, into Music/Voice memos, FLAC) |
 | `qs ipc call record status` | what's recording, as JSON |
+
+## Brightness
+
+`Backlight.qml` has the target `brightness`. sysfs says nothing when the level changes, so whatever changes it outside the
+island says so:
+
+| Command | Effect |
+|---|---|
+| `qs ipc call brightness changed` | read the level now (the toast shows it) |
+
+hypr's brightness keys run `brightnessctl …` and then this, so they still work with the shell down. Otherwise the level is
+read every 10 s, and every 500 ms while a brightness slider is on show.
 
 ## Sounds
 

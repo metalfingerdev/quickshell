@@ -10,7 +10,9 @@ patterns where they are clearer (whole-scheme colour circles, accent section tit
 - Nothing on the bare glass. The island can be any material at any opacity, even none, over any wallpaper.
   Everything on it sits in a container: a tile (`Config.tile`) under anything you read or press, `Config.raised`
   for what sits on a tile (an icon's circle, a slider's track, a control inside a `Card`). Never tile on tile:
-  inside a container, step up. Both follow "Cards and controls" (`Config.surfaceAlpha`).
+  inside a container, step up. Both follow "Cards and controls" (`Config.surfaceAlpha`). A line of explanation or an
+  error is a `Note`. The lint checks every view (`glass`), and `qs ipc call island debug true` outlines in red what is
+  still on the glass at runtime.
 - One tint. The accent (`primary`) marks what can be acted on or is on: a switch, a selection, a heading.
   Meaning has its own colours (`good`, `warn`, `bad`).
 - Concentric corners. A radius inside another is the outer one minus the padding between them
@@ -30,6 +32,7 @@ patterns where they are clearer (whole-scheme colour circles, accent section tit
 | `ListSection` | A connected list of tiles; its title and footer are pieces of the same list. |
 | `ListEntry` | A row tile; `flat` inside a ListSection, `lit` (the accent) when on or connected. |
 | `SectionLabel` | A heading on a capsule of its own, for a group of tiles that isn't a Card. |
+| `Note` | A line of explanation, or what went wrong, on a tile of its own. |
 | `EmptyState` | A card saying what is missing and why; `compact` inside a Card (give it `color: Config.raised`). |
 | `KeyHints` | The keys on a capsule, while the keyboard is in use. |
 | `Tile`, `QuickTile`, `SettingTile` | Tiles you press. |

@@ -167,12 +167,16 @@ Item {
                 }
             }
 
-            Item {
+            // what plays and its controls, on a tile as tall as the cover: nothing on the bare glass (the blurred cover
+            // behind is only there once a cover has loaded, and half see-through)
+            Rectangle {
                 width: parent.width - art.width - parent.spacing
                 height: art.height
+                radius: Config.cardRadius + 4
+                color: Config.tile
 
                 Column {
-                    anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: Config.spaceS }
+                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: Config.spaceL }
                     spacing: Config.spaceXs
 
                     Label {
@@ -194,7 +198,7 @@ Item {
                 }
 
                 Column {
-                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Config.spaceL }
                     spacing: Config.spaceL
 
                     Item {

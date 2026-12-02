@@ -476,8 +476,51 @@ Scope {
                 Slot { id: slotB }
             }
 
+            // Debug: text on the bare glass outlined in red (docs/design.md: every label sits in a container), for what the
+            // lint can't see statically (a colour transparent at runtime, a visible switch). Read once a second, only in debug.
+            Repeater {
+                model: root.bare
+                Rectangle {
+                    required property rect modelData
+                    x: modelData.x; y: modelData.y; width: modelData.width; height: modelData.height
+                    color: "transparent"
+                    border.width: 2
+                    border.color: Config.bad
+                }
+            }
         }
 
+    }
+
+    property var bare: []
+    Timer {
+        interval: 1000
+        repeat: true
+        triggeredOnStart: true
+        running: Engine.debug && root.active
+        onTriggered: root.bare = root.findBare()
+        onRunningChanged: if (!running) root.bare = []
+    }
+    // Every visible text in the view on show whose middle no filled rectangle (a tile, a card, a backing) lies under.
+    // Paint order is not checked: a debug aid, not a proof.
+    function findBare() {
+        const view = current.item
+        if (!view) return []
+        const fills = [], texts = []
+        const walk = it => {
+            for (const c of it.children) {
+                if (!c.visible || c.opacity === 0) continue
+                const r = c.mapToItem(surface, 0, 0, c.width, c.height)
+                if (c.border !== undefined && c.color !== undefined && c.color.a > 0.05) fills.push(r)
+                else if (c.font !== undefined && typeof c.text === "string" && c.text !== "" && c.width > 0) texts.push(r)
+                walk(c)
+            }
+        }
+        walk(view)
+        return texts.filter(t => {
+            const cx = t.x + t.width / 2, cy = t.y + t.height / 2
+            return !fills.some(f => cx >= f.x && cx <= f.x + f.width && cy >= f.y && cy <= f.y + f.height)
+        })
     }
 
     // Beside the island, not on it: the tray to its left, the camera and microphone lights to its right. A

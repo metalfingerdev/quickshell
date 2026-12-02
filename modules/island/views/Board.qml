@@ -106,11 +106,11 @@ Item {
 
                     SectionLabel { text: root.titles[lane.index] + "  ·  " + Tasks.columns[lane.index].length }
 
-                    Label {
+                    Note {
                         visible: Tasks.columns[lane.index].length === 0
-                        leftPadding: Config.spaceXs
+                        width: parent.width
                         text: root.dragged !== "" ? "Drop it here" : "Nothing here"
-                        color: Config.dim
+                        font.pixelSize: Config.body
                     }
 
                     ScrollList {
