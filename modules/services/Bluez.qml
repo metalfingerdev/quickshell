@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
+import qs.modules.components
 
 // Devices discovery found that have no name of their own (just an address) are left out.
 Singleton {
@@ -14,7 +15,18 @@ Singleton {
     readonly property bool blocked: adapter?.state === BluetoothAdapterState.Blocked
     readonly property bool scanning: adapter?.discovering ?? false
 
-    function setEnabled(on) { if (adapter) adapter.enabled = on }
+    function setEnabled(on) { off = !on; if (adapter) adapter.enabled = on }
+    // Off stays off: BlueZ powers on any adapter it finds, so at a restart, after sleep or when bluetoothd comes back the
+    // radio was on again. The choice is kept here, and an adapter that shows up while it is off is turned off; turning it
+    // on elsewhere (bluetoothctl) is left alone. (Nihil-Shell found the same.)
+    property bool off: false
+    property Store store: Store {
+        category: "bluetooth"
+        property alias off: root.off
+    }
+    function keepOff() { if (off && adapter && adapter.enabled) adapter.enabled = false }
+    onAdapterChanged: keepOff()
+    Component.onCompleted: keepOff()
 
     readonly property var devices: {
         if (!adapter) return []

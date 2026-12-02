@@ -141,7 +141,9 @@ Singleton {
         }
 
         stat.reload()
-        const cpuLine = stat.text().split("\n")[0].trim().split(/\s+/).slice(1).map(Number)
+        // the first eight columns: the ninth and tenth (guest, guest_nice) are already in user and nice, and a virtual
+        // machine's time would count twice (after Nihil-Shell's ProcStat.js)
+        const cpuLine = stat.text().split("\n")[0].trim().split(/\s+/).slice(1, 9).map(Number)
         const idle = cpuLine[3] + (cpuLine[4] || 0)
         const total = cpuLine.reduce((a, b) => a + b, 0)
         if (lastCpu && total > lastCpu.total) cpu = 1 - (idle - lastCpu.idle) / (total - lastCpu.total)

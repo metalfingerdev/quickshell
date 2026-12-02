@@ -79,13 +79,21 @@ Item {
                 shortcut: "d"
                 onClicked: Notifier.dnd = !Notifier.dnd
             }
+            // every notification gone, and each app told: a second press, as the island's other undo-less buttons ask
             Pill {
+                id: clearAll
+                property bool armed: false
                 visible: Notifier.count > 0
                 implicitHeight: 48
-                kind: "text"
-                text: "Clear all"
+                kind: armed ? "filled" : "text"
+                text: armed ? "Again to clear" : "Clear all"
                 shortcut: "c"
-                onClicked: Notifier.dismissAll()
+                onClicked: {
+                    if (!armed) { armed = true; disarmClear.restart(); return }
+                    armed = false
+                    Notifier.dismissAll()
+                }
+                Timer { id: disarmClear; interval: 3000; onTriggered: clearAll.armed = false }
             }
         }
 

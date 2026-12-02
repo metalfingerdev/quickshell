@@ -74,7 +74,11 @@ Singleton {
 		const av = avatar !== "" ? "avatar." + ext(avatar) : ""
 		const json = JSON.stringify({ background: bg, avatar: av, shape: avatarShape, name: shownName, blur: blur })
 		syncer.command = ["sh", "-c",
-			'd=$1; shift; rm -f "$d"/background.* "$d"/avatar.*; [ -n "$3" ] && cp -- "$3" "$d/$1"; [ -n "$4" ] && cp -- "$4" "$d/$2"; '
+			// only a file (by what a link points at), and no more than 50 MB of it: a picture that is a link to /dev/zero
+			// or a pipe would fill the greeter's folder or hang the copy (as Nihil-Shell found with its photos)
+			'd=$1; shift; rm -f "$d"/background.* "$d"/avatar.*; '
+			+ 'put() { [ -n "$1" ] && [ -f "$1" ] && [ "$(stat -Lc %s -- "$1")" -le 52428800 ] && head -c 52428800 -- "$1" > "$2"; }; '
+			+ 'put "$3" "$d/$1"; put "$4" "$d/$2"; '
 			+ 'printf %s "$5" > "$d/config.json.tmp" && mv -f "$d/config.json.tmp" "$d/config.json"; chmod a+r "$d"/* 2>/dev/null; true',
 			"sh", greeterDir, bg, av, greeterImage, avatar, json]
 		syncer.running = false
