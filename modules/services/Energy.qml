@@ -3,42 +3,52 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.UPower
 import qs.modules.components
 import "Power.js" as Power
 
-// sysfs has no change events, so this polls each device's `uevent` file (every value in one read).
-// No UPower needed. Each threshold warns once per discharge (check()).
+// The battery, from UPower (nixos-dotfiles' power module turns it on): its display device is every battery added up, and it
+// says when anything changes, so nothing is polled. Each threshold warns once per discharge (check()). Without UPower there is
+// no battery here: the views say so, and nothing fails. Only the charge limit and the cycle count are read from sysfs, by the
+// battery's own name, when the Battery view opens.
 Singleton {
     id: root
 
     property int lowAt: 15
     property int criticalAt: 5
-    // read often while something shows the battery (the Battery view), else now and then: each read is a wakeup
+    // something shows the battery (the Battery view): the cycle count and the limit are read then
     property int watchers: 0
-    function watch(on) { watchers = Math.max(0, watchers + (on ? 1 : -1)) }
-    readonly property int pollMs: watchers > 0 ? 2000 : 10000
+    function watch(on) {
+        watchers = Math.max(0, watchers + (on ? 1 : -1))
+        if (on) { cycleRead.reload(); limitRead.reload() }
+    }
 
-    property string battery: ""
-    property string charger: ""
-    readonly property bool present: battery !== ""
+    readonly property var device: UPower.displayDevice
+    readonly property bool present: (device?.isLaptopBattery ?? false) && (device?.isPresent ?? true)
+    // a laptop battery of its own, for its sysfs name (the display device has none)
+    readonly property var cell: Array.from(UPower.devices?.values ?? []).find(d => d.isLaptopBattery && d.nativePath !== "") ?? null
+    readonly property string battery: cell ? "/sys/class/power_supply/" + cell.nativePath : ""
 
-    property int percent: -1             // -1 = not read yet
-    property string status: ""
-    property bool plugged: false
-    property real watts: 0               // power draw (or charge rate); 0 = the battery doesn't say
-    property real energyWh: 0
-    property real fullWh: 0
-    property real designWh: 0
+    // UPower's percentage, whichever scale it comes on (0..1 or 0..100)
+    readonly property int percent: {
+        if (!present) return -1
+        const p = device?.percentage ?? 0
+        return Math.round(p > 1 ? p : p * 100)
+    }
+    readonly property bool plugged: present && !UPower.onBattery
+    readonly property bool charging: device?.state === UPowerDeviceState.Charging || device?.state === UPowerDeviceState.PendingCharge
+    readonly property bool full: device?.state === UPowerDeviceState.FullyCharged || (plugged && percent >= 100)
+    readonly property bool discharging: present && !plugged
+    readonly property real watts: Math.abs(device?.changeRate ?? 0)       // the draw, or the charge rate; 0 = it doesn't say
+    readonly property real energyWh: device?.energy ?? 0
+    readonly property real fullWh: device?.energyCapacity ?? 0
+    readonly property int health: (device?.healthSupported ?? false) ? Math.round(device.healthPercentage) : -1
+    // UPower's own estimate (seconds), averaged over its readings
+    readonly property int minutesLeft: {
+        const s = charging ? (device?.timeToFull ?? 0) : discharging ? (device?.timeToEmpty ?? 0) : 0
+        return s > 0 ? Math.round(s / 60) : -1
+    }
     property int cycles: -1
-
-    readonly property bool charging: status === "Charging"
-    readonly property bool full: status === "Full" || (plugged && percent >= 100)
-    readonly property bool discharging: status === "Discharging" || (!plugged && !charging && present)
-    readonly property int health: designWh > 0 ? Math.round(fullWh * 100 / designWh) : -1
-
-    property string lastStatus: ""
-    property real avgWatts: 0            // the draw, averaged: what the time left is worked out from
-    readonly property int minutesLeft: Power.minutes(avgWatts, energyWh, fullWh, charging, discharging)
 
     readonly property string level: percent <= criticalAt ? "critical" : percent <= lowAt ? "low" : "ok"
     // a Config role, by name: services stay free of the theme. "" = the viewer's own colour
@@ -83,82 +93,33 @@ Singleton {
         onLoaded: { const n = parseInt(text()); root.limitAvailable = !isNaN(n); if (!isNaN(n)) root.limit = n }
         onLoadFailed: root.limitAvailable = false
     }
+    // UPower has no cycle count: the kernel's, where the battery gives one
+    FileView {
+        id: cycleRead
+        path: root.battery === "" ? "" : root.battery + "/cycle_count"
+        printErrors: false
+        onLoaded: { const n = parseInt(text()); root.cycles = isNaN(n) || n <= 0 ? -1 : n }
+        onLoadFailed: root.cycles = -1
+    }
 
     signal warn(bool critical)
 
     function duration(minutes) { return Power.duration(minutes) }
-
-    Process {
-        running: true
-        command: ["sh", "-c",
-            "for d in /sys/class/power_supply/*; do t=$(cat \"$d/type\" 2>/dev/null); "
-          + "case \"$t\" in Battery) [ \"$(cat \"$d/scope\" 2>/dev/null)\" = Device ] || echo \"bat $d\";; "
-          + "Mains) echo \"ac $d\";; esac; done"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                for (const line of text.trim().split("\n")) {
-                    const [kind, path] = line.split(" ")
-                    if (kind === "bat" && root.battery === "") root.battery = path
-                    if (kind === "ac" && root.charger === "")  root.charger = path
-                }
-            }
-        }
-    }
-
-    function parse(text) { return Power.parse(text) }
-    function wh(u, key) { return Power.wh(u, key) }
 
     // 0 above the warnings, 1 low, 2 critical. Each band warns once per discharge, also when the
     // session starts already in it; charging only takes back the bands it climbs out of, so
     // plugging in for a minute and out again at the same level doesn't warn twice.
     readonly property int band: percent < 0 ? 0 : percent <= criticalAt ? 2 : percent <= lowAt ? 1 : 0
     property int warned: 0
-    // the first reads come in any order: until both files have been read, `plugged` may still be false
+    // UPower's first answers come in any order: until they have, `plugged` may still be false
     property bool settled: false
     Timer { interval: 3000; running: root.present; onTriggered: { root.settled = true; root.check() } }
+    onPercentChanged: check()
+    onPluggedChanged: check()
 
     function check() {
         if (!settled) return
         if (!discharging) { warned = Math.min(warned, band); return }
         if (band > warned) { warned = band; warn(band === 2) }
-    }
-
-    function update(u) {
-        status = u.STATUS ?? ""
-        energyWh = wh(u, "NOW")
-        fullWh = wh(u, "FULL")
-        designWh = wh(u, "FULL_DESIGN")
-        cycles = u.CYCLE_COUNT !== undefined ? parseInt(u.CYCLE_COUNT) : -1
-        watts = Power.watts(u)
-        const mode = status
-        avgWatts = mode === lastStatus ? Power.ema(avgWatts, watts, 0.1) : watts         // plugged in or out: start the average again
-        lastStatus = mode
-        if (charger === "") plugged = status === "Charging" || status === "Full"
-
-        percent = u.CAPACITY !== undefined ? parseInt(u.CAPACITY)
-                : fullWh > 0 ? Math.round(energyWh * 100 / fullWh) : -1
-        check()
-    }
-
-    FileView {
-        id: batFile
-        path: root.battery === "" ? "" : root.battery + "/uevent"
-        printErrors: false
-        onLoaded: root.update(root.parse(text()))
-    }
-
-    FileView {
-        id: acFile
-        path: root.charger === "" ? "" : root.charger + "/online"
-        printErrors: false
-        onLoaded: root.plugged = text().trim() === "1"
-    }
-
-    Timer {
-        interval: root.pollMs
-        repeat: true
-        running: root.present
-        triggeredOnStart: true
-        onTriggered: { acFile.reload(); batFile.reload() }
     }
 }

@@ -16,7 +16,7 @@ import shutil
 import sys
 
 import dbus
-import dbus.mainloop.glib  # type: ignore[reportMissingImports]
+import dbus.mainloop.glib
 import dbus.service
 from gi.repository import GLib
 
