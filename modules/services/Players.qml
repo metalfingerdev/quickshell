@@ -17,6 +17,12 @@ Singleton {
     readonly property bool playing: active?.isPlaying ?? false
     // any player, not just the active one: a picked player can be paused while another plays
     readonly property bool anyPlaying: list.some(p => p.isPlaying)
+    // MPRIS has no "this is a video" flag, so a browser or video player counts: a video in a window that
+    // isn't fullscreen takes no Wayland inhibitor, and the screen must not lock under it. (Music in a
+    // browser tab holds the lock too: the price of not being able to tell.)
+    readonly property bool videoPlaying: list.some(p => p.isPlaying
+        && /firefox|chrom|brave|zen|librewolf|vivaldi|edge|opera|mpv|vlc|celluloid|totem|haruna|smplayer/i
+            .test(`${p.desktopEntry} ${p.identity}`))
     readonly property bool hasTrack: (active?.trackTitle ?? "") !== ""
 
     property real length: 0              // seconds; 0 = unknown

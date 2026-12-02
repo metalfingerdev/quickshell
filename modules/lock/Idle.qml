@@ -13,6 +13,7 @@ import "Logind.js" as Logind
 // logind one (`systemd-inhibit --what=idle`, the dashboard's Caffeine). One skipped this way waits
 // for the next time the session goes idle, as in hypridle.
 // Media counts as input: while it plays nothing counts down, and the wait starts over when it stops.
+// The lock is the exception for music, not for video (Players.videoPlaying).
 // Nothing here unlocks: only the password does.
 Singleton {
 	id: root
@@ -40,6 +41,8 @@ Singleton {
 		property alias dimTo: root.dimTo
 	}
 
+	readonly property bool videoPlaying: Players.videoPlaying
+
 	component Step: IdleMonitor {
 		property string name: ""
 		property int after: 0        // seconds; 0 = never
@@ -47,12 +50,15 @@ Singleton {
 		property bool armed: true
 		// Media keeps the step from counting down. Not the lock: music playing is no reason to leave the screen open.
 		property bool holdsForMedia: true
+		// A video in a window takes no Wayland inhibitor, so even the lock waits for one.
+		property bool holdsForVideo: true
 		signal run()
 		signal undo()
 
 		timeout: after
 		// Turned off it isn't idle, and turned on it counts from then: just what input does.
 		enabled: root.enabled && after > 0 && armed && (!holdsForMedia || !root.mediaPlaying)
+				&& (!holdsForVideo || !root.videoPlaying)
 		// IdleMonitor ignores a new timeout until it's turned off and on again.
 		onTimeoutChanged: {
 			armed = false;
