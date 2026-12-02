@@ -38,6 +38,26 @@ Singleton {
             .sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired) || a.name.localeCompare(b.name))
     }
     readonly property var connected: devices.filter(d => d.connected)
+    // Connected or gone, as Blueman's applet says it: a notification (a click opens the Bluetooth view). Not for those already
+    // connected as the shell starts, nor while the adapter goes off (every device goes with it).
+    property var wasConnected: []
+    property bool settled: false
+    Timer { interval: 4000; running: true; onTriggered: { root.wasConnected = root.connected.map(d => d.address); root.settled = true } }
+    onConnectedChanged: {
+        const now = connected.map(d => d.address)
+        if (settled && enabled) {
+            for (const d of connected) if (!wasConnected.includes(d.address))
+                tell((d.name || d.address) + " connected", d.batteryAvailable ? "Battery " + Math.round(d.battery * 100) + "%" : "")
+            for (const a of wasConnected) if (!now.includes(a)) {
+                const d = byAddress(a)
+                tell((d ? d.name || a : a) + " disconnected", "")
+            }
+        }
+        wasConnected = now
+    }
+    function tell(title, body) {
+        if (Toggles.has("notify-send")) Quickshell.execDetached(["notify-send", "-a", "Bluetooth", "-i", "bluetooth", "-u", "low", title, body])
+    }
     readonly property string icon: connected.length > 0 ? "bluetooth_connected" : enabled ? "bluetooth" : "bluetooth_disabled"
 
     readonly property string summary: {
