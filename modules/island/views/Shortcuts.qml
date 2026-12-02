@@ -40,6 +40,7 @@ Panel {
             ["Clipboard: cycle / browse", "Super Shift V / Super Ctrl V"], ["Emoji", "Super ."], ["Files in the launcher", "Super Ctrl D"],
             ["Launcher actions", "Super Shift D"], ["Favourites", "Super Alt D"], ["Ask the local model", "Super /"],
             ["Island home: close everything, toasts too", "Super Ctrl Esc"], ["Go to the newest notification's app", "Super Ctrl Return"],
+            ["Close the top popup / all popups", "Super Ctrl BackSpace / Super Ctrl Shift BackSpace"], ["Bring back the last popup", "Super Ctrl Shift N"],
             ["These shortcuts", "Super Shift /"]] },
         { key: "media", label: "Media and screenshots", shortcut: "m", rows: [
             ["Screenshot an area (copied)", "Print"], ["Screenshot the screen (copied)", "Super Print"],
