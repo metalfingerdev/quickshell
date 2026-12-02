@@ -33,7 +33,7 @@ Singleton {
     function name(item) { return item?.tooltipTitle || item?.title || item?.id || "" }
     function isHidden(item) { return patterns.some(p => key(item).includes(p)) }
     function hide(item) {
-        const id = (item.id || item.title || "").toLowerCase()
+        const id = (item.id || item.title || "").toLowerCase().replace(/,/g, " ").trim()     // a comma would split it into two patterns
         if (id !== "") hidden = patterns.concat([id]).join(",")
     }
     // every pattern that hides it goes, so it shows again whichever way it was hidden (here, or by hand)

@@ -92,7 +92,8 @@ Singleton {
     // when it is done, so what it said can be read (done in the shell, as not every terminal has --hold)
     function inTerminal(argv, hold) {
         if (!hasTerminal) return []
-        const inner = hold ? ["sh", "-c", argv.join(" ") + '; printf "\\n[Enter closes this] "; read _'] : argv
+        // the arguments as arguments, never joined into the script: a space or a quote in one stays in it
+        const inner = hold ? ["sh", "-c", '"$@"; printf "\\n[Enter closes this] "; read _', "sh"].concat(argv) : argv
         return [terminal].concat(flagsFor(terminal), inner)
     }
 

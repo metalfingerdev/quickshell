@@ -284,7 +284,7 @@ Item {
             break
         case "file":   openFile(row); break
         case "calc":   Quickshell.clipboardText = row.value; Engine.close(); break
-        case "run":    Engine.closeThen(() => Toggles.launch(Defaults.inTerminal([row.command], true))); break
+        case "run":    Engine.closeThen(() => Toggles.launch(Defaults.inTerminal(["sh", "-c", row.command], true))); break
         case "ask":    if (!Agent.ask(row.prompt)) Agent.draft = row.prompt; Engine.open(Engine.View.Agent); break
         case "action": row.run(); break
         case "clip":   Engine.closeThen(() => ClipHistory.paste(row.item)); break

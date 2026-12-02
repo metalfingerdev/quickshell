@@ -177,7 +177,11 @@ Singleton {
         function prev(): void    { root.step(-1) }
         function random(): void  { root.random() }
         function reload(): void  { root.reload() }
-        function set(path: string): void { root.set(path) }
+        function set(path: string): string {
+            if (!path.startsWith("/")) return `not an absolute path: ${path}`
+            root.set(path)
+            return ""
+        }
         function current(): string { return root.current }
     }
 }
