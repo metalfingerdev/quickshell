@@ -15,6 +15,9 @@ Item {
     property alias subtitle: header.subtitle
     property alias actions: header.actions
     property int spacing: Config.spaceM        // between the header, the content and the hints, and inside the content
+    // true: the panel's own back button raises `back()` instead of leaving the view (a panel with a level inside)
+    property bool ownBack: false
+    signal back()
     property var keys: []                      // KeyHints' pairs, [["key", "what it does"], ...]
     default property alias content: body.rows
 
@@ -31,7 +34,7 @@ Item {
         Header {
             id: header
             width: parent.width
-            onBack: Engine.back()
+            onBack: root.ownBack ? root.back() : Engine.back()
         }
         // taller than the screen: the body scrolls (the island is never scaled to fit); the header and hints stay
         ScrollList {
