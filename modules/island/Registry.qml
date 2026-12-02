@@ -52,7 +52,7 @@ QtObject {
         { name: "generations", aliases: ["updates", "nixos"], priority: 2, timeout: 12000, view: Engine.View.Generations, url: Qt.resolvedUrl("views/History.qml") },
         // timeout 0: a board being sorted stays until Escape or a click outside, as the agent does
         { name: "tasks",      aliases: ["todo", "kanban", "board"], priority: 2, timeout: 0, view: Engine.View.Tasks, url: Qt.resolvedUrl("views/Board.qml") },
-        { name: "dock",       aliases: ["favourites", "favorites", "apps"], priority: 2, timeout: 6000, view: Engine.View.Dock, url: Qt.resolvedUrl("views/Dock.qml") },
+        { name: "dock",       aliases: ["favourites", "favorites"], priority: 2, timeout: 6000, view: Engine.View.Dock, url: Qt.resolvedUrl("views/Dock.qml") },
         { name: "advanced",   aliases: ["prefs"], priority: 2, timeout: 0, view: Engine.View.Advanced, url: Qt.resolvedUrl("views/Advanced.qml") },
         { name: "shortcuts", aliases: ["keys", "keybinds", "binds"], priority: 2, timeout: 0, view: Engine.View.Shortcuts, url: Qt.resolvedUrl("views/Shortcuts.qml") },
         // a program asking for root (polkit): above every view but a critical alert, and it stays until answered
@@ -75,7 +75,7 @@ QtObject {
         return critical && e.critical !== undefined ? e.critical : e.priority
     }
     function timeout(view)   { return get(view)?.timeout ?? 0 }
-    // opened at the click, and what is opened after it stays there (Machine.anchor)
+    // an alert for it that is blocked waits for its turn (Machine.park) instead of being dropped
     function queues(view)    { return !!get(view)?.queue }
     function name(view)      { return get(view)?.name ?? "?" }
 }

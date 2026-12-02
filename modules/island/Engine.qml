@@ -123,12 +123,6 @@ QtObject {
     function togglePeek()  { peek(!snapshot.peeking) }
     function key()         { send({ type: Machine.Event.Key }) }
 
-    // While the island holds the keyboard (an exclusive layer), Hyprland refuses to focus any window,
-    // so the window it thinks is focused goes stale. When the island lets go, Hyprland focuses that
-    // window again and goes back to its workspace (or reopens its special workspace), undoing a
-    // switch made in the meantime. So an action that moves Hyprland's focus comes after the release:
-    // closeThen(action) closes the island and runs `action` once Bar reports the keyboard gone
-    // (hasKeyboard), or after releaseMs if that never comes.
     // the Control Centre opens in Edit (the IPC and the keyboard bind that ask for it)
     property bool editControls: false
     // the launcher, already open, asked for a filter (IPC `launch`); on opening it reads launcherFilter
@@ -139,6 +133,12 @@ QtObject {
     property real roomWidth: 1880          // and how wide (Bar sets it): a view that fills the screen, as the agent's full screen does
     property real screenW: 1920            // the screen itself (Bar sets it), for a view that covers all of it (`cover`)
     property real screenH: 1080
+    // While the island holds the keyboard (an exclusive layer), Hyprland refuses to focus any window,
+    // so the window it thinks is focused goes stale. When the island lets go, Hyprland focuses that
+    // window again and goes back to its workspace (or reopens its special workspace), undoing a
+    // switch made in the meantime. So an action that moves Hyprland's focus comes after the release:
+    // closeThen(action) closes the island and runs `action` once Bar reports the keyboard gone
+    // (hasKeyboard), or after releaseMs if that never comes.
     property bool hasKeyboard: false   // Bar: the island's window has the keyboard right now
     property int releaseMs: 200
     property var afterRelease: []
@@ -153,7 +153,10 @@ QtObject {
         released.stop()
         const run = afterRelease
         afterRelease = []
-        for (const action of run) action()
+        // one that throws must not drop the ones queued after it
+        for (const action of run) {
+            try { action() } catch (e) { console.warn("Engine.closeThen: an action failed:", e) }
+        }
     }
     onHasKeyboardChanged: if (!hasKeyboard) runReleased()
     property Timer released: Timer {

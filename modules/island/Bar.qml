@@ -302,7 +302,6 @@ Scope {
                 if (Config.focusVisible) Config.focusVisible = false
             }
         }
-        // not while covering: the whole screen is the island then, and a hover would start the peek under the lock
         // Whether x is over the island: its final rect, and in a notch the two corners beside it.
         function overX(x) {
             return x >= proxy.x - (root.notch ? cornerL.width : 0) && x < proxy.x + proxy.width + (root.notch ? cornerR.width : 0)

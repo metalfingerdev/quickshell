@@ -93,11 +93,17 @@ function toPeek(s, e, cfg)   { return cfg.peekView < 0 ? s : enter(s, cfg, Phase
 // The resting view has no timeout and no countdown, so pinning it would never close.
 function usable(view, cfg) { return cfg.known(view) && view !== cfg.restView }
 
+// Opening a view that is already in the trail goes back to it: what was stacked on top of it is dropped, so a
+// view is never under itself (A > B > A is A with nothing under it, and Back does not replay B then A).
+function upTo(history, view) {
+    const i = history.findIndex(h => h.view === view)
+    return i < 0 ? history : history.slice(0, i)
+}
 function toPinned(s, e, cfg) {
     if (!cfg.known(e.view)) return s
     if (e.view === cfg.restView) return toRest(s, e, cfg)        // "open compact" means "go home"
     // opening is the user's choice, not an alert: the view's own priority
-    return enter(set(s, { history: trail(s) }), cfg, Phase.Pinned, e.view, cfg.timeout(e.view), { x: e.x })
+    return enter(set(s, { history: upTo(trail(s), e.view) }), cfg, Phase.Pinned, e.view, cfg.timeout(e.view), { x: e.x })
 }
 function toggle(s, e, cfg)   { return e.view === s.view ? toRest(s, e, cfg) : toPinned(s, e, cfg) }
 function grace(s, e, cfg)    { return set(s, { timer: { ms: cfg.graceMs, kind: "grace" } }) }

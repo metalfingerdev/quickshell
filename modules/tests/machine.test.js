@@ -480,6 +480,7 @@ test("random event sequences keep the state valid", () => {
             assert.ok(!s.history.some(h => h.view === V.Compact), "the resting view in history" + where)
             if (s.queued >= 0) assert.ok(REG[s.queued].queue, "a view that never queues is queued" + where)
             assert.ok(s.queued !== s.view, "the shown view is also queued" + where)
+            if (s.phase === P.Pinned) assert.ok(!s.history.some(h => h.view === s.view), "a pinned view under itself" + where)
         }
     }
 })
@@ -491,7 +492,13 @@ test("a loop between views is condensed: A > B > A > B leaves [A] under B, with 
     assert.strictEqual(s.history.map(h => h.view).join(), [V.Tabs].join())
     assert.strictEqual(s.history[0].x, 300)
     s = run(s, open(V.Settings), open(V.Network))
-    assert.strictEqual(s.history.map(h => h.view).join(), [V.Tabs, V.Network, V.Settings].join())
+    assert.strictEqual(s.history.map(h => h.view).join(), [V.Tabs].join())
+})
+test("going back to a view in the trail leaves nothing above it: A > B > A is A alone", () => {
+    const s = run(M.initial(V.Compact, false), open(V.Tabs, 100), open(V.Network), open(V.Tabs, 100))
+    assert.strictEqual(s.view, V.Tabs)
+    assert.strictEqual(s.history.length, 0)
+    assert.strictEqual(run(s, E.Back).phase, P.Rest)
 })
 
 console.log(`\n${pass} passed, ${fail} failed`)
