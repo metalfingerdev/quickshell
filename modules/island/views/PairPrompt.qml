@@ -33,7 +33,7 @@ Item {
         Header {
             width: parent.width
             icon: "bluetooth"
-            title: "Pairing"
+            title: root.kind === "file" ? "A file" : "Pairing"
             subtitle: root.ask?.device ?? ""
             showBack: false
         }
@@ -48,6 +48,9 @@ Item {
                 : root.kind === "pin" ? "Type the PIN for " + (root.ask?.device ?? "the device") + " (often 0000 or 1234)."
                 : root.kind === "passkey" ? "Type the 6-digit number " + (root.ask?.device ?? "the device") + " shows."
                 : root.kind === "show" ? "Type this code on " + (root.ask?.device ?? "the device") + ", then Enter there."
+                : root.kind === "file" ? (root.ask?.device ?? "A device") + " wants to send you " + (root.ask?.name ?? "a file")
+                                         + (root.ask?.size > 0 ? " (" + Math.max(1, Math.round(root.ask.size / 1024)) + " KB)" : "")
+                                         + ". It goes to Downloads/Bluetooth."
                 : "Waiting…"
         }
 
@@ -86,7 +89,7 @@ Item {
             Pill {
                 kind: "filled"
                 icon: "check"
-                text: root.shown ? "Done" : root.typed ? "Send" : root.kind === "confirm" ? "It matches" : "Allow"
+                text: root.shown ? "Done" : root.typed ? "Send" : root.kind === "confirm" ? "It matches" : root.kind === "file" ? "Accept" : "Allow"
                 enabled: !root.typed || field.text !== ""
                 focus: !root.typed
                 onClicked: root.allow()

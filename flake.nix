@@ -18,20 +18,26 @@
           # What's next in the calendars (services/Calendar.qml): iCal subscriptions, read with the Python
           # that understands their repeats and time zones. An address is a secret, so it's added in a
           # terminal: `calendar add`, then paste it.
+          # Files over Bluetooth, in Blueman's place (bt-obex.py): obexd's agent, which asks the island before taking a file,
+          # and the sending. dbus-python for the agent's D-Bus object, GLib's loop through pygobject.
+          btObex = pkgs.writeShellScriptBin "bt-obex" ''
+            export GI_TYPELIB_PATH=${pkgs.lib.makeSearchPath "lib/girepository-1.0" [ pkgs.glib.out pkgs.gobject-introspection ]}
+            exec ${pkgs.python3.withPackages (ps: [ ps.dbus-python ps.pygobject3 ])}/bin/python3 -I ${self}/bt-obex.py "$@"
+          '';
           calendar = pkgs.writeShellScriptBin "calendar" ''
             exec ${pkgs.python3.withPackages (ps: [ ps.icalendar ps.recurring-ical-events ])}/bin/python3 -I ${self}/calendars.py "$@"
           '';
         in
         pkgs.symlinkJoin {
           name = "quickshell-island";
-          paths = [ pkgs.quickshell calendar ] ++ tools;
+          paths = [ pkgs.quickshell calendar btObex ] ++ tools;
           nativeBuildInputs = [ pkgs.makeWrapper ];
           # a wrapper, not an override: that would rebuild quickshell from source on every nixpkgs update
           postBuild = ''
             for bin in quickshell qs; do
               wrapProgram $out/bin/$bin \
                 --prefix QT_PLUGIN_PATH : ${pkgs.qt6.qtimageformats}/${pkgs.qt6.qtbase.qtPluginPrefix} \
-                --suffix PATH : ${pkgs.lib.makeBinPath (tools ++ [ calendar ])} \
+                --suffix PATH : ${pkgs.lib.makeBinPath (tools ++ [ calendar btObex ])} \
                 --suffix XDG_DATA_DIRS : ${pkgs.lib.makeSearchPath "share" data}
             done
           '';

@@ -26,8 +26,50 @@ Singleton {
         giveUp.stop()
         ended()
     }
-    function yes() { answer("yes") }
-    function no()  { answer(asking && (asking.kind === "pin" || asking.kind === "passkey") ? "" : "no") }
+    function yes() { if (asking?.kind === "file") fileAnswer(true); else answer("yes") }
+    function no()  {
+        if (asking?.kind === "file") fileAnswer(false)
+        else answer(asking && (asking.kind === "pin" || asking.kind === "passkey") ? "" : "no")
+    }
+
+    // Files offered by a device (bt-obex agent, obexd's agent): asked here as kind "file" { ask, name, size }, answered on its
+    // stdin. Taken ones land in ~/Downloads/Bluetooth, and a notification says so.
+    function fileAnswer(take) {
+        if (!asking) return
+        obex.write((take ? "yes " : "no ") + asking.ask + "\n")
+        asking = null
+        giveUp.stop()
+        ended()
+    }
+    function say(title, body) {
+        if (Toggles.has("notify-send")) Quickshell.execDetached(["notify-send", "-a", "Bluetooth", "-i", "bluetooth", title, body ?? ""])
+    }
+    function obexLine(line) {
+        let e
+        try { e = JSON.parse(line) } catch (err) { return }
+        if (e.ask !== undefined) {
+            const d = Bluez.byAddress(String(e.device ?? ""))
+            asking = { kind: "file", ask: String(e.ask), name: String(e.name ?? "a file"), size: Number(e.size ?? 0),
+                       device: d ? (d.name || d.address) : (e.device || "A device") }
+            giveUp.restart()
+            asked()
+        } else if (e.cancel !== undefined) {
+            if (asking?.kind === "file" && asking.ask === String(e.cancel)) { asking = null; giveUp.stop(); ended() }
+        } else if (e.received !== undefined) {
+            say("Received " + String(e.received).split("/").pop(), String(e.received))
+        } else if (e.failed !== undefined) {
+            say("Couldn't receive " + e.failed, "The transfer stopped (out of range, or cancelled on the device).")
+        }
+    }
+    Process {
+        id: obex
+        running: Toggles.has("bt-obex")
+        command: ["bt-obex", "agent"]
+        stdinEnabled: true
+        stdout: SplitParser { onRead: line => root.obexLine(line) }
+        onRunningChanged: if (!running && Toggles.has("bt-obex")) obexBack.start()
+    }
+    Timer { id: obexBack; interval: 3000; onTriggered: obex.running = Toggles.has("bt-obex") }
 
     // which device asks: bluetoothctl doesn't say, so the one pairing now, as Bluez knows it
     function device() {

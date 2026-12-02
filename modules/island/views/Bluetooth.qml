@@ -232,6 +232,18 @@ Panel {
                 current: String(Bluez.profiles?.current ?? -1)
                 onPicked: key => Bluez.setProfile(Number(key))
             }
+            // a file to the device: its path, Enter sends it (progress in Activities)
+            SearchBar {
+                visible: Bluez.canSend && (root.selected?.connected ?? false)
+                width: parent.width
+                implicitHeight: 48
+                icon: "upload_file"
+                placeholder: "Send a file: its path (Enter)"
+                fieldSize: Config.body
+                onKey: Engine.key()
+                onAccepted: { if (root.selected) Bluez.sendFile(root.selected, text); text = "" }
+                onEscaped: root.closePanel()
+            }
             // its name here; empty puts back its own
             SearchBar {
                 id: renameField

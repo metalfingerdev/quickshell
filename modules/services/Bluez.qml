@@ -197,6 +197,35 @@ Singleton {
     }
     Process { id: profileSetter; onExited: root.readProfiles(root.profilesFor) }
 
+    // Send a file to a device (bt-obex send: Object Push through obexd), its progress in Activities
+    readonly property bool canSend: Toggles.has("bt-obex")
+    function sendFile(d, path) {
+        const p = String(path ?? "").trim()
+        if (!d || p === "" || sender.running) return
+        sender.label = "Sending " + p.split("/").pop() + " to " + (d.name || d.address)
+        sender.command = ["bt-obex", "send", d.address, p]
+        Activities.start("bt-send", sender.label)
+        sender.running = true
+    }
+    Process {
+        id: sender
+        property string label: ""
+        property string error: ""
+        stdout: SplitParser {
+            onRead: line => {
+                let e
+                try { e = JSON.parse(line) } catch (err) { return }
+                if (e.progress !== undefined && e.size > 0) Activities.progress("bt-send", e.progress / e.size)
+                if (e.error !== undefined) sender.error = String(e.error)
+            }
+        }
+        onRunningChanged: if (running) error = ""
+        onExited: code => {
+            Activities.finish("bt-send", code === 0 ? "done" : "failed")
+            if (code !== 0) { root.failure = "other"; root.lastError = sender.label + ": " + (sender.error || "it stopped") }
+        }
+    }
+
     // Windows' pairings into Linux (nixos-dotfiles' bt-windows-keys, as root through pkexec: the island is the polkit agent),
     // for a machine that dual-boots: a device paired in both then works in both. What it did is said as it said it.
     readonly property bool canUseWindowsKeys: Toggles.has("bt-windows-keys")
