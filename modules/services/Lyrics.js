@@ -7,7 +7,9 @@
 function parse(lrc) {
     const out = []
     for (const raw of String(lrc ?? "").split("\n")) {
-        const stamps = [...raw.matchAll(/\[(\d+):(\d{1,2})(?:[.:](\d{1,3}))?\]/g)]
+        // an exec loop, not matchAll: Qt's engine has no matchAll (engine.test.js), and synced lyrics never parsed there
+        const stamps = [], stamp = /\[(\d+):(\d{1,2})(?:[.:](\d{1,3}))?\]/g
+        for (let m = stamp.exec(raw); m !== null; m = stamp.exec(raw)) stamps.push(m)
         if (stamps.length === 0) continue
         const text = raw.replace(/\[[^\]]*\]/g, "").trim()
         for (const m of stamps) {
