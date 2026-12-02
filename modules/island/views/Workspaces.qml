@@ -111,6 +111,31 @@ Item {
         Engine.closeThen(() => { if (special) Desktops.toggleSpecial(special); Desktops.focus(id) })
     }
     function selectWindow(address) { Engine.closeThen(() => Desktops.focusWindow(address)) }
+
+    // A window from the keyboard: Tab steps through the selected workspace's windows (a ring on its preview), Enter goes to
+    // it, Shift with a digit moves it to that workspace, Delete twice closes it (as a middle click twice does).
+    property string pickedAddress: ""
+    onSelectedIdChanged: pickedAddress = ""
+    function windowsHere() {
+        return Toplevels.inRange(selectedId, selectedId).map(t => Toplevels.addressOf(t)).filter(a => a !== "")
+    }
+    function pickWindow(d) {
+        const all = windowsHere()
+        if (all.length === 0) { pickedAddress = ""; return }
+        const i = all.indexOf(pickedAddress)
+        pickedAddress = all[i < 0 ? (d > 0 ? 0 : all.length - 1) : (i + d + all.length) % all.length]
+    }
+    function pickedPreview() {
+        for (let i = 0; i < previews.count; i++) if (previews.itemAt(i)?.address === pickedAddress) return previews.itemAt(i)
+        return null
+    }
+    function moveWindow(ws) {
+        if (pickedAddress === "") return
+        Desktops.moveWindowToWorkspace(pickedAddress, ws)
+        const a = pickedAddress
+        selectedId = ws                       // the ring goes with it
+        pickedAddress = a
+    }
     function toggleSpecial(name)   { Engine.closeThen(() => Desktops.toggleSpecial(name)) }
     function createSpecial() {
         const name = Desktops.nextSpecialWorkspaceName(specialNames)
@@ -180,9 +205,20 @@ Item {
         focus: true
         Keys.onPressed: event => {
             event.accepted = false                               // unhandled keys go on to ViewLoader
-            if (event.key === Qt.Key_Escape) return
+            if (event.key === Qt.Key_Escape) {
+                if (root.pickedAddress !== "") { root.pickedAddress = ""; event.accepted = true }      // off the window first
+                return
+            }
             Engine.key()
-            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) { root.selectWorkspace(root.selectedId); event.accepted = true }
+            // Shift with a digit: by the key, not its symbol (Shift+1 is "!" on one layout and something else on another)
+            const digit = event.nativeScanCode >= 10 && event.nativeScanCode <= 19 ? (event.nativeScanCode - 9) % 10 || 10 : -1
+            if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) { root.pickWindow(event.key === Qt.Key_Tab ? 1 : -1); event.accepted = true }
+            else if ((event.modifiers & Qt.ShiftModifier) && digit > 0 && root.pickedAddress !== "") { root.moveWindow(digit); event.accepted = true }
+            else if (event.key === Qt.Key_Delete && root.pickedAddress !== "") { root.pickedPreview()?.askClose(); event.accepted = true }
+            else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                if (root.pickedAddress !== "") root.selectWindow(root.pickedAddress); else root.selectWorkspace(root.selectedId)
+                event.accepted = true
+            }
             else if (event.key === Qt.Key_Backspace) { Engine.back(); event.accepted = true }
             else if (root.navigate(event.key)) event.accepted = true
         }
@@ -212,7 +248,7 @@ Item {
         width: content.width
         icon: Config.symbol.overview
         title: "Workspaces"
-        subtitle: "Click to go · drag a window to move it · middle-click closes it"
+        subtitle: "Click to go · drag a window to move it · middle-click twice closes it"
         onBack: Engine.back()
     }
 
@@ -283,6 +319,7 @@ Item {
             z: root.cfg.windowZ
 
             Repeater {
+                id: previews
                 model: ScriptModel { values: Toplevels.inRange(root.minWorkspaceId, root.maxWorkspaceId) }
 
                 delegate: WindowPreview {
@@ -304,6 +341,7 @@ Item {
                     baseZ: root.cfg.windowZ + index
                     recaptureToken: root.recaptureToken
 
+                    picked: address !== "" && address === root.pickedAddress
                     onActivated: address => root.selectWindow(address)
                 }
             }
@@ -345,7 +383,9 @@ Item {
         x: root.pad
         y: root.pad + root.headerH + content.height + Config.spaceM
         width: content.width
-        keys: [["← → ↑ ↓ · H J K L", "select"], ["1–9", "pick one"], ["wheel", "step through all"], ["↵", "go"], ["⌫", "back"], ["Esc", "close"]]
+        keys: root.pickedAddress !== ""
+            ? [["Tab", "next window"], ["↵", "go to it"], ["⇧ 1–9", "move it there"], ["Del Del", "close it"], ["Esc", "back to workspaces"]]
+            : [["← → ↑ ↓ · H J K L", "select"], ["1–9", "pick one"], ["Tab", "its windows"], ["wheel", "step through all"], ["↵", "go"], ["⌫", "back"], ["Esc", "close"]]
     }
 
     // thumbnails dragged out of a special tile live here (the tile clips them)

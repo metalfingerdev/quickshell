@@ -3,6 +3,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import qs.modules.services
+import qs.modules.components
 
 Item {
     id: root
@@ -57,6 +58,17 @@ Item {
 
     property bool hovered: false
     property bool pressed: false
+    // the keyboard is on it (Workspaces' Tab): a ring
+    property bool picked: false
+    // Closing asks twice, a middle click or Delete: one by chance closed a window with no way back
+    property bool closeArmed: false
+    function askClose() {
+        if (!address) return
+        if (closeArmed) { closeArmed = false; Desktops.closeWindow(address); return }
+        closeArmed = true
+        disarmClose.restart()
+    }
+    Timer { id: disarmClose; interval: 3000; onTriggered: root.closeArmed = false }
     property bool dragInProgress: false
     property bool suspendPositionAnimation: false
     property bool initialized: false
@@ -69,9 +81,10 @@ Item {
                                           && (OverviewConfig.includeInactiveMonitorPreviews || onWidgetMonitor)
     readonly property real cornerRadius: OverviewConfig.windowRounding * previewScale
 
-    readonly property string tooltipText: windowData
-        ? `${windowData.title ?? "Unknown"}\n[${windowData.class ?? "unknown"}] ${windowData.xwayland ? "[XWayland] " : ""}`
+    readonly property string tooltipText: closeArmed ? "Again to close it (middle click or Delete)"
+        : windowData ? `${windowData.title ?? "Unknown"}\n[${windowData.class ?? "unknown"}] ${windowData.xwayland ? "[XWayland] " : ""}`
         : ""
+    onCloseArmedChanged: if (hovered && tooltipText.length > 0) tip?.show(root, tooltipText)
 
     readonly property var desktopEntry: {
         DesktopEntries.applications.values          // re-run when the entry index updates
@@ -195,6 +208,17 @@ Item {
         }
     }
 
+    // the keyboard's ring, red while a close waits for its second press
+    Rectangle {
+        visible: root.picked || root.closeArmed
+        anchors.fill: parent
+        radius: root.cornerRadius
+        color: "transparent"
+        border.width: 2
+        border.color: root.closeArmed ? Config.bad : OverviewConfig.colors.accent
+        z: 2
+    }
+
     function drop() {
         if (!dnd || !address) return false
         const targetWorkspace = dnd.targetWorkspace
@@ -293,7 +317,7 @@ Item {
         onClicked: mouse => {
             if (!root.address) return
             if (mouse.button === Qt.LeftButton) root.activated(root.address)
-            else if (mouse.button === Qt.MiddleButton) Desktops.closeWindow(root.address)
+            else if (mouse.button === Qt.MiddleButton) root.askClose()
             mouse.accepted = true
         }
     }
