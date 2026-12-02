@@ -152,7 +152,11 @@ Rectangle {
                     required property var modelData
                     implicitHeight: 36
                     text: modelData.text
-                    onClicked: Notifier.invoke(root.modelData.id, modelData.identifier)
+                    // as press(): in the center the island holds the keyboard, and an action that raises its window would come up unfocused
+                    onClicked: {
+                        const id = root.modelData.id, action = modelData.identifier
+                        if (root.center) Engine.closeThen(() => Notifier.invoke(id, action)); else Notifier.invoke(id, action)
+                    }
                 }
             }
         }
