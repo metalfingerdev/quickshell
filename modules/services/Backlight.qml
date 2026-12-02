@@ -4,10 +4,15 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// sysfs has no change events, so this polls.
+// sysfs has no change events. The brightness keys say so (hypr's binds call `brightness changed` after brightnessctl),
+// so this only polls often while something shows the level (watch), and now and then otherwise, for whatever else
+// changes it (another tool, the firmware).
 // A drag sends many values, so only the newest one waiting runs once the previous brightnessctl call is done.
 Singleton {
     id: root
+
+    property int watchers: 0
+    function watch(on) { watchers = Math.max(0, watchers + (on ? 1 : -1)) }
 
     property string path: ""
     property int max: 0
@@ -40,11 +45,18 @@ Singleton {
     }
 
     Timer {
-        interval: 500
+        interval: root.watchers > 0 ? 500 : 10000
         repeat: true
         running: root.path !== ""
         triggeredOnStart: true
         onTriggered: curFile.reload()     // max_brightness never changes: FileView read it once
+    }
+
+    IpcHandler {
+        target: "brightness"
+
+        // the level changed outside the island (a brightness key): read it now, and the toast shows it
+        function changed(): void { if (root.path !== "") curFile.reload() }
     }
 
     property int wanted: -1

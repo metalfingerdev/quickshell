@@ -32,7 +32,7 @@ for (const m of registry.matchAll(/\{\s*name:\s*"([\w-]+)"(?:,\s*aliases:\s*\[([
 const launchFilters = ["all", "apps", "files", "actions", "clipboard", "emoji"]
 
 const lua = fs.readFileSync(binds, "utf8")
-const calls = [...lua.matchAll(/"(?:quickshell|qs) ipc call (\w+) (\w+)([^"]*)"/g)].map(m => ({ target: m[1], fn: m[2], args: m[3].trim().split(/\s+/).filter(Boolean) }))
+const calls = [...lua.matchAll(/(?:"|&& )(?:quickshell|qs) ipc call (\w+) (\w+)([^"]*)"/g)].map(m => ({ target: m[1], fn: m[2], args: m[3].trim().split(/\s+/).filter(Boolean) }))
 const vars = [...lua.matchAll(/local (\w+)\s*=\s*"(?:quickshell|qs) ipc call (\w+) (\w+)([^"]*)"/g)].map(m => ({ target: m[2], fn: m[3], args: m[4].trim().split(/\s+/).filter(Boolean) }))
 
 test("there are binds to check", () => assert.ok(calls.length + vars.length > 20))
