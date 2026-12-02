@@ -314,8 +314,7 @@ Singleton {
         const all = Array.from(DesktopEntries.applications.values).filter(a => !a.noDisplay)
         const app = all.find(a => a.name.toLowerCase() === q) ?? all.find(a => a.name.toLowerCase().startsWith(q))
         if (!app) return { ok: false, similar: all.filter(a => a.name.toLowerCase().includes(q)).slice(0, 5).map(a => a.name) }
-        if (Toggles.has("uwsm")) Toggles.launch([app.id + ".desktop"])
-        else app.execute()
+        Pins.run(app)           // as the launcher does: a terminal app in a terminal, the rest in a scope of their own
         return { ok: true, name: app.name }
     }
 

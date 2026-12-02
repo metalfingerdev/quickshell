@@ -25,8 +25,7 @@ Singleton {
     // leaves it open.
     function run(app) {
         if (app.runInTerminal) Toggles.launch(Defaults.inTerminal(app.command), app.workingDirectory)      // no terminal: nothing
-        else if (Toggles.has("uwsm")) Toggles.launch([app.id + ".desktop"])
-        else app.execute()
+        else Toggles.launchApp(app)
     }
 
     function has(app) { return list.includes(app.id) }

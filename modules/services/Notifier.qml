@@ -174,7 +174,7 @@ Singleton {
         if (view !== "") { dismiss(id); openView(view); return }
         // an app that isn't running: start it, as clicking its notification is meant to bring it up
         const entry = names.map(n => DesktopEntries.byId(n) ?? DesktopEntries.heuristicLookup(n)).find(e => e) ?? null
-        if (entry) { dismiss(id); entry.execute(); return }
+        if (entry) { dismiss(id); Pins.run(entry); return }        // in a scope of its own, as the launcher starts it
         // nothing to open: it is only dismissed. Said, so a notification that did less than was asked for can be told why
         console.log("Notifier.open: nothing to open for", JSON.stringify(names))
         dismiss(id)

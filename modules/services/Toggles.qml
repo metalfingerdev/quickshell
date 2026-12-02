@@ -15,6 +15,10 @@ Singleton {
 
     property var tools: []
     function has(tool) { return tools.includes(tool) }
+    // Until the probe answers, has() says no to everything: an app started then would have run inside the shell's
+    // service (no uwsm) and closed with it at the next restart. Launches wait for the answer instead.
+    property bool probed: false
+    property var waiting: []
 
     Process {
         running: true
@@ -23,6 +27,10 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 root.tools = text.split("\n").filter(t => t !== "")
+                root.probed = true
+                const run = root.waiting
+                root.waiting = []
+                run.forEach(f => f())
             }
         }
     }
@@ -92,15 +100,33 @@ Singleton {
     }
     Process {
         id: recorder
-        onExited: (code, status) => {
+        onExited: {
             if (root.recordDiscard && root.recordFile !== "")
                 Quickshell.execDetached(["rm", "-f", "--", root.recordFile])
-            else if (root.recordFile !== "") root.lastSaved = root.recordFile
-            if (!root.recordDiscard && root.recordFile !== "" && root.has("notify-send"))
-                Quickshell.execDetached(["notify-send", "-a", "Screen recorder", "-i", "media-record", "Recording saved", root.recordFile])
+            else if (root.recordFile !== "") recordCheck.look(root.recordFile)
             root.recordFile = ""
             root.recordDiscard = false
         }
+    }
+    // A recorder that could not start (no such output, no microphone, a folder it can't make) exits at once and writes
+    // nothing: that is not "saved", and "Last" must not point at a file that isn't there.
+    function kept(ok, file, app, icon, saved) {
+        if (ok) lastSaved = file
+        if (has("notify-send"))
+            Quickshell.execDetached(["notify-send", "-a", app, "-i", icon, ok ? saved : "Nothing was recorded",
+                                     ok ? file : "The recorder stopped before it wrote anything."])
+    }
+    Process {
+        id: recordCheck
+        property string file: ""
+        function look(f) { file = f; command = ["test", "-s", f]; running = true }
+        onExited: code => root.kept(code === 0, file, "Screen recorder", "media-record", "Recording saved")
+    }
+    Process {
+        id: memoCheck
+        property string file: ""
+        function look(f) { file = f; command = ["test", "-s", f]; running = true }
+        onExited: code => root.kept(code === 0, file, "Voice memo", "audio-input-microphone", "Voice memo saved")
     }
     Timer {
         interval: 1000
@@ -137,9 +163,7 @@ Singleton {
         onExited: {
             if (root.memoDiscard && root.memoFile !== "")
                 Quickshell.execDetached(["rm", "-f", "--", root.memoFile])
-            else if (root.memoFile !== "") root.lastSaved = root.memoFile
-            if (!root.memoDiscard && root.memoFile !== "" && root.has("notify-send"))
-                Quickshell.execDetached(["notify-send", "-a", "Voice memo", "-i", "audio-input-microphone", "Voice memo saved", root.memoFile])
+            else if (root.memoFile !== "") memoCheck.look(root.memoFile)
             root.memoDiscard = false
             root.memoFile = ""
         }
@@ -247,7 +271,15 @@ Singleton {
     // properly when it ends. A desktop entry goes by its id: launch(["firefox.desktop"]).
     function launch(command, dir) {
         if (!command || command.length === 0) return
+        if (!probed) { waiting.push(() => launch(command, dir)); return }
         const line = has("uwsm") ? ["uwsm", "app", "--"].concat(command) : command
         Quickshell.execDetached(dir ? { command: line, workingDirectory: dir } : line)
+    }
+    // A desktop entry: by its id through uwsm, or by itself where there is no uwsm (Pins.run adds the terminal ones).
+    function launchApp(app) {
+        if (!app) return
+        if (!probed) { waiting.push(() => launchApp(app)); return }
+        if (has("uwsm")) launch([app.id + ".desktop"])
+        else app.execute()
     }
 }
