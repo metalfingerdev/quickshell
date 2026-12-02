@@ -204,12 +204,11 @@ Panel {
         }
     }
 
-    Label {
+    Note {
         visible: Bluez.lastError !== ""
         width: parent.width
-        leftPadding: Config.spaceM
         text: Bluez.lastError
-        elide: Text.ElideRight
         color: Config.bad
+        font.pixelSize: Config.body
     }
 }

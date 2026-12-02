@@ -166,12 +166,9 @@ Item {
             current: String(Config.chargeLimit)
             onPicked: key => { Config.chargeLimit = Number(key); if (Energy.limited) Energy.setLimit(Config.chargeLimit) }
         }
-        Label {
+        Note {
             visible: Engine.pinned && Energy.limitAvailable
             width: parent.width
-            wrapMode: Text.Wrap
-            color: Config.dim
-            font.pixelSize: Config.small
             text: "Changing it asks for your password. Many laptops forget the limit when they restart; a service (TLP, or a systemd unit) keeps it."
         }
 

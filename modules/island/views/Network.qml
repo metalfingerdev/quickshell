@@ -459,12 +459,11 @@ Panel {
         }
     }
 
-    Label {
+    Note {
         visible: Net.lastError !== ""
         width: parent.width
-        leftPadding: Config.spaceM
         text: Net.lastError
-        elide: Text.ElideRight
         color: Config.bad
+        font.pixelSize: Config.body
     }
 }

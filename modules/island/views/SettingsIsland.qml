@@ -139,11 +139,9 @@ Item {
                 onBackspaceEmpty: Engine.back()
                 onAccepted: Weather.search(text)
             }
-            Label {
+            Note {
                 width: parent.width
-                wrapMode: Text.Wrap
                 color: Weather.notFound !== "" ? Config.bad : Config.dim
-                font.pixelSize: Config.small
                 text: Weather.searching !== "" ? "Looking for " + Weather.searching + "…"
                     : Weather.notFound !== "" ? "No place called " + Weather.notFound
                     : Weather.placed ? (Weather.label || Weather.name) + ". Empty it and press Enter to forget it."

@@ -46,24 +46,20 @@ Item {
         }
 
         // what is being asked, by its name in polkit (what the policy file calls it), and as whom: to know a real request
-        Label {
+        Note {
             visible: text !== ""
             width: parent.width
             wrapMode: Text.WrapAnywhere
-            textFormat: Text.PlainText
-            color: Config.dim
             font.family: Config.mono
-            font.pixelSize: Config.small
             text: (root.flow?.actionId ?? "") + (root.who !== "" ? "\nas " + root.who : "")
         }
 
-        Label {
+        Note {
             visible: text !== ""
             width: parent.width
-            wrapMode: Text.Wrap
-            textFormat: Text.PlainText
             text: root.flow ? root.flow.supplementaryMessage : ""
             color: root.flow?.supplementaryIsError ? Config.bad : Config.dim
+            font.pixelSize: Config.body
         }
 
         SearchBar {
@@ -87,10 +83,10 @@ Item {
                 function onIsResponseRequiredChanged() { password.text = "" }
             }
         }
-        Label {
+        Note {
             visible: !password.visible
             text: "Waiting for the check to finish…"
-            color: Config.dim
+            font.pixelSize: Config.body
         }
 
         Row {

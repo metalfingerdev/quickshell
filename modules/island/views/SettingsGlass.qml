@@ -74,12 +74,9 @@ Item {
                     current: Glass.preset
                     onPicked: key => Glass.preset = key
                 }
-                Label {
+                Note {
                     width: parent.width
-                    wrapMode: Text.Wrap
                     text: !Glass.available ? "Liquid glass is the hyprglass plugin, which isn't loaded for this Hyprland: Hyprland's blur draws everything." : root.liquid ? "The look is where liquid glass starts; everything below changes it, for the island and the windows apart." : "Hyprland's blur. It has one blur for everything, so the island's follows the windows'."
-                    color: Config.dim
-                    font.pixelSize: Config.small
                 }
             }
 
@@ -118,12 +115,9 @@ Item {
                     onMoved: v => Config.shadowStrength = Math.round(v * 100) / 100
                 }
                 GlassAmounts { which: "island"; visible: root.liquid }
-                Label {
+                Note {
                     width: parent.width
-                    wrapMode: Text.Wrap
                     text: "At 0% the island still holds its shape, so the glass and the blur stay; only its own colour is gone."
-                    color: Config.dim
-                    font.pixelSize: Config.small
                 }
             }
 
@@ -167,12 +161,9 @@ Item {
                     onCommitted: v => root.setHl("decoration:blur:contrast", Math.round(v * 200) / 100)
                 }
                 GlassAmounts { which: "windows"; visible: root.liquid }
-                Label {
+                Note {
                     width: parent.width
-                    wrapMode: Text.Wrap
                     text: "Video players, Firefox and qimgv stay opaque (hypr/modules/rules.lua), so opacity doesn't show on them."
-                    color: Config.dim
-                    font.pixelSize: Config.small
                 }
             }
 

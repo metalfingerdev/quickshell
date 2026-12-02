@@ -31,6 +31,7 @@ EyedropButton 1.0 EyedropButton.qml
 Motion       1.0 Motion.qml
 Label        1.0 Label.qml
 SectionLabel 1.0 SectionLabel.qml
+Note         1.0 Note.qml
 ClickArea    1.0 ClickArea.qml
 CoverImage   1.0 CoverImage.qml
 Store        1.0 Store.qml

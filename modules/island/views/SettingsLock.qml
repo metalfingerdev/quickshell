@@ -123,13 +123,10 @@ Item {
                     onClicked: { root.pathError = ""; LockConfig.greeterImage = LockConfig.image }
                 }
             }
-            Label {
+            Note {
                 visible: LockConfig.greeterAvailable
                 width: parent.width
-                wrapMode: Text.Wrap
                 text: "The lock button takes the lock screen's picture. The profile picture is the same one on both screens. Both are copied for the login screen, which can't open your home."
-                color: Config.dim
-                font.pixelSize: Config.small
             }
 
             SectionLabel { text: "Who"; topPadding: Config.spaceS }

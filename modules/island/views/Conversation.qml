@@ -629,12 +629,10 @@ Item {
             }
 
             // quiet unless something is wrong or in progress
-            Label {
+            Note {
                 visible: text !== ""
                 width: parent.width
-                wrapMode: Text.Wrap
                 horizontalAlignment: Text.AlignHCenter
-                font.pixelSize: Config.small
                 color: Agent.trouble !== "" || !Agent.reachable || (Agent.ready && Agent.inUse === "") ? Config.bad : Config.dim
                 text: Agent.trouble !== "" ? Agent.trouble
                     : !Agent.ready ? "Starting the agent…"

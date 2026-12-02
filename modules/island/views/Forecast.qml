@@ -44,8 +44,18 @@ Panel {
         onAction: Weather.read()
     }
 
-    Row {
+    // now, on a tile of its own: nothing sits on the bare glass
+    Rectangle {
         visible: Weather.current
+        width: parent.width
+        height: now.implicitHeight + 2 * Config.spaceL
+        radius: Config.cardRadius
+        color: Config.tile
+
+    Row {
+        id: now
+        x: Config.spaceL
+        anchors.verticalCenter: parent.verticalCenter
         spacing: Config.spaceL
 
         Icon {
@@ -66,6 +76,7 @@ Panel {
                 color: Config.dim
             }
         }
+    }
     }
 
     Column {

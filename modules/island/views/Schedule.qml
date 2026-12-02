@@ -50,7 +50,8 @@ Panel {
         visible: !Calendar.any
         icon: "event_busy"
         title: "No calendar set up"
-        hint: "List iCal sources in ~/.config/island/calendars.json and they show here."
+        // the address is a secret: it goes in on stdin, in a terminal, never through the shell (calendars.py)
+        hint: "In a terminal, run calendar add and paste the calendar's secret iCal address."
     }
 
     EmptyState {
