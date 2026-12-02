@@ -109,6 +109,8 @@ Singleton {
     }
     // a stale pairing waits to be acted on; the rest go after a while
     Timer { running: root.lastError !== "" && root.failure !== "keys" && root.failure !== "code"; interval: 12000; onTriggered: root.clearError() }
+    // the device being paired from here, for the agent (bluetoothctl doesn't say who asks)
+    readonly property string pairingAddress: caller.running && caller.method === "Pair" ? caller.address : ""
     function byAddress(a) { return adapter ? Array.from(adapter.devices.values).find(d => d.address === a) ?? null : null }
     // what the error line offers, by its kind
     function fix() {

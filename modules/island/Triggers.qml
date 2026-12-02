@@ -69,6 +69,12 @@ Scope {
         function onAsked() { Engine.alert(Engine.View.Auth, Registry.priority(Engine.View.Auth), true) }
         function onEnded() { if (Engine.view === Engine.View.Auth) Engine.close() }
     }
+    // a Bluetooth device asks something while pairing (BtAgent): the question comes up, and goes when it's answered or withdrawn
+    Connections {
+        target: BtAgent
+        function onAsked() { Engine.alert(Engine.View.Pair, Registry.priority(Engine.View.Pair), true) }
+        function onEnded() { if (Engine.view === Engine.View.Pair) Engine.close() }
+    }
     // the agent is about to use the screen: the island steps aside first
     Connections {
         target: Agent

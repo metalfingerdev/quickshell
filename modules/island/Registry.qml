@@ -57,6 +57,8 @@ QtObject {
         { name: "shortcuts", aliases: ["keys", "keybinds", "binds"], priority: 2, timeout: 0, view: Engine.View.Shortcuts, url: Qt.resolvedUrl("views/Shortcuts.qml") },
         // a program asking for root (polkit): above every view but a critical alert, and it stays until answered
         { name: "auth", priority: 3, timeout: 0, view: Engine.View.Auth, url: Qt.resolvedUrl("views/Auth.qml"), queue: true },
+        // what a Bluetooth device asks while pairing (BtAgent): above every view but a critical alert, until answered
+        { name: "pair", priority: 3, timeout: 0, view: Engine.View.Pair, url: Qt.resolvedUrl("views/PairPrompt.qml"), queue: true },
         { name: "record", aliases: ["recording", "recorder", "capture"], priority: 2, timeout: 0, view: Engine.View.Record, url: Qt.resolvedUrl("views/Record.qml") },
         // `opens`: a click on the toast opens this instead of pinning the toast
         { name: "switcher",   priority: 1, timeout: 1200, view: Engine.View.Switcher,   url: Qt.resolvedUrl("views/Switcher.qml"), queue: false,

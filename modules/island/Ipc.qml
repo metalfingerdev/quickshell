@@ -14,6 +14,7 @@ IpcHandler {
         const e = Registry.byName(name)
         if (!e) return Registry.unknown(name)
         if (e.view === Engine.View.Auth && !Auth.active) return "nothing is asking for a password"
+        if (e.view === Engine.View.Pair && !BtAgent.asking) return "no Bluetooth device is asking anything"
         Engine.open(e.view)
         return ""
     }
@@ -52,6 +53,7 @@ IpcHandler {
         const e = Registry.byName(name)
         if (!e) return Registry.unknown(name)
         if (e.view === Engine.View.Auth && !Auth.active) return "nothing is asking for a password"
+        if (e.view === Engine.View.Pair && !BtAgent.asking) return "no Bluetooth device is asking anything"
         Engine.alert(e.view)
         return ""
     }

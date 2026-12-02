@@ -53,7 +53,8 @@ QtObject {
         Shortcuts,
         Auth,
         Record,
-        SettingsApps            // last: a view added in the middle renumbers the rest
+        SettingsApps,
+        Pair                    // last: a view added in the middle renumbers the rest
     }
 
     readonly property int restView: Engine.View.Compact

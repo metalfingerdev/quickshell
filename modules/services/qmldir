@@ -30,3 +30,4 @@ singleton Defaults   1.0 Defaults.qml
 singleton Lyrics     1.0 Lyrics.qml
 singleton Prefs     1.0 Prefs.qml
 singleton Auth       1.0 Auth.qml
+singleton BtAgent    1.0 BtAgent.qml
