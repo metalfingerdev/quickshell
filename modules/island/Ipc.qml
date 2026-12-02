@@ -126,7 +126,8 @@ IpcHandler {
             view: Registry.name(s.view),
             queued: s.queued < 0 ? null : Registry.name(s.queued),
             history: s.history.map(h => Object.assign({}, h, { view: Registry.name(h.view) })),
-            screen: Engine.activeScreen
+            screen: Engine.activeScreen,
+            hasKeyboard: Engine.hasKeyboard          // whether the island's window really has the keyboard now
         }), null, 2)
     }
 
