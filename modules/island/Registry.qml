@@ -68,6 +68,9 @@ QtObject {
     function get(view) { return typeof view === "number" ? entries.find(e => e.view === view) || null : null }
     // for a script that named a view that is not one (island open, alert, cycle): what it can name
     function unknown(name) { return "unknown view: " + name + " (" + entries.map(e => e.name).join(", ") + ")" }
+    // what an IPC setter answers to a value it refuses, so a script can tell a typo from success. Here, not in Ipc.qml:
+    // every function and property of an IpcHandler is taken for a command
+    function wrong(what, value, allowed) { return "unknown " + what + ": " + value + " (" + allowed.join(", ") + ")" }
     function byName(name)    { return entries.find(e => e.name === name || (e.aliases ?? []).includes(name)) || null }
     function priority(view, critical) {
         const e = get(view)

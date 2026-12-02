@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 
 // A row of things that scrolls sideways, as the iOS ones do: no bar, the ends fade out only where there is
 // more to see, the wheel scrolls it, and it settles on a whole item (`step` wide). Whatever takes focus
@@ -10,6 +9,8 @@ Item {
     property alias spacing: row.spacing
     property real step: 0                  // item width + spacing; 0 = no settling
     property real fade: 28
+    // what it sits on: the fades go from clear to this (a Card's tile, where it is used)
+    property color fadeColor: Config.tile
     readonly property real inset: 3        // room for a focus ring, which the clip would cut
 
     implicitHeight: row.implicitHeight + 2 * inset
@@ -61,9 +62,9 @@ Item {
             }
         }
         Connections {
-            target: Window.window
+            target: root.Window.window          // the attached Window of an item: a Connections has none
             function onActiveFocusItemChanged() {
-                let f = Window.window?.activeFocusItem
+                let f = root.Window.window?.activeFocusItem
                 for (let i = 0; f && i < 12; i++, f = f.parent) {
                     if (f.parent === row) { root.reveal(f); return }
                 }
@@ -71,31 +72,24 @@ Item {
         }
     }
 
-    layer.enabled: leftFade > 0 || rightFade > 0
-    layer.effect: MultiEffect { maskEnabled: true; maskSource: mask }
-
-    // opaque where it shows, fading to nothing at an end that has more beyond it
-    Item {
-        id: mask
-        visible: false
-        layer.enabled: true
-        width: root.width; height: root.height
-        Rectangle {
-            width: root.leftFade; height: parent.height
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: "#00000000" }
-                GradientStop { position: 1; color: "#ff000000" }
-            }
+    // The ends fade where there is more beyond them: a strip over each, from clear to what it sits on. Not a layer
+    // masked with MultiEffect, as it was: that resized itself without end as Theme loaded and took the shell down.
+    Rectangle {
+        visible: root.leftFade > 0
+        width: root.leftFade; height: root.height
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: root.fadeColor }
+            GradientStop { position: 1; color: Qt.rgba(root.fadeColor.r, root.fadeColor.g, root.fadeColor.b, 0) }
         }
-        Rectangle { x: root.leftFade; width: parent.width - root.leftFade - root.rightFade; height: parent.height; color: "black" }
-        Rectangle {
-            x: parent.width - root.rightFade; width: root.rightFade; height: parent.height
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: "#ff000000" }
-                GradientStop { position: 1; color: "#00000000" }
-            }
+    }
+    Rectangle {
+        visible: root.rightFade > 0
+        x: root.width - width; width: root.rightFade; height: root.height
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: Qt.rgba(root.fadeColor.r, root.fadeColor.g, root.fadeColor.b, 0) }
+            GradientStop { position: 1; color: root.fadeColor }
         }
     }
 }

@@ -17,7 +17,7 @@ const ALLOW = {
     "components/Config.qml":      { rules: ["hex", "duration"], reason: "the palettes and the tokens themselves" },
     "components/ColourMap.qml":   { rules: ["hex"], reason: "the picker's own white/black gradients" },
     "components/HueStrip.qml":    { rules: ["hex"], reason: "the hue gradient: the pure colours of the wheel" },
-    "components/HScroll.qml":    { rules: ["hex"], reason: "an alpha mask for the edge fades: only its opacity is used, never drawn" },
+
     "components/Knob.qml":        { rules: ["hex"], reason: "a white handle with a black shadow, on any palette" },
     "components/Swatch.qml":      { rules: ["hex"], reason: "black or white ink picked for contrast on an arbitrary swatch" },
     "island/Debug.qml":           { rules: ["hex", "spacing"], reason: "the debug overlay: off by default, fixed colours that read over anything" },

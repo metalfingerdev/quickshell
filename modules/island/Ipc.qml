@@ -32,14 +32,12 @@ IpcHandler {
     // Already open, it switches there.
     function launch(filter: string): string {
         const filters = ["all", "apps", "files", "actions", "clipboard", "emoji"]
-        if (!filters.includes(filter)) return wrong("filter", filter, filters)
+        if (!filters.includes(filter)) return Registry.wrong("filter", filter, filters)
         Engine.launcherFilter = filter
         if (Engine.pinned && Engine.view === Engine.View.Launcher) Engine.launcherAsked(filter)
         else Engine.open(Engine.View.Launcher)
         return ""
     }
-    // what a setter answers to a value it refuses, so a script can tell a typo from success
-    function wrong(what, value, allowed) { return "unknown " + what + ": " + value + " (" + allowed.join(", ") + ")" }
 
     // Held, as Alt+Tab is: the first press opens the view, each one after moves on (1, or -1 for the
     // one before), and letting go of Super picks what was reached (Held.qml)
@@ -62,7 +60,7 @@ IpcHandler {
     function togglePeek(): void   { Engine.togglePeek() }
 
     function screen(name: string): string {
-        if (!Engine.screens().includes(name)) return wrong("screen", name, Engine.screens())
+        if (!Engine.screens().includes(name)) return Registry.wrong("screen", name, Engine.screens())
         Engine.setScreen(name)
         return ""
     }
@@ -77,14 +75,14 @@ IpcHandler {
     function autohide(on: bool): void { Engine.setAutoHide(on) }
     function toggleAutohide(): void   { Engine.setAutoHide(!Engine.autoHideSetting) }
     function palette(name: string): string {
-        if (Config.palettes[name] === undefined) return wrong("palette", name, Config.names)
+        if (Config.palettes[name] === undefined) return Registry.wrong("palette", name, Config.names)
         Config.name = name
         Config.source = "preset"
         return ""
     }
     function colours(source: string): string {
         const sources = ["preset", "accent", "wallpaper"]
-        if (!sources.includes(source)) return wrong("source", source, sources)
+        if (!sources.includes(source)) return Registry.wrong("source", source, sources)
         Config.source = source
         return ""
     }
@@ -101,19 +99,19 @@ IpcHandler {
     function tint(percent: int): void    { Config.setTintFor(Config.dark, Math.max(0, Math.min(1, percent / 100))) }
     function surface(degrees: int): void { Config.setSurfaceHueFor(Config.dark, (((degrees % 360) + 360) % 360) / 360) }
     function mode(name: string): string {
-        if (name !== "dark" && name !== "light") return wrong("mode", name, ["dark", "light"])
+        if (name !== "dark" && name !== "light") return Registry.wrong("mode", name, ["dark", "light"])
         Config.setDark(name === "dark")
         return ""
     }
     function size(percent: int): void    { Config.scale = Math.max(0.8, Math.min(1.4, percent / 100)) }
     function palettes(): string          { return Config.names.join("\n") }
     function style(name: string): string {
-        if (name !== "pill" && name !== "notch") return wrong("style", name, ["pill", "notch"])
+        if (name !== "pill" && name !== "notch") return Registry.wrong("style", name, ["pill", "notch"])
         Config.style = name
         return ""
     }
     function handle(name: string): string {
-        if (name !== "strip" && name !== "none") return wrong("handle", name, ["strip", "none"])
+        if (name !== "strip" && name !== "none") return Registry.wrong("handle", name, ["strip", "none"])
         Config.handle = name
         return ""
     }
