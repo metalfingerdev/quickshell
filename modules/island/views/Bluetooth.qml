@@ -61,7 +61,9 @@ Panel {
         }
     ]
     spacing: Config.spaceL
-    keys: [["1–9", "a device"], ["B", "Bluetooth on/off"], ["S", "search"], ["T", "manager"], ["⌫", "back"], ["Esc", root.selected ? "close the panel" : "close"]]
+    keys: [["1–9", "a device"], ["B", "Bluetooth on/off"], ["S", "search"], ["T", "manager"]]
+        .concat(Bluez.fixLabel !== "" ? [["P", Bluez.fixLabel.toLowerCase()]] : [], root.selected ? [["R", "pair again"]] : [],
+                [["⌫", "back"], ["Esc", root.selected ? "close the panel" : "close"]])
 
     ListSection {
         ListEntry {
@@ -199,16 +201,42 @@ Panel {
                         Bluez.forget(d)
                     }
                 }
+                // a pairing that went stale (paired again in Windows or on a phone): forget it and pair it anew
+                Pill {
+                    implicitHeight: 52
+                    kind: "tonal"
+                    icon: "sync"
+                    text: "Pair again"
+                    shortcut: "r"
+                    onClicked: { const d = root.selected; root.closePanel(); Bluez.repair(d) }
+                }
                 Pill { implicitHeight: 52; kind: "text"; text: "Close"; onClicked: root.closePanel() }
             }
         }
     }
 
-    Note {
+    // What went wrong, in BlueZ's own reason (BtError.js), and the one thing that fixes it where there is one: Pair again
+    // for a stale pairing, Turn on, Try again
+    Row {
         visible: Bluez.lastError !== ""
         width: parent.width
-        text: Bluez.lastError
-        color: Config.bad
-        font.pixelSize: Config.body
+        spacing: Config.spaceS
+        Note {
+            width: parent.width - (fixPill.visible ? fixPill.width + parent.spacing : 0)
+            anchors.verticalCenter: parent.verticalCenter
+            text: Bluez.lastError
+            color: Config.bad
+            font.pixelSize: Config.body
+        }
+        Pill {
+            id: fixPill
+            visible: Bluez.fixLabel !== ""
+            anchors.verticalCenter: parent.verticalCenter
+            implicitHeight: 44
+            kind: "filled"
+            text: Bluez.fixLabel
+            shortcut: "p"
+            onClicked: Bluez.fix()
+        }
     }
 }

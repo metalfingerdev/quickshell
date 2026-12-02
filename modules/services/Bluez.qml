@@ -3,7 +3,9 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
+import Quickshell.Io
 import qs.modules.components
+import "BtError.js" as BtError
 
 // Devices discovery found that have no name of their own (just an address) are left out.
 Singleton {
@@ -43,6 +45,7 @@ Singleton {
         if (!enabled) return "Off"
         if (connected.length === 1) return connected[0].name
         if (connected.length > 1) return connected.length + " devices connected"
+        if (repairing) return "Pairing again: put " + repairing.name + " in pairing mode"
         return scanning ? "Searching…" : "Not connected"
     }
 
@@ -56,53 +59,109 @@ Singleton {
     }
 
     function busy(d) { return d.pairing || d.state === BluetoothDeviceState.Connecting
-                                        || d.state === BluetoothDeviceState.Disconnecting }
+                                        || d.state === BluetoothDeviceState.Disconnecting || (caller.running && caller.address === d.address) }
     function activate(d) {
         if (d.pairing) { d.cancelPair(); return }                  // a second click gives up on a pairing that does not finish
         if (busy(d)) return
-        lastError = ""
-        if (d.connected) d.disconnect()
-        else if (d.paired) tryConnect(d)
+        clearError()
+        if (d.connected) call(d, "Disconnect")
+        else if (d.paired) call(d, "Connect")
         else pair(d)
     }
-    function forget(d) { if (pending === d) pending = null; if (attempt === d) attempt = null; d.forget() }
+    function forget(d) {
+        if (failedAddress === d.address) clearError()
+        d.forget()
+    }
 
-    // A connection that starts and ends disconnected did not work: say so (BlueZ's own reason is not passed on).
+    // Connect, Disconnect and Pair go to BlueZ over D-Bus (dbus-send), not through Quickshell's methods, which drop BlueZ's
+    // answer: the reason a connection failed comes back ("Error org.bluez.Error.Failed: br-connection-key-missing") and is
+    // said in words (BtError.js). The state shown still comes from Quickshell's live properties. One call at a time.
     property string lastError: ""
-    property var attempt: null
-    property bool attemptSeen: false
-    function tryConnect(d) { attempt = d; attemptSeen = false; d.connect() }
-    Connections {
-        target: root.attempt
-        function onStateChanged() {
-            const d = root.attempt
-            if (!d) return
-            if (d.state === BluetoothDeviceState.Connecting) root.attemptSeen = true
-            else if (d.connected) root.attempt = null
-            else if (root.attemptSeen && d.state === BluetoothDeviceState.Disconnected) {
-                root.lastError = (d.name || d.address) + ": couldn't connect. Is it on and in range?"
-                root.attempt = null
+    property string failure: ""            // BtError's kind: what the view offers to do about it
+    property string failedAddress: ""
+    function clearError() { lastError = ""; failure = ""; failedAddress = "" }
+    function call(d, method) {
+        if (caller.running || !d?.dbusPath) return
+        caller.address = d.address
+        caller.name = d.name || d.address
+        caller.method = method
+        caller.command = ["dbus-send", "--system", "--print-reply", "--reply-timeout=40000", "--dest=org.bluez",
+                          String(d.dbusPath), "org.bluez.Device1." + method]
+        caller.running = true
+    }
+    Process {
+        id: caller
+        property string address: ""
+        property string name: ""
+        property string method: ""
+        stderr: StdioCollector { id: callerErr }
+        onExited: code => {
+            if (code === 0) {
+                if (method === "Pair") root.paired(address)
+                return
             }
+            const k = BtError.kind(callerErr.text)
+            if (k === "busy" || k === "connected") return            // under way, or done: nothing to say
+            root.failure = k
+            root.failedAddress = address
+            root.lastError = BtError.sentence(k, name, BtError.said(callerErr.text))
         }
     }
-    Timer { running: root.lastError !== ""; interval: 6000; onTriggered: root.lastError = "" }
+    // a stale pairing waits to be acted on; the rest go after a while
+    Timer { running: root.lastError !== "" && root.failure !== "keys" && root.failure !== "code"; interval: 12000; onTriggered: root.clearError() }
+    function byAddress(a) { return adapter ? Array.from(adapter.devices.values).find(d => d.address === a) ?? null : null }
+    // what the error line offers, by its kind
+    function fix() {
+        const d = byAddress(failedAddress)
+        if (failure === "off") { setEnabled(true); clearError(); return }
+        if (!d) { clearError(); return }
+        if (failure === "keys" || failure === "code") repair(d)
+        else { clearError(); call(d, d.paired ? "Connect" : "Pair") }
+    }
+    readonly property string fixLabel: failure === "off" ? "Turn on" : failure === "keys" || failure === "code" ? "Pair again" : failure !== "" ? "Try again" : ""
 
-    // A device is trusted (so it may reconnect by itself) only once it has paired: trusting one that is only
-    // asking to pair would let it in before you said yes. Then it is connected.
-    property var pending: null
-    function pair(d) { pending = d; d.pair() }
-    Connections {
-        target: root.pending
-        function onPairedChanged() {
-            if (root.pending.paired) { root.pending.trusted = true; root.pending.connect() }
-            root.pending = null
+    // Pairing; once it has paired it is trusted (so it may come back by itself) and connected. Trusting one that is only
+    // asking to pair would let it in before you said yes.
+    function pair(d) { call(d, "Pair") }
+    function paired(address) {
+        const d = byAddress(address)
+        if (!d) return
+        d.trusted = true
+        call(d, "Connect")
+    }
+
+    // Pair again: the pairing went stale (the device was paired elsewhere, Windows or a phone, and forgot this one). It is
+    // forgotten, searched for, and paired as soon as it shows up again, in its pairing mode. 45 s, the search's own length.
+    property var repairing: null           // { address, name }
+    function repair(d) {
+        repairing = { address: d.address, name: d.name || d.address }
+        clearError()
+        d.forget()
+        scan(true)
+        repairGiveUp.restart()
+    }
+    Timer {
+        id: repairGiveUp
+        interval: 45000
+        onTriggered: {
+            if (!root.repairing) return
+            root.lastError = root.repairing.name + " didn't show up. Put it in pairing mode, then Pair again."
+            root.failure = "other"
+            root.repairing = null
         }
-        function onPairingChanged() {                       // gave up or was refused
-            if (!root.pending.pairing && !root.pending.paired) root.pending = null
-        }
+    }
+    onDevicesChanged: {
+        if (!repairing || caller.running) return
+        const d = byAddress(repairing.address)
+        if (!d || d.paired) return
+        repairing = null
+        repairGiveUp.stop()
+        pair(d)
     }
 
     function status(d) {
+        if (caller.running && caller.address === d.address)
+            return caller.method === "Pair" ? "Pairing…" : caller.method === "Disconnect" ? "Disconnecting…" : "Connecting…"
         if (d.pairing) return "Pairing…"
         if (d.state === BluetoothDeviceState.Connecting) return "Connecting…"
         if (d.state === BluetoothDeviceState.Disconnecting) return "Disconnecting…"
