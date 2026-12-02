@@ -127,6 +127,11 @@ Scope {
     }
 
     Connections {
+        target: Notifier
+        function onOpenView(name) { const e = Registry.byName(name); if (e) Engine.open(e.view) }
+    }
+
+    Connections {
         target: Activities
         function onEnded(ok) {
             root.alert(Engine.View.Activity)

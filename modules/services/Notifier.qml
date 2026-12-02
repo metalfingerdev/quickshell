@@ -8,6 +8,7 @@ import Quickshell.Services.Notifications
 import qs.modules.components
 import "NotifyRate.js" as Rate
 import "NotifyMatch.js" as Match
+import "NotifyRoute.js" as Route
 
 // Behaves like dunst, down to keeping what timed out or was closed in `items` (dunst's history, our
 // center) until dismissed. An item's text, icons and actions are read live from its `ref`.
@@ -156,6 +157,7 @@ Singleton {
 
     // Take the person to the app that sent it: its default action if it has one, else its window (the
     // app's id is the desktop-entry hint, or failing that its name). Done with it afterwards.
+    signal openView(string name)     // Triggers opens it (the island's Registry name)
     function open(id) {
         const i = find(id)
         if (!i) return
@@ -167,6 +169,12 @@ Singleton {
         if (address) Desktops.focusWindow(address)
         else if (win) win.activate()
         if (Array.from(i.ref.actions).some(a => a.identifier === "default")) { invoke(id, "default"); return }
+        // the island's own (a saved recording, a power error) has no window: it opens its view
+        const view = Route.viewForApp(i.ref.appName)
+        if (view !== "") { dismiss(id); openView(view); return }
+        // an app that isn't running: start it, as clicking its notification is meant to bring it up
+        const entry = names.map(n => DesktopEntries.byId(n) ?? DesktopEntries.heuristicLookup(n)).find(e => e) ?? null
+        if (entry) { dismiss(id); entry.execute(); return }
         // nothing to open: it is only dismissed. Said, so a notification that did less than was asked for can be told why
         console.log("Notifier.open: nothing to open for", JSON.stringify(names))
         dismiss(id)

@@ -1,6 +1,8 @@
 import QtQuick
+import qs.modules.island
 import qs.modules.components
 import qs.modules.services
+import "../services/NotifyRoute.js" as Route
 
 // Every activity under way (a download, or any `qs ipc call activity …`), each with how far it is:
 // Compact has room for the first one's name alone. After Nihil-Shell's downloads in the dashboard.
@@ -28,10 +30,19 @@ Rectangle {
                 readonly property bool known: modelData.fraction >= 0
                 width: list.width
                 spacing: Config.spaceS
+                readonly property var target: Registry.byName(Route.viewForJob(modelData.id))
 
                 Item {
                     width: parent.width
                     height: 20
+
+                    // a job that belongs to a view opens it
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: job.target !== null
+                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: Engine.open(job.target.view)
+                    }
 
                     Icon {
                         id: glyph

@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.modules.island
 import qs.modules.components
 import qs.modules.services
+import "../../services/NotifyRoute.js" as Route
 
 // As a toast: the activity that just ended, done or failed. Pinned (a click on the toast, or
 // `qs ipc call island open activity`): every activity running now, with how far it has got.
@@ -118,6 +119,7 @@ Item {
                         Accessible.name: "Stop showing " + modelData.label
                         onClicked: Activities.finish(modelData.id, "quiet")
                     }
+                    onClicked: { const e = Registry.byName(Route.viewForJob(modelData.id)); if (e) Engine.open(e.view) }
                 }
             }
         }
