@@ -114,6 +114,7 @@ FocusScope {
         }
 
         Text {
+            textFormat: Text.PlainText
             visible: field.text === ""
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width

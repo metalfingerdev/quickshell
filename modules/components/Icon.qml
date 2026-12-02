@@ -2,6 +2,7 @@ import QtQuick
 
 // By ligature name: https://fonts.google.com/icons
 Text {
+    textFormat: Text.PlainText
     property string name: ""
     property real size: 18
     property bool filled: false

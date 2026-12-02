@@ -10,7 +10,7 @@ Item {
     property real tileHeight: 0
     property real fallbackTileWidth: 0
     property real previewScale: 0.16
-    property real spacing: 5
+    property real spacing: 4
     property var monitorData: null
     property int monitorId: 0
     property QtObject dnd: null
@@ -68,6 +68,7 @@ Item {
         }
 
         Text {
+            textFormat: Text.PlainText
             x: root.padding
             y: root.padding
             text: "Special Workspaces"
@@ -130,6 +131,7 @@ Item {
             }
 
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: root.createHover ? "Release" : "+"
                 font.pixelSize: Math.round(root.createHover ? Math.max(11, createTile.height * 0.22)

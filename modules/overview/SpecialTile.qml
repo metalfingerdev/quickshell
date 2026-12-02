@@ -48,6 +48,7 @@ Rectangle {
     }
 
     Text {
+        textFormat: Text.PlainText
         anchors.centerIn: parent
         visible: !root.hasGeometry
         width: parent.width - 8

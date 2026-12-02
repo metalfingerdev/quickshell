@@ -17,7 +17,7 @@ Singleton {
     property bool orderBottomUp: false
     property bool useWorkspaceMap: false      // per-monitor workspace offset (workspaceMap[monitorId])
     property var workspaceMap: [0, 10]
-    property int workspaceSpacing: 5
+    property int workspaceSpacing: 4
     property int padding: 12
     property real workspaceNumberBaseSize: 250
 
@@ -52,8 +52,8 @@ Singleton {
     property real windowRounding: 18
     property real normalRounding: 17
     property int fontSmall: 15
-    property int moveFastMs: 200
-    property int moveEnterMs: 400
+    property int moveFastMs: Config.reduceMotion ? 0 : 200
+    property int moveEnterMs: Config.reduceMotion ? 0 : 400
 
     readonly property int windowZ: 1
     readonly property int dragZ: 99999

@@ -91,6 +91,7 @@ Rectangle {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     visible: input.text === "" && input.preeditText === ""
                     text: root.placeholder
                     color: Config.dim

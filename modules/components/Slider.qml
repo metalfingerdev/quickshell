@@ -97,6 +97,7 @@ Item {
             clip: true
 
             Text {
+                textFormat: Text.PlainText
                 visible: name.visible
                 x: name.x
                 y: name.y
@@ -107,6 +108,7 @@ Item {
                 font: name.font
             }
             Text {
+                textFormat: Text.PlainText
                 x: amount.x
                 y: amount.y
                 text: amount.text

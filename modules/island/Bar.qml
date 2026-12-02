@@ -236,7 +236,7 @@ Scope {
             Behavior on lift    { Motion {} }
             Behavior on blur    { Motion {} }
             Behavior on color   { ColorAnimation { duration: Config.motionMs } }
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+            Behavior on opacity { NumberAnimation { duration: Config.durationMedium } }
         }
     }
 
@@ -360,7 +360,7 @@ Scope {
             Rectangle {
                 anchors.fill: parent
                 visible: root.debug
-                color: '#338aff30'
+                color: Qt.rgba(Config.primary.r, Config.primary.g, Config.primary.b, 0.2)
             }
         }
 
@@ -424,7 +424,7 @@ Scope {
             Item {
                 anchors.fill: parent
                 opacity: Engine.hidden || root.covering ? 0 : 1
-                Behavior on opacity { NumberAnimation { duration: 150 } }
+                Behavior on opacity { NumberAnimation { duration: Config.durationMedium } }
 
                 // The view always has its FINAL size, even while the surface is still smaller.
                 // Inactive screens load nothing, so e.g. the launcher's text field exists once, not per monitor.

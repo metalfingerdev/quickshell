@@ -411,6 +411,7 @@ Item {
             }
             // a kaomoji is long: it shrinks to its cell, and the line below shows it whole
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 width: parent.width - 10
                 horizontalAlignment: Text.AlignHCenter
@@ -443,6 +444,7 @@ Item {
         spacing: Config.spaceM
 
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             text: grid.current?.glyph ?? ""
             color: Config.text

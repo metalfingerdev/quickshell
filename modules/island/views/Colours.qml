@@ -280,6 +280,7 @@ Panel {
                     Keys.onEnterPressed: apply()
 
                     Text {
+                        textFormat: Text.PlainText
                         visible: hex.text === ""
                         anchors.verticalCenter: parent.verticalCenter
                         text: Config.hex(root.shown) + (root.accent ? "" : Math.round(root.shown.a * 255).toString(16).padStart(2, "0"))
@@ -324,6 +325,7 @@ Panel {
                         Keys.onEnterPressed: save()
 
                         Text {
+                            textFormat: Text.PlainText
                             visible: nameField.text === ""
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.savedNow ? "Saved as " + root.savedNow.name : "Name this colour"

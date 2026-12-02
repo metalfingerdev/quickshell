@@ -40,6 +40,7 @@ Rectangle {
     }
 
     Text {
+        textFormat: Text.PlainText
         anchors.centerIn: parent
         visible: !root.hasWallpaper
         text: root.workspaceId

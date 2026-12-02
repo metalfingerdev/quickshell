@@ -123,6 +123,11 @@ ShellRoot {
         else asking = true
         input.forceActiveFocus()
     }
+    function step(d) {
+        if (users.length < 2) return
+        wake()
+        pick(users[(users.indexOf(selected) + d + users.length) % users.length])
+    }
     // If launching fails, the faces come back instead of staying dark with the field off.
     function back() { leave.stop(); uiOut.stop(); cap.stop(); playGif = false; going = false; ui = 1; shown = 1 }
     function said(text) {
@@ -216,6 +221,9 @@ ShellRoot {
             onAccepted: { if (root.dry || !Greetd.available) root.farewell(); else root.submit(text) }
             // Escape lets it rest, as Apple's does
             Keys.onEscapePressed: { text = ""; root.awake = false }
+            // the accounts from the keyboard: Tab the next, Shift+Tab the one before (a lone field has no other use for them)
+            Keys.onTabPressed: root.step(1)
+            Keys.onBacktabPressed: root.step(-1)
         }
 
         Repeater {
@@ -295,6 +303,7 @@ ShellRoot {
                         layer.effect: Lifted {}
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: Qt.formatDate(clock.date, "dddd d MMMM")
                             color: root.ink
@@ -303,6 +312,7 @@ ShellRoot {
                             font.weight: Font.DemiBold
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: Qt.formatTime(clock.date, "HH:mm")
                             color: root.ink
@@ -325,6 +335,7 @@ ShellRoot {
                         color: root.glass
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             visible: avatar.status !== Image.Ready
                             text: root.person.charAt(0).toUpperCase()
@@ -348,6 +359,7 @@ ShellRoot {
                     }
                     Item { width: 1; height: 14 * face.u }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: root.person
                         color: root.ink
@@ -370,6 +382,7 @@ ShellRoot {
                         transform: Translate { id: nudge }
 
                         Text {          // what a prompt that may be seen asks for, as typed
+                            textFormat: Text.PlainText
                             anchors { fill: parent; leftMargin: 20 * face.u; rightMargin: 52 * face.u }
                             visible: root.echo
                             verticalAlignment: Text.AlignVCenter
@@ -389,6 +402,7 @@ ShellRoot {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors { left: parent.left; leftMargin: 20 * face.u; verticalCenter: parent.verticalCenter }
                             visible: input.text.length === 0
                             text: "Enter Password"
@@ -407,6 +421,7 @@ ShellRoot {
                             color: root.ink
 
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 text: "→"
                                 color: "#000000"
@@ -436,6 +451,7 @@ ShellRoot {
                         height: 44 * face.u
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             width: parent.width
                             horizontalAlignment: Text.AlignHCenter
@@ -462,6 +478,7 @@ ShellRoot {
                     color: sessionArea.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : root.glass
 
                     Text {
+                        textFormat: Text.PlainText
                         id: sessionName
                         anchors.centerIn: parent
                         text: root.sessions.length > 0 ? root.sessions[root.chosenIndex].name : ""
@@ -500,6 +517,7 @@ ShellRoot {
                             color: on ? root.ink : whoArea.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : root.glass
 
                             Text {
+                                textFormat: Text.PlainText
                                 id: name
                                 anchors.centerIn: parent
                                 text: who.modelData
@@ -539,6 +557,7 @@ ShellRoot {
                             color: armed ? root.bad : area.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : root.glass
 
                             Text {
+                                textFormat: Text.PlainText
                                 id: label
                                 anchors.centerIn: parent
                                 text: action.armed ? "Again?" : action.modelData.label

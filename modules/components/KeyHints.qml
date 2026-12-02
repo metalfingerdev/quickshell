@@ -35,6 +35,7 @@ Rectangle {
                     border.color: Config.outline
 
                     Text {
+                        textFormat: Text.PlainText
                         id: cap
                         anchors.centerIn: parent
                         text: modelData[0]

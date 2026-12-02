@@ -326,6 +326,7 @@ Panel {
                         Keys.onEscapePressed: root.close()
 
                         Text {
+                            textFormat: Text.PlainText
                             visible: password.text === ""
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.connecting ? "Connecting…" : "Password"

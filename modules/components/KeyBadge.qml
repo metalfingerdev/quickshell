@@ -14,6 +14,7 @@ Rectangle {
     z: 101
 
     Text {
+        textFormat: Text.PlainText
         id: label
         anchors.centerIn: parent
         text: parent.key.length === 1 ? parent.key.toUpperCase() : parent.key

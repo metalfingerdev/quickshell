@@ -354,7 +354,8 @@ Rectangle {
 		}
 
 		function onShowFailureChanged() {
-			if (root.context.showFailure) shake.restart();
+			// Reduce motion: no shake, the red line says it
+			if (root.context.showFailure && !Config.reduceMotion) shake.restart();
 		}
 	}
 }

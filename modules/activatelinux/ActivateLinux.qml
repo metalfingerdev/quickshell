@@ -45,12 +45,14 @@ Scope {
 				id: content
 
 				Text {
+					textFormat: Text.PlainText
 					text: root.title
 					color: "#50ffffff"
 					font.pointSize: 22
 				}
 
 				Text {
+					textFormat: Text.PlainText
 					text: root.subtitle
 					color: "#50ffffff"
 					font.pointSize: 14

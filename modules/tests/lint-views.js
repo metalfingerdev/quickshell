@@ -5,13 +5,14 @@
 // optical overlap on purpose), not x/y, width expressions or `property int pad`.
 const fs = require("fs"), path = require("path")
 const root = path.join(__dirname, "..")
-const dirs = ["island/views", "parts", "components"]
+// every QML folder: the lock, the overview and the watermark follow the same tokens as the island
+const dirs = ["island", "island/views", "parts", "components", "lock", "overview", "activatelinux", "../greeter"]
 
 const SCALE = [0, 2, 4, 8, 12, 16, 24]        // Config.spaceHair..spaceXl (and 0)
-const FAIL_ON = new Set(["hex", "duration", "spacing", "easing", "header", "hints", "empty"])                  // rules that fail the run; the rest only warn
+const FAIL_ON = new Set(["hex", "duration", "spacing", "easing", "header", "hints", "empty", "markup"])                  // rules that fail the run; the rest only warn
 
 // Panels and the files that are on purpose different. Rule names: hex, duration, spacing, easing,
-// header, hints, empty.
+// header, hints, empty, markup.
 const ALLOW = {
     "components/Config.qml":      { rules: ["hex", "duration"], reason: "the palettes and the tokens themselves" },
     "components/ColourMap.qml":   { rules: ["hex"], reason: "the picker's own white/black gradients" },
@@ -19,6 +20,10 @@ const ALLOW = {
     "components/HScroll.qml":    { rules: ["hex"], reason: "an alpha mask for the edge fades: only its opacity is used, never drawn" },
     "components/Knob.qml":        { rules: ["hex"], reason: "a white handle with a black shadow, on any palette" },
     "components/Swatch.qml":      { rules: ["hex"], reason: "black or white ink picked for contrast on an arbitrary swatch" },
+    "island/Debug.qml":           { rules: ["hex", "spacing"], reason: "the debug overlay: off by default, fixed colours that read over anything" },
+    "lock/LockSurface.qml":       { rules: ["hex", "duration"], reason: "a black shadow under words on a picture; the wrong-password shake, skipped with Reduce motion" },
+    "activatelinux/ActivateLinux.qml": { rules: ["hex"], reason: "the watermark's look: translucent white over anything" },
+    "../greeter/shell.qml":       { rules: ["hex", "duration"], reason: "the login screen runs as the greeter user, apart from the island and its Config" },
     "island/views/Compact.qml":   { rules: ["header", "hints", "empty"], reason: "the resting indicator, not a panel" },
     "island/views/Expanded.qml":  { rules: ["header", "hints", "empty"], reason: "the hover peek: pointer only by design" },
     "island/views/Tabs.qml":      { rules: ["header", "hints", "empty"], reason: "the hub that opens the panels" },
@@ -31,12 +36,11 @@ const ALLOW = {
 }
 // Panels that show a list, which can be empty or unavailable
 const LISTS = ["Activity", "Battery", "Board", "Clipboard", "Dock", "Forecast", "History", "Schedule", "TrayMenu", "Wallpapers"]
-const PANELS = ["Activity", "Battery", "Bluetooth", "Board", "Clipboard", "Dock", "History", "TrayMenu", "Clock", "Colours", "Conversation", "Media", "Mixer",
-                "Network", "Notification", "Power", "Schedule", "Settings", "System", "Theme", "Forecast", "Wallpapers", "Workspaces", "Advanced", "Shortcuts"]
+// Every view is a panel (a Header, KeyHints) unless ALLOW says why not: a list kept by hand fell behind as views were added.
 
 const strip = src => src.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " "))
                         .replace(/(^|[^:"'])\/\/.*$/gm, "$1")
-const rules = { hex: [], duration: [], spacing: [], easing: [], header: [], hints: [], empty: [] }
+const rules = { hex: [], duration: [], spacing: [], easing: [], header: [], hints: [], empty: [], markup: [] }
 
 for (const dir of dirs) {
     for (const f of fs.readdirSync(path.join(root, dir)).filter(n => n.endsWith(".qml")).sort()) {
@@ -51,7 +55,16 @@ for (const dir of dirs) {
                 if (!SCALE.includes(Number(m[1]))) hit("spacing", i, m[0].trim())
             for (const m of line.matchAll(/Easing\.(OutBack|InBack|InOutBack|OutElastic|InElastic|InOutElastic|OutBounce)/g)) hit("easing", i, m[0])
         })
-        if (dir === "island/views" && PANELS.includes(name)) {
+        // A plain Text guesses rich text from what it is given, and rich text fetches an <img src=...>: a window title, a
+        // workspace name or an app's name is set by a program or a web page. Label is plain text; a raw Text must say so too.
+        lines.forEach((line, i) => {
+            const m = line.match(/^(\s*)Text\s*\{\s*$/)
+            if (!m) return
+            let j = i + 1
+            while (j < lines.length && !new RegExp("^" + m[1] + "\\}").test(lines[j])) j++
+            if (!lines.slice(i, j).some(l => /\btextFormat:/.test(l))) hit("markup", i, "Text without textFormat")
+        })
+        if (dir === "island/views") {
             const text = lines.join("\n")
             const onPanel = /^Panel\s*\{/m.test(text)   // parts/Panel.qml has the Header and the KeyHints; the view says what they show
             if (!(onPanel ? /^\s*title:/m.test(text) : /\bHeader\s*\{/.test(text))) hit("header", -1, onPanel ? "Panel without a title" : "no Header")

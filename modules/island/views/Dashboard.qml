@@ -645,6 +645,7 @@ Item {
                 anchors { left: back.right; leftMargin: Config.spaceL; verticalCenter: parent.verticalCenter }
 
                 Text {
+                    textFormat: Text.PlainText
                     text: root.editing ? "Edit" : Qt.formatDateTime(clock.date, Config.timeFormat)
                     color: Config.text
                     font.family: Config.font
