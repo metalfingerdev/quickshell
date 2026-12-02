@@ -161,6 +161,20 @@ Singleton {
         pair(d)
     }
 
+    // A device's own name here (its Alias; Quickshell has no setter): Properties.Set over D-Bus, the name as an argument.
+    // Empty puts back the name the device gives itself.
+    function rename(d, name) {
+        if (!d?.dbusPath || renamer.running) return
+        renamer.command = ["dbus-send", "--system", "--print-reply", "--dest=org.bluez", String(d.dbusPath),
+                           "org.freedesktop.DBus.Properties.Set", "string:org.bluez.Device1", "string:Alias",
+                           "variant:string:" + String(name).replace(/[\r\n]/g, " ").trim().slice(0, 64)]
+        renamer.running = true
+    }
+    Process { id: renamer }
+    // Others can find this computer (discoverable, for as long as the adapter says, 3 min by BlueZ's default), and pair with it
+    function setVisible(on) { if (adapter) adapter.discoverable = on }
+    function setPairable(on) { if (adapter) adapter.pairable = on }
+
     // Windows' pairings into Linux (nixos-dotfiles' bt-windows-keys, as root through pkexec: the island is the polkit agent),
     // for a machine that dual-boots: a device paired in both then works in both. What it did is said as it said it.
     readonly property bool canUseWindowsKeys: Toggles.has("bt-windows-keys")

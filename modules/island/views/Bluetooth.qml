@@ -61,7 +61,7 @@ Panel {
         }
     ]
     spacing: Config.spaceL
-    keys: [["1–9", "a device"], ["B", "Bluetooth on/off"], ["S", "search"], ["T", "manager"]].concat(Bluez.canUseWindowsKeys ? [["W", "Windows' pairings"]] : [])
+    keys: [["1–9", "a device"], ["B", "Bluetooth on/off"], ["S", "search"], ["V", "visible"], ["T", "manager"]].concat(Bluez.canUseWindowsKeys ? [["W", "Windows' pairings"]] : [])
         .concat(Bluez.fixLabel !== "" ? [["P", Bluez.fixLabel.toLowerCase()]] : [], root.selected ? [["R", "pair again"]] : [],
                 [["⌫", "back"], ["Esc", root.selected ? "close the panel" : "close"]])
 
@@ -76,6 +76,31 @@ Panel {
             shortcut: "b"
             enabled: Bluez.available && !Bluez.blocked
             onClicked: Bluez.setEnabled(!Bluez.enabled)
+        }
+    }
+
+    // This computer, as others see it: visible to a search (for as long as BlueZ allows), and open to pairing
+    ListSection {
+        visible: Bluez.enabled
+        title: "This computer" + (Bluez.adapter?.name ? "  ·  " + Bluez.adapter.name : "")
+        ListEntry {
+            flat: true
+            lit: Bluez.adapter?.discoverable ?? false
+            icon: "visibility"
+            title: "Visible to others"
+            subtitle: (Bluez.adapter?.discoverable ?? false)
+                ? "A phone searching can find it" + ((Bluez.adapter?.discoverableTimeout ?? 0) > 0 ? " for " + Math.round(Bluez.adapter.discoverableTimeout / 60) + " min" : "")
+                : "Hidden: only devices already paired see it"
+            shortcut: "v"
+            onClicked: Bluez.setVisible(!(Bluez.adapter?.discoverable ?? false))
+        }
+        ListEntry {
+            flat: true
+            lit: Bluez.adapter?.pairable ?? false
+            icon: "link"
+            title: "Open to pairing"
+            subtitle: (Bluez.adapter?.pairable ?? false) ? "A new device may ask to pair" : "Only devices already paired"
+            onClicked: Bluez.setPairable(!(Bluez.adapter?.pairable ?? false))
         }
     }
 
@@ -192,6 +217,32 @@ Panel {
                 text: root.selected ? root.selected.address + (root.selected.batteryAvailable ? "  ·  battery " + Math.round(root.selected.battery * 100) + "%" : "") : ""
                 font.family: Config.mono
                 font.pixelSize: Config.small + 1
+            }
+            // its name here; empty puts back its own
+            SearchBar {
+                id: renameField
+                width: parent.width
+                implicitHeight: 48
+                icon: "edit"
+                placeholder: "Rename " + (root.selected?.name ?? "") + " (Enter)"
+                fieldSize: Config.body
+                onKey: Engine.key()
+                onAccepted: { if (root.selected) Bluez.rename(root.selected, text); text = "" }
+                onEscaped: root.closePanel()
+            }
+            SettingTile {
+                width: parent.width
+                title: "Block it: it may not connect"
+                icon: "block"
+                checked: root.selected?.blocked ?? false
+                onFlipped: on => { if (root.selected) root.selected.blocked = on }
+            }
+            SettingTile {
+                width: parent.width
+                title: "It may wake this computer"
+                icon: "alarm_on"
+                checked: root.selected?.wakeAllowed ?? false
+                onFlipped: on => { if (root.selected) root.selected.wakeAllowed = on }
             }
             SettingTile {
                 width: parent.width
