@@ -28,6 +28,12 @@ Panel {
 
     // the device whose panel is open (more than connect and disconnect: trust, forget)
     property var selected: null
+    // an audio device's profiles are read as its panel opens, and again once it is connected
+    onSelectedChanged: Bluez.readProfiles(selected?.connected ? selected.address : "")
+    Connections {
+        target: root.selected
+        function onConnectedChanged() { Bluez.readProfiles(root.selected?.connected ? root.selected.address : "") }
+    }
     property bool armedForget: false
     Timer { id: disarmForget; interval: 3000; onTriggered: root.armedForget = false }
     function closePanel() { selected = null; armedForget = false }
@@ -217,6 +223,14 @@ Panel {
                 text: root.selected ? root.selected.address + (root.selected.batteryAvailable ? "  ·  battery " + Math.round(root.selected.battery * 100) + "%" : "") : ""
                 font.family: Config.mono
                 font.pixelSize: Config.small + 1
+            }
+            // for headphones: high quality, or the headset with its microphone (calls)
+            Segmented {
+                visible: Bluez.profiles !== null && Bluez.profiles.profiles.length > 1 && Bluez.profilesFor === (root.selected?.address ?? "")
+                width: parent.width
+                options: (Bluez.profiles?.profiles ?? []).map(p => ({ key: String(p.index), label: p.label }))
+                current: String(Bluez.profiles?.current ?? -1)
+                onPicked: key => Bluez.setProfile(Number(key))
             }
             // its name here; empty puts back its own
             SearchBar {

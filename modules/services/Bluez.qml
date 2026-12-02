@@ -6,6 +6,7 @@ import Quickshell.Bluetooth
 import Quickshell.Io
 import qs.modules.components
 import "BtError.js" as BtError
+import "BtProfiles.js" as BtProfiles
 
 // Devices discovery found that have no name of their own (just an address) are left out.
 Singleton {
@@ -174,6 +175,27 @@ Singleton {
     // Others can find this computer (discoverable, for as long as the adapter says, 3 min by BlueZ's default), and pair with it
     function setVisible(on) { if (adapter) adapter.discoverable = on }
     function setPairable(on) { if (adapter) adapter.pairable = on }
+
+    // An audio device's profiles (high quality, or a headset with its microphone), as PipeWire has them: read from pw-dump
+    // when its panel opens, set with wpctl. { id, current, profiles } or null (not an audio device, or not connected).
+    property var profiles: null
+    property string profilesFor: ""
+    function readProfiles(address) {
+        profilesFor = address ?? ""
+        profiles = null
+        if (profilesFor !== "" && !profileReader.running) profileReader.running = true
+    }
+    function setProfile(index) {
+        if (!profiles || profileSetter.running) return
+        profileSetter.command = ["wpctl", "set-profile", String(profiles.id), String(index)]
+        profileSetter.running = true
+    }
+    Process {
+        id: profileReader
+        command: ["pw-dump"]
+        stdout: StdioCollector { onStreamFinished: root.profiles = BtProfiles.read(text, root.profilesFor) }
+    }
+    Process { id: profileSetter; onExited: root.readProfiles(root.profilesFor) }
 
     // Windows' pairings into Linux (nixos-dotfiles' bt-windows-keys, as root through pkexec: the island is the polkit agent),
     // for a machine that dual-boots: a device paired in both then works in both. What it did is said as it said it.
