@@ -147,7 +147,9 @@ QtObject {
     property int releaseMs: 200
     property var afterRelease: []
     function closeThen(action) {
-        const waits = pinned || hasKeyboard
+        // Exclusive: wait whenever a view is pinned, as Hyprland's focus is stale until the release. Through a focus grab its
+        // focus is never stale: wait only while the island really has the keyboard, so typing (emoji, a paste) lands in the window.
+        const waits = focusGrab ? hasKeyboard : pinned || hasKeyboard
         close()
         if (!waits) { action(); return }
         afterRelease.push(action)

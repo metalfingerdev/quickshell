@@ -204,6 +204,8 @@ Scope {
         function onViewChanged()  { Qt.callLater(root.settle) }
         function onPhaseChanged() { Qt.callLater(root.settle) }     // popups -> center keeps the view
         // Pinned is when the island holds the keyboard. This fires before the release reaches Hyprland.
-        function onPinnedChanged() { Desktops.keyboardHeld(Engine.pinned) }
+        // Only the exclusive keyboard needs it: Hyprland lost track of the focused window and went back to its workspace on
+        // the release (Desktops.keep). Through a focus grab it never loses track (measured: no bounce), so nothing is put back.
+        function onPinnedChanged() { if (!Engine.focusGrab) Desktops.keyboardHeld(Engine.pinned) }
     }
 }
