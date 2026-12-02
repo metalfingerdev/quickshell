@@ -17,6 +17,32 @@ Rectangle {
 
 	readonly property bool awake: context.awake
 	property real veil: awake ? 1 : 0
+
+	// Sleep, restart, shut down, as the Mac's login window has them. The last two ask for a second press (context.armedPower).
+	readonly property var powers: [
+		{ id: "suspend",  icon: "bedtime",            label: "Sleep",     confirm: false },
+		{ id: "reboot",   icon: "restart_alt",        label: "Restart",   confirm: true },
+		{ id: "poweroff", icon: "power_settings_new", label: "Shut down", confirm: true }
+	]
+	// What Tab walks, in the order it is on the screen: the media buttons that work now, then the power buttons
+	readonly property var controls: (Players.hasTrack
+			? [].concat(Players.active?.canGoPrevious ? ["prev"] : [], Players.canToggle ? ["play"] : [], Players.active?.canGoNext ? ["next"] : [])
+			: []).concat(powers.map(p => p.id))
+	function moveFocus(d) {
+		const all = [""].concat(controls);
+		context.focusKey = all[(Math.max(0, all.indexOf(context.focusKey)) + d + all.length) % all.length];
+		context.wake();
+	}
+	function press(id) {
+		if (id === "prev") { Players.previous(); return; }
+		if (id === "play") { Players.toggle(); return; }
+		if (id === "next") { Players.next(); return; }
+		const p = powers.find(x => x.id === id);
+		if (!p) return;
+		if (p.confirm && context.armedPower !== p.id) { context.arm(p.id); return; }
+		context.armedPower = "";
+		Session.run(p.id);
+	}
 	Behavior on veil { NumberAnimation { duration: Config.motionMs } }
 
 	// a shadow, not a backing: the words stay readable on a bright picture and cover none of it
@@ -150,9 +176,10 @@ Rectangle {
 					color: Config.pictureDim
 				}
 			}
-			Pill { icon: "skip_previous"; kind: "text"; activeFocusOnTab: false; enabled: Players.active?.canGoPrevious ?? false; onClicked: Players.previous() }
-			Pill { icon: Players.playing ? "pause" : "play_arrow"; kind: "tonal"; activeFocusOnTab: false; enabled: Players.canToggle; onClicked: Players.toggle() }
-			Pill { icon: "skip_next"; kind: "text"; activeFocusOnTab: false; enabled: Players.active?.canGoNext ?? false; onClicked: Players.next() }
+			// the ring is the context's (focusKey): the password field keeps the keyboard
+			Pill { icon: "skip_previous"; kind: "text"; activeFocusOnTab: false; enabled: Players.active?.canGoPrevious ?? false; keyboardSelected: root.context.focusKey === "prev"; onClicked: Players.previous() }
+			Pill { icon: Players.playing ? "pause" : "play_arrow"; kind: "tonal"; activeFocusOnTab: false; enabled: Players.canToggle; keyboardSelected: root.context.focusKey === "play"; onClicked: Players.toggle() }
+			Pill { icon: "skip_next"; kind: "text"; activeFocusOnTab: false; enabled: Players.active?.canGoNext ?? false; keyboardSelected: root.context.focusKey === "next"; onClicked: Players.next() }
 		}
 
 		Column {
@@ -271,10 +298,18 @@ Rectangle {
 				transform: Translate { id: nudge }
 
 				onKey: root.context.wake();
-				onTextChanged: root.context.currentText = text;
-				onAccepted: root.context.tryUnlock();
-				// Escape lets it rest, as Apple's does
-				onEscaped: { root.context.currentText = ""; root.context.awake = false; }
+				// typing goes to the password, wherever the ring was
+				onTextChanged: { root.context.currentText = text; root.context.focusKey = ""; }
+				// Tab walks the media and power buttons (the ring), Enter presses the one it is on, else unlocks
+				takesTab: true
+				onTab: backward => root.moveFocus(backward ? -1 : 1);
+				onAccepted: { if (root.context.focusKey !== "") root.press(root.context.focusKey); else root.context.tryUnlock(); }
+				// Escape leaves the ring first, then lets the screen rest, as Apple's does
+				onEscaped: {
+					if (root.context.focusKey !== "") { root.context.focusKey = ""; return; }
+					root.context.currentText = "";
+					root.context.awake = false;
+				}
 
 				Pill {
 					visible: root.context.currentText !== ""
@@ -297,31 +332,23 @@ Rectangle {
 				layer.effect: Lifted {}
 			}
 
-			// Sleep, restart, shut down, as the Mac's login window has them. The last two ask for a second press.
+			// the power buttons (powers, above)
 			Row {
 				id: powerRow
 				anchors.horizontalCenter: parent.horizontalCenter
 				spacing: Config.spaceS
-				property string armed: ""
-				Timer { id: disarm; interval: 3000; onTriggered: powerRow.armed = "" }
 				Repeater {
-					model: [
-						{ id: "suspend",  icon: "bedtime",            label: "Sleep",     confirm: false },
-						{ id: "reboot",   icon: "restart_alt",        label: "Restart",   confirm: true },
-						{ id: "poweroff", icon: "power_settings_new", label: "Shut down", confirm: true }
-					]
+					model: root.powers
 					Pill {
 						required property var modelData
+						readonly property bool armed: root.context.armedPower === modelData.id
 						icon: modelData.icon
-						text: powerRow.armed === modelData.id ? "Again to " + modelData.label.toLowerCase() : ""
-						kind: powerRow.armed === modelData.id ? "filled" : "text"
+						text: armed ? "Again to " + modelData.label.toLowerCase() : ""
+						kind: armed ? "filled" : "text"
 						activeFocusOnTab: false
+						keyboardSelected: root.context.focusKey === modelData.id
 						Accessible.name: modelData.label
-						onClicked: {
-							if (modelData.confirm && powerRow.armed !== modelData.id) { powerRow.armed = modelData.id; disarm.restart(); return; }
-							powerRow.armed = "";
-							Session.run(modelData.id);
-						}
+						onClicked: root.press(modelData.id)
 					}
 				}
 			}

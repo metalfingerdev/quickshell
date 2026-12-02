@@ -123,10 +123,41 @@ ShellRoot {
         else asking = true
         input.forceActiveFocus()
     }
-    function step(d) {
-        if (users.length < 2) return
-        wake()
-        pick(users[(users.indexOf(selected) + d + users.length) % users.length])
+    // The control the keyboard is on ("" is the field), the same on every face: the accounts and the session when there is a
+    // choice, then Restart and Shut down. A ring shows it (Ring); Enter or Space presses it (activate).
+    property string focusKey: ""
+    readonly property var powers: [{ label: "Restart", command: ["systemctl", "reboot"] }, { label: "Shut down", command: ["systemctl", "poweroff"] }]
+    readonly property var controls: (users.length > 1 ? users.map(u => "user:" + u) : [])
+        .concat(sessions.length > 1 ? ["session"] : [], powers.map(p => "power:" + p.label))
+    function moveFocus(d) {
+        const all = [""].concat(controls)
+        focusKey = all[(Math.max(0, all.indexOf(focusKey)) + d + all.length) % all.length]
+    }
+    function activate() {
+        if (focusKey.startsWith("user:")) pick(focusKey.slice(5))
+        else if (focusKey === "session") { if (!going && sessions.length > 0) chosen = (chosenIndex + 1) % sessions.length }
+        else if (focusKey.startsWith("power:")) press(powers.find(p => "power:" + p.label === focusKey))
+    }
+    // Restart and Shut down ask twice, as the island's Power does: one press by chance doesn't turn it off.
+    // One armed state for every face and for the keyboard.
+    property string armedPower: ""
+    Timer { id: powerDisarm; interval: 3000; onTriggered: root.armedPower = "" }
+    function press(p) {
+        if (!p || going) return
+        if (armedPower !== p.label) { armedPower = p.label; powerDisarm.restart(); return }
+        armedPower = ""
+        if (!dry) Quickshell.execDetached(p.command)
+    }
+    // the ring around the control the keyboard is on: outside its edge, so it shows on a lit pill too
+    component Ring: Rectangle {
+        property bool on: false
+        property real u: 1
+        visible: on
+        anchors { fill: parent; margins: -4 * u }
+        radius: height / 2
+        color: "transparent"
+        border.width: 2
+        border.color: root.ink
     }
     // If launching fails, the faces come back instead of staying dark with the field off.
     function back() { leave.stop(); uiOut.stop(); cap.stop(); playGif = false; going = false; ui = 1; shown = 1 }
@@ -216,14 +247,25 @@ ShellRoot {
             echoMode: root.echo ? TextInput.Normal : TextInput.Password
             enabled: !root.going
             onTextEdited: { root.wrong = false; root.wake() }
-            Keys.onPressed: root.wake()
             // a dry run plays the whole sequence on Enter, and sends and starts nothing
             onAccepted: { if (root.dry || !Greetd.available) root.farewell(); else root.submit(text) }
-            // Escape lets it rest, as Apple's does
-            Keys.onEscapePressed: { text = ""; root.awake = false }
-            // the accounts from the keyboard: Tab the next, Shift+Tab the one before (a lone field has no other use for them)
-            Keys.onTabPressed: root.step(1)
-            Keys.onBacktabPressed: root.step(-1)
+            // The keyboard reaches every control, as a Mac's full keyboard access does, while this field keeps the keys:
+            // Tab and Shift+Tab move the ring (focusKey), Enter or Space presses what it is on, and Escape or any other
+            // key goes back to the field (the key is typed there). On the field, Escape lets it rest, as Apple's does.
+            Keys.onPressed: event => {
+                root.wake()
+                const k = event.key
+                if (k === Qt.Key_Tab || k === Qt.Key_Backtab) { root.moveFocus(k === Qt.Key_Tab ? 1 : -1); event.accepted = true; return }
+                if (root.focusKey !== "") {
+                    if (k === Qt.Key_Return || k === Qt.Key_Enter || k === Qt.Key_Space) { root.activate(); event.accepted = true; return }
+                    const leave = k === Qt.Key_Escape
+                    root.focusKey = ""
+                    event.accepted = leave           // any other key: on to the field, which types it
+                    return
+                }
+                if (k === Qt.Key_Escape) { text = ""; root.awake = false; event.accepted = true; return }
+                event.accepted = false
+            }
         }
 
         Repeater {
@@ -495,6 +537,7 @@ ShellRoot {
                         enabled: !root.going
                         onClicked: { root.chosen = (root.chosenIndex + 1) % root.sessions.length; input.forceActiveFocus() }
                     }
+                    Ring { on: root.focusKey === "session"; u: face.u }
                 }
 
                 // With several accounts, one pill each: the chosen one is lit
@@ -534,6 +577,7 @@ ShellRoot {
                                 enabled: !root.going
                                 onClicked: root.pick(who.modelData)
                             }
+                            Ring { on: root.focusKey === "user:" + who.modelData; u: face.u }
                         }
                     }
                 }
@@ -545,12 +589,12 @@ ShellRoot {
                     opacity: root.ui
 
                     Repeater {
-                        model: [{ label: "Restart", command: ["systemctl", "reboot"] }, { label: "Shut down", command: ["systemctl", "poweroff"] }]
+                        model: root.powers
 
                         Rectangle {
                             id: action
                             required property var modelData
-                            property bool armed: false
+                            readonly property bool armed: root.armedPower === modelData.label
                             width: label.implicitWidth + 32 * face.u
                             height: 38 * face.u
                             radius: height / 2
@@ -566,19 +610,15 @@ ShellRoot {
                                 font.pixelSize: 14 * face.u
                                 font.weight: Font.Medium
                             }
-                            Timer { id: disarm; interval: 3000; onTriggered: action.armed = false }
                             MouseArea {
                                 id: area
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 enabled: !root.going
-                                onClicked: {
-                                    if (action.armed) { if (!root.dry) Quickshell.execDetached(action.modelData.command); return }
-                                    action.armed = true
-                                    disarm.restart()
-                                }
+                                onClicked: root.press(action.modelData)
                             }
+                            Ring { on: root.focusKey === "power:" + action.modelData.label; u: face.u }
                         }
                     }
                 }

@@ -47,6 +47,22 @@ Scope {
 		currentText = "";
 		showFailure = false;
 		awake = false;
+		focusKey = "";
+		armedPower = "";
+	}
+
+	// The keyboard reaches the media and power buttons too (Tab, in LockSurface), while the password field keeps the keys:
+	// which one it is on ("" the field), and which power button asks again, here so every screen shows the same.
+	property string focusKey: ""
+	property string armedPower: ""
+	Timer {
+		id: powerDisarm
+		interval: 3000
+		onTriggered: root.armedPower = "";
+	}
+	function arm(id) {
+		armedPower = id;
+		powerDisarm.restart();
 	}
 
 	// Caps Lock, as Hyprland says it (Quickshell has no keyboard state): asked while the sign-in is up.
