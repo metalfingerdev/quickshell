@@ -492,7 +492,7 @@ Scope {
             id: tray
             visible: Tray.strip.length > 0 && !Engine.hidden
             x: Math.max(root.edgePad, root.sx - width - (root.notch ? Config.spaceL : Config.spaceS))
-            y: Math.max(4, root.sy + Math.min(root.sh, 36) / 2 - height / 2)
+            y: Math.max(4, root.sy + Math.min(root.sh, 36 * Config.scale) / 2 - height / 2)      // the resting island, at its Size
         }
 
         // right of the lights when they show, else right of the island, and never off the screen
@@ -501,7 +501,7 @@ Scope {
             visible: Tasks.open > 0 && !Engine.hidden
             x: Math.min(root.screen.width - width - root.edgePad,
                         (privacy.visible ? privacy.x + privacy.width : root.sx + root.sw) + (root.notch ? Config.spaceL : Config.spaceS))
-            y: Math.max(4, root.sy + Math.min(root.sh, 36) / 2 - height / 2)
+            y: Math.max(4, root.sy + Math.min(root.sh, 36 * Config.scale) / 2 - height / 2)      // the resting island, at its Size
         }
 
         PrivacyLights {
@@ -511,7 +511,7 @@ Scope {
 
             // beside the island, but never off the screen when the island sits near its edge
             x: Math.min(root.screen.width - width - root.edgePad, root.sx + root.sw + (root.notch ? Config.spaceL : Config.spaceS))
-            y: Math.max(small ? 0 : 4, root.sy + Math.min(root.sh, 36) / 2 - height / 2)
+            y: Math.max(small ? 0 : 4, root.sy + Math.min(root.sh, 36 * Config.scale) / 2 - height / 2)      // the resting island, at its Size
         }
     }
 }

@@ -18,6 +18,7 @@ TrayIcon     1.0 TrayIcon.qml
 GlassAmounts 1.0 GlassAmounts.qml
 TrayGroup    1.0 TrayGroup.qml
 TasksChip    1.0 TasksChip.qml
+BesideCapsule 1.0 BesideCapsule.qml
 Panel            1.0 Panel.qml
 PrivacyLights    1.0 PrivacyLights.qml
 AgentComposer    1.0 AgentComposer.qml
