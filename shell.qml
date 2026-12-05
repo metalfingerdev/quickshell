@@ -22,7 +22,7 @@ ShellRoot {
 
     // services that must exist from the start (their IPC targets, the downloads and clipboard
     // watchers, the Super key's state), not only once a view shows them
-    readonly property var services: [Prefs, Wallpaper, Glass, Notifier, Sounds, Activities, ClipHistory, Emoji, Held, Weather, Calendar, BtAgent]
+    readonly property var services: [Prefs, Wallpaper, Glass, AppTheme, Notifier, Sounds, Activities, ClipHistory, Emoji, Held, Weather, Calendar, BtAgent]
 
     // a theme generated from the wallpaper follows it, and the island is the same glass as the
     // windows, moving as they do: Hyprland's window opacity and animation (Config is plain QtQuick

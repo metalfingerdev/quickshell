@@ -76,12 +76,21 @@ ShellRoot {
         leave.start()
     }
 
-    // The lock's words-on-a-picture colours (Config.pictureInk/pictureDim), its frosted fill, Apple's red
+    // The theme's accent and red (nixos-dotfiles' `theme` writes /var/lib/greeter/palette.json; the build's
+    // default comes as GREETER_PALETTE), for the field's button, the ring, the chosen account and the errors.
+    // Without either, white and Apple's red, as the words on the picture stay.
+    FileView { id: livePalette; path: root.dir + "/palette.json"; blockLoading: true; printErrors: false; watchChanges: true; onFileChanged: reload() }
+    FileView { id: basePalette; path: Quickshell.env("GREETER_PALETTE") || ""; blockLoading: true; printErrors: false }
+    readonly property var pal: { try { return JSON.parse(livePalette.text()) } catch (e) {} try { return JSON.parse(basePalette.text()) } catch (e) {} return {} }
+    readonly property color accent: pal.primary ?? ink
+    readonly property color accentInk: pal.onPrimary ?? "#000000"
+
+    // The lock's words-on-a-picture colours (Config.pictureInk/pictureDim), its frosted fill
     readonly property color ink: "#f5f5f7"
     readonly property color dim: "#c7c7cc"
     readonly property color muted: "#c7c7cc"
     readonly property color glass: Qt.rgba(0.96, 0.96, 0.97, 0.18)
-    readonly property color bad: "#ff453a"
+    readonly property color bad: pal.bad ?? "#ff453a"
     readonly property string font: "Inter"
 
     // Awake: the sign-in is wanted, and the picture softens and dims behind it (the lock's veil). A while
@@ -146,7 +155,7 @@ ShellRoot {
         radius: height / 2
         color: "transparent"
         border.width: 2
-        border.color: root.ink
+        border.color: root.accent
     }
     // If launching fails, the faces come back instead of staying dark with the field off.
     function back() { leave.stop(); uiOut.stop(); cap.stop(); playGif = false; going = false; ui = 1; shown = 1 }
@@ -397,13 +406,13 @@ ShellRoot {
                             width: 36 * face.u
                             height: width
                             radius: width / 2
-                            color: root.ink
+                            color: root.accent
 
                             Text {
                                 textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 text: "→"
-                                color: "#000000"
+                                color: root.accentInk
                                 font.family: root.font
                                 font.pixelSize: 18 * face.u
                                 font.weight: Font.DemiBold
@@ -488,14 +497,14 @@ ShellRoot {
                             width: name.implicitWidth + 32 * face.u
                             height: 38 * face.u
                             radius: height / 2
-                            color: on ? root.ink : whoArea.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : root.glass
+                            color: on ? root.accent : whoArea.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : root.glass
 
                             Text {
                                 textFormat: Text.PlainText
                                 id: name
                                 anchors.centerIn: parent
                                 text: who.modelData
-                                color: who.on ? "#000000" : root.ink
+                                color: who.on ? root.accentInk : root.ink
                                 font.family: root.font
                                 font.pixelSize: 14 * face.u
                                 font.weight: Font.Medium
