@@ -1,33 +1,22 @@
 //@ pragma Env QT_QPA_PLATFORM=wayland
 
-// The login screen, run by greetd inside cage (modules/system/session in nixos-dotfiles) as the `greeter`
+// The login screen, run by greetd inside cage (modules/features/greeter in nixos-dotfiles) as the `greeter`
 // user, so it can't read the island's settings or anyone's home: its few colours are its own, the pictures
 // are the repo's (assets/wallpapers/greeter.gif, assets/avatar.gif), and what it needs from the machine comes as environment variables
 // (GREETER_USER, GREETER_USERS as a JSON list, GREETER_SESSION as a JSON command, GREETER_SESSIONS a JSON file of the installed ones, GREETER_READY a file it touches once it is up).
-// It looks as the island's lock screen does (modules/lock/LockSurface.qml), after Apple's: at rest the
+// It looks as the island's lock screen does (modules/lock/LockSurface.qml, which shares face/), after Apple's: at rest the
 // picture and the time; a key or the pointer wakes it, and the picture softens behind the sign-in.
 // After Nihil-Shell's greeter (MIT). Try the look without logging in: GREETER_DRY=1 qs -p greeter
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Greetd
-import Quickshell.Widgets
+import "face"
 
 ShellRoot {
     id: root
-
-    // a shadow, not a backing: the words stay readable on a bright picture and cover none of it
-    component Lifted: MultiEffect {
-        shadowEnabled: true
-        shadowColor: "#000000"
-        shadowOpacity: 0.6
-        shadowBlur: 0.6
-        shadowVerticalOffset: 1
-        blurMax: 24
-    }
 
     // `user` owns the folder below (the pictures chosen in Settings); `users` are every account that can log in
     readonly property string user: Quickshell.env("GREETER_USER") || "admin"
@@ -220,7 +209,6 @@ ShellRoot {
     Timer { id: again; interval: 400; onTriggered: root.start() }
     Timer { id: cap; interval: 20000; onTriggered: root.finish() }       // the longest the picture may play
     NumberAnimation { id: uiOut; target: root; property: "ui"; to: 0; duration: 350; easing.type: Easing.InOutQuad; onFinished: root.play() }
-    SystemClock { id: clock; precision: SystemClock.Minutes }
     // the start script waits for this file: without it, it falls back to the text greeter
     Process { id: ready; command: ["touch", Quickshell.env("GREETER_READY") || "/dev/null"] }
 
@@ -282,33 +270,20 @@ ShellRoot {
                 width: modelData.width; height: modelData.height
                 opacity: root.shown
 
-                // Under everything. Only a real move wakes it: Qt re-sends hover while something animates
-                // under a still pointer, and the picture fading in would wake it by itself.
-                MouseArea {
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    property point from: Qt.point(-1, -1)
-                    onPositionChanged: mouse => {
-                        if (from.x < 0) { from = Qt.point(mouse.x, mouse.y); return }
-                        if (Math.abs(mouse.x - from.x) + Math.abs(mouse.y - from.y) < 6) return
-                        from = Qt.point(mouse.x, mouse.y)
-                        root.wake()
-                    }
-                    onPressed: { root.wake(); input.forceActiveFocus() }
+                WakeArea {
+                    onWoke: root.wake()
+                    onPressed: input.forceActiveFocus()
                 }
 
                 // The greeter's picture, held on its first frame while you log in, then played once. `playing`
                 // also waits for the load: a GIF that isn't Ready yet ignores being told to play.
-                AnimatedImage {
+                Veiled {
                     id: gif
                     anchors.fill: parent
                     // your picture, else the shipped one when yours is empty or can't be loaded
                     property string broken: ""
                     readonly property string mine: root.conf.background ?? ""
                     source: mine !== "" && mine !== broken ? "file://" + root.dir + "/" + mine : root.asset("wallpapers/greeter.gif")
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
-                    cache: false            // its frames are tens of megabytes: read as it plays, not kept
                     playing: root.playGif && status === Image.Ready
                     onStatusChanged: {
                         // not right away: a missing file errors while `source` is being set
@@ -320,15 +295,9 @@ ShellRoot {
                     // one loop: from the last frame on, the screen fades into the session
                     onCurrentFrameChanged: if (face.index === 0 && root.playGif && frameCount > 1 && currentFrame === frameCount - 1) root.finish()
 
-                    // awake, it softens and dims behind the sign-in, as the lock's does; at rest no effect runs.
-                    // The login's own fade takes the veil off with the controls, so the loop plays clear.
-                    layer.enabled: root.veil * root.ui > 0
-                    layer.effect: MultiEffect {
-                        blurEnabled: true
-                        blur: root.veil * root.ui * root.softness
-                        blurMax: 64
-                        brightness: -0.18 * root.veil * root.ui
-                    }
+                    // the login's own fade takes the veil off with the controls, so the loop plays clear
+                    veil: root.veil * root.ui
+                    softness: root.softness
                 }
 
                 Column {
@@ -338,65 +307,33 @@ ShellRoot {
                     width: 360 * face.u
                     opacity: root.ui
 
-                    // the date over the time, as on the lock and on a Mac
-                    Column {
+                    Clock {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        layer.enabled: true
-                        layer.effect: Lifted {}
-
-                        Text {
-                            textFormat: Text.PlainText
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: Qt.formatDate(clock.date, "dddd d MMMM")
-                            color: root.ink
-                            font.family: root.font
-                            font.pixelSize: 22 * face.u
-                            font.weight: Font.DemiBold
-                        }
-                        Text {
-                            textFormat: Text.PlainText
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: Qt.formatTime(clock.date, "HH:mm")
-                            color: root.ink
-                            // Qt's default text renderer looks rough this big
-                            renderType: Text.NativeRendering
-                            font.family: root.font
-                            font.pixelSize: 140 * face.u
-                            font.weight: Font.DemiBold
-                            font.features: { "tnum": 1 }
-                        }
+                        color: root.ink
+                        family: root.font
+                        unit: face.u
                     }
                     Item { width: 1; height: 56 * face.u }
 
                     // the avatar the lock screen shows by default; the initial while it loads or if it can't
-                    ClippingRectangle {
+                    Avatar {
+                        id: avatar
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 96 * face.u
-                        height: width
                         radius: root.mine && root.conf.shape === "square" ? 14 * face.u : width / 2
                         color: root.glass
+                        picture: root.mine && root.conf.avatar ? "file://" + root.dir + "/" + root.conf.avatar : ""
+                        fallback: root.mine ? root.asset("avatar.gif") : ""
 
                         Text {
                             textFormat: Text.PlainText
                             anchors.centerIn: parent
-                            visible: avatar.status !== Image.Ready
+                            visible: !avatar.ready
                             text: root.person.charAt(0).toUpperCase()
                             color: root.ink
                             font.family: root.font
                             font.pixelSize: 38 * face.u
                             font.weight: Font.DemiBold
-                        }
-                        AnimatedImage {
-                            id: avatar
-                            anchors.fill: parent
-                            property string broken: ""
-                            readonly property string mine: root.mine ? root.conf.avatar ?? "" : ""
-                            source: mine !== "" && mine !== broken ? "file://" + root.dir + "/" + mine : root.mine ? root.asset("avatar.gif") : ""
-                            onStatusChanged: if (status === Image.Error && mine !== "" && mine !== broken) Qt.callLater(() => broken = mine)
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            cache: false
-                            playing: status === Image.Ready
                         }
                     }
                     Item { width: 1; height: 14 * face.u }
@@ -478,13 +415,7 @@ ShellRoot {
                             }
                         }
 
-                        SequentialAnimation {
-                            id: shake
-                            NumberAnimation { target: nudge; property: "x"; to: -12; duration: 50 }
-                            NumberAnimation { target: nudge; property: "x"; to: 10; duration: 70 }
-                            NumberAnimation { target: nudge; property: "x"; to: -6; duration: 60 }
-                            NumberAnimation { target: nudge; property: "x"; to: 0; duration: 50 }
-                        }
+                        Shake { id: shake; nudge: nudge }
                         Connections { target: root; function onRefused() { shake.restart() } }
                     }
                     // always its height, so a message appearing never moves the field

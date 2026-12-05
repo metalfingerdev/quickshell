@@ -1,10 +1,8 @@
 import QtQuick
-import QtQuick.Effects
-import Quickshell
-import Quickshell.Widgets
 import qs.modules.components
 import qs.modules.services
 import qs.modules.parts
+import qs.greeter.face
 
 // After Apple's: the picture and the time, nothing else, until a key or the pointer wants in; then the
 // picture softens and the sign-in comes up. What it shows comes from LockConfig and what's typed from
@@ -45,47 +43,18 @@ Rectangle {
 	}
 	Behavior on veil { NumberAnimation { duration: Config.motionMs } }
 
-	// a shadow, not a backing: the words stay readable on a bright picture and cover none of it
-	component Lifted: MultiEffect {
-		shadowEnabled: true
-		shadowColor: "#000000"
-		shadowOpacity: 0.6
-		shadowBlur: 0.6
-		shadowVerticalOffset: 1
-		shadowHorizontalOffset: 0
-		blurMax: 24
-	}
-
 	// The island's own colour, solid: the lock comes in over the island that covered the screen, and
 	// leaves back to it (Lock.qml). It stays for good if there is no picture.
 	color: Config.surface
 
-	SystemClock {
-		id: clock
-		precision: SystemClock.Minutes
-	}
-
-	// Under everything. Only a real move wakes it: Qt re-sends hover while something animates under a
-	// still pointer, and the picture fading in would wake the sign-in by itself.
-	MouseArea {
-		anchors.fill: parent
-		hoverEnabled: true
-		property point from: Qt.point(-1, -1)
-		onPositionChanged: mouse => {
-			if (from.x < 0) { from = Qt.point(mouse.x, mouse.y); return; }
-			if (Math.abs(mouse.x - from.x) + Math.abs(mouse.y - from.y) < 6) return;
-			from = Qt.point(mouse.x, mouse.y);
-			root.context.wake();
-		}
-		onPressed: root.context.wake();
-	}
+	WakeArea { onWoke: root.context.wake() }
 
 	Item {
 		anchors.fill: parent
 		opacity: root.context.leaving ? 0 : 1
 		Behavior on opacity { NumberAnimation { duration: Config.motionMs } }
 
-		AnimatedImage {
+		Veiled {
 			id: background
 			// your lock image, else the shipped default, else the wallpaper: each is skipped when it
 			// can't be loaded (it moved, say)
@@ -97,11 +66,9 @@ Rectangle {
 
 			anchors.fill: parent
 			source: path ? Wallpaper.fileUrl(path) : ""
-			fillMode: Image.PreserveAspectCrop
-			asynchronous: true
-			// as the avatar's below; no sourceSize, which would rescale every frame of a GIF on the CPU
 			playing: root.animate && status === Image.Ready
-			cache: false
+			veil: root.veil
+			softness: LockConfig.blur
 			opacity: status === Image.Ready ? 1 : 0
 			// not right away: a missing file errors while `source` is being set, from `path`'s own binding
 			onStatusChanged: if (status === Image.Error) Qt.callLater(() => {
@@ -109,15 +76,6 @@ Rectangle {
 				else if (path === LockConfig.defaultImage) brokenDefault = path;
 			});
 			Behavior on opacity { NumberAnimation { duration: Config.motionMs } }
-
-			// awake, it softens and dims behind the sign-in; at rest no effect runs at all
-			layer.enabled: root.veil > 0
-			layer.effect: MultiEffect {
-				blurEnabled: true
-				blur: root.veil * LockConfig.blur
-				blurMax: 64
-				brightness: -0.18 * root.veil
-			}
 		}
 
 		// Whatever is listening or watching stays in view, awake or at rest: the lock must not hide a recording.
@@ -182,32 +140,15 @@ Rectangle {
 			Pill { icon: "skip_next"; kind: "text"; activeFocusOnTab: false; enabled: Players.active?.canGoNext ?? false; keyboardSelected: root.context.focusKey === "next"; onClicked: Players.next() }
 		}
 
-		Column {
+		Clock {
 			anchors {
 				horizontalCenter: parent.horizontalCenter
 				top: parent.top
 				topMargin: parent.height * 0.08
 			}
-			layer.enabled: true
-			layer.effect: Lifted {}
-
-			Label {
-				anchors.horizontalCenter: parent.horizontalCenter
-				text: Qt.formatDateTime(clock.date, "dddd d MMMM")
-				color: Config.pictureInk
-				font.pixelSize: Config.title
-				font.weight: Font.DemiBold
-			}
-			Label {
-				anchors.horizontalCenter: parent.horizontalCenter
-				text: Qt.formatDateTime(clock.date, Config.timeFormat)
-				color: Config.pictureInk
-				// Qt's default text renderer looks rough this big
-				renderType: Text.NativeRendering
-				font.pixelSize: Config.display * 2.5
-				font.weight: Font.DemiBold
-				font.features: { "tnum": 1 }
-			}
+			color: Config.pictureInk
+			family: Config.font
+			timeFormat: Config.timeFormat
 		}
 
 		// Never hidden, only see-through: an invisible field can't hold the focus, and the first key
@@ -222,34 +163,19 @@ Rectangle {
 			opacity: root.veil
 			transform: Translate { y: (1 - root.veil) * Config.spaceXl }
 
-			ClippingRectangle {
+			// your picture, else the shipped one
+			Avatar {
+				id: avatar
 				anchors.horizontalCenter: parent.horizontalCenter
-				width: 96
-				height: 96
 				radius: LockConfig.avatarShape === "square" ? Config.innerRadius : width / 2
 				color: Config.raised
-
-				AnimatedImage {
-					id: avatar
-					// your picture, else the shipped one when yours is empty or can't be loaded
-					property string broken: ""
-					readonly property string shown: LockConfig.avatar !== "" && LockConfig.avatar !== broken ? LockConfig.avatar : LockConfig.defaultAvatar
-					onStatusChanged: if (status === Image.Error) Qt.callLater(() => {
-						if (shown === LockConfig.avatar) broken = shown;
-					});
-					anchors.fill: parent
-					source: shown ? Wallpaper.fileUrl(shown) : ""
-					fillMode: Image.PreserveAspectCrop
-					asynchronous: true
-					// It turns itself off for a still picture and wouldn't start the next GIF: the status
-					// makes this say it again after every load.
-					playing: root.animate && root.awake && status === Image.Ready
-					cache: false                 // a long GIF would keep every frame in memory
-				}
+				picture: LockConfig.avatar ? Wallpaper.fileUrl(LockConfig.avatar) : ""
+				fallback: LockConfig.defaultAvatar ? Wallpaper.fileUrl(LockConfig.defaultAvatar) : ""
+				playing: root.animate && root.awake
 
 				Icon {
 					anchors.centerIn: parent
-					visible: avatar.status !== Image.Ready
+					visible: !avatar.ready
 					name: "person"
 					size: 56
 					filled: true
@@ -355,13 +281,7 @@ Rectangle {
 		}
 	}
 
-	SequentialAnimation {
-		id: shake
-		NumberAnimation { target: nudge; property: "x"; to: -12; duration: 50 }
-		NumberAnimation { target: nudge; property: "x"; to: 10; duration: 70 }
-		NumberAnimation { target: nudge; property: "x"; to: -6; duration: 60 }
-		NumberAnimation { target: nudge; property: "x"; to: 0; duration: 50 }
-	}
+	Shake { id: shake; nudge: nudge }
 
 	Connections {
 		target: LockConfig
