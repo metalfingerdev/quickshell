@@ -39,9 +39,11 @@ Singleton {
     readonly property string optionKey: current + "|" + optionIndex       // which image, which option
     function pick(index) { pickedIndex = index; pickedFor = current }
 
-    // shellPath keeps ~/.config/quickshell, a link that follows rebuilds, where a store path would be gone
-    // after the next garbage collection.
-    readonly property string shipped: Quickshell.shellPath("assets/wallpapers")
+    // A path that outlives rebuilds (the package's share/island/assets in the system profile, ISLAND_ASSETS),
+    // where a store path would be gone after the next garbage collection: awww restores it at login.
+    // Without it, the config's own folder (~/.config/quickshell without Nix).
+    readonly property string assets: Quickshell.env("ISLAND_ASSETS") || Quickshell.shellPath("assets")
+    readonly property string shipped: assets + "/wallpapers"
 
     property Store store: Store {
         category: "wallpaper"

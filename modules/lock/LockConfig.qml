@@ -12,8 +12,8 @@ Singleton {
 
 	// Shipped with the island (assets/): shown when you've set none or yours doesn't load. On battery saver the
 	// background is its still, as the wallpaper is; the avatar keeps playing.
-	readonly property string defaultImage: saving ? Quickshell.shellPath("assets/wallpapers/lockscreen.webp") : Quickshell.shellPath("assets/wallpapers/lockscreen.gif")
-	readonly property string defaultAvatar: Quickshell.shellPath("assets/avatar.gif")
+	readonly property string defaultImage: Wallpaper.shipped + (saving ? "/lockscreen.webp" : "/lockscreen.gif")
+	readonly property string defaultAvatar: Wallpaper.assets + "/avatar.gif"
 
 	property string image: ""
 	// On battery saver a GIF background shows its still, as the wallpaper does: the same name as .jpg, .png
