@@ -10,41 +10,15 @@ QtObject {
     id: root
 
     // Every palette has the same keys, Material 3 roles. QML reads a property called onX as a signal
-    // handler, so onPrimary and onSecondary are primaryInk and secondaryInk below.
-    readonly property var palettes: ({
-        teal:     { label: "Teal", dark: true, surface: "#0e1514", container: "#1a2120", high: "#252b2a", highest: "#303635",
-                    primary: "#80d5c8", onPrimary: "#003731", secondary: "#334b47", onSecondary: "#cce8e2",
-                    text: "#dde4e2", dim: "#bec9c6", outline: "#6f7977",
-                    good: "#8bd5a0", warn: "#f2c36b", bad: "#ffb4ab" },
-        blue:     { label: "Blue", dark: true, surface: "#111318", container: "#1d2024", high: "#282a2f", highest: "#33353a",
-                    primary: "#a8c7fa", onPrimary: "#062e6f", secondary: "#3e4759", onSecondary: "#d9e3f8",
-                    text: "#e2e2e9", dim: "#c4c6d0", outline: "#72777f",
-                    good: "#8fd69c", warn: "#f0c46a", bad: "#ffb4ab" },
-        graphite: { label: "Graphite", dark: true, surface: "#121212", container: "#1e1e1e", high: "#2a2a2a", highest: "#363636",
-                    primary: "#e8e8e8", onPrimary: "#141414", secondary: "#3a3a3a", onSecondary: "#ececec",
-                    text: "#f2f2f2", dim: "#b4b4b4", outline: "#767676",
-                    good: "#7ee2a8", warn: "#ffcc66", bad: "#ff6b6b" },
-        midnight: { label: "Midnight", dark: true, surface: "#0b0f1a", container: "#151b2b", high: "#202840", highest: "#2a3452",
-                    primary: "#7aa2f7", onPrimary: "#0b1530", secondary: "#2a3452", onSecondary: "#d6e0fb",
-                    text: "#e8ecf7", dim: "#a9b3cc", outline: "#5a6585",
-                    good: "#9ece6a", warn: "#e0af68", bad: "#f7768e" },
-        nord:     { label: "Nord", dark: true, surface: "#2e3440", container: "#3b4252", high: "#434c5e", highest: "#4c566a",
-                    primary: "#88c0d0", onPrimary: "#22303a", secondary: "#4c566a", onSecondary: "#e5e9f0",
-                    text: "#eceff4", dim: "#c3cad6", outline: "#7b879c",
-                    good: "#a3be8c", warn: "#ebcb8b", bad: "#bf616a" },
-        rose:     { label: "Rosé", dark: true, surface: "#191724", container: "#1f1d2e", high: "#26233a", highest: "#393552",
-                    primary: "#ebbcba", onPrimary: "#2a1f2b", secondary: "#393552", onSecondary: "#e0def4",
-                    text: "#e0def4", dim: "#aba7c4", outline: "#6e6a86",
-                    good: "#9ccfd8", warn: "#f6c177", bad: "#eb6f92" },
-        forest:   { label: "Forest", dark: true, surface: "#11150f", container: "#1b2118", high: "#262e22", highest: "#323c2d",
-                    primary: "#a7c080", onPrimary: "#1c2a10", secondary: "#323c2d", onSecondary: "#dfe8d2",
-                    text: "#e6eadf", dim: "#b4bdab", outline: "#69745f",
-                    good: "#83c092", warn: "#dbbc7f", bad: "#e67e80" },
-        paper:    { label: "Paper", dark: false, surface: "#f4f4f1", container: "#e8e8e4", high: "#dcdcd7", highest: "#d0d0ca",
-                    primary: "#2f6fde", onPrimary: "#ffffff", secondary: "#d6e2fa", onSecondary: "#0f2a5c",
-                    text: "#1c1c1e", dim: "#4c4c52", outline: "#8e8e93",
-                    good: "#2e9b5f", warn: "#b7791f", bad: "#d64545" }
-    })
+    // handler, so onPrimary and onSecondary are primaryInk and secondaryInk below. The presets are
+    // palettes.json at the repo's top, which nixos-dotfiles' theme reads too: one list for the island and
+    // every app. Read once, synchronously (shell.qml allows file reads: QML_XHR_ALLOW_FILE_READ).
+    readonly property var palettes: {
+        const x = new XMLHttpRequest()
+        x.open("GET", Qt.resolvedUrl("../../palettes.json"), false)
+        x.send()
+        return JSON.parse(x.responseText)
+    }
     readonly property var names: Object.keys(palettes)
 
     // A wallpaper's own colours are often too dark or too muddy to read as they are, so only the hue of

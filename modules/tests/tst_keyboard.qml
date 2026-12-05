@@ -1,4 +1,4 @@
-// Run: QT_QPA_PLATFORM=offscreen qmltestrunner -input modules/tests/tst_keyboard.qml
+// Run: QT_QPA_PLATFORM=offscreen QML_XHR_ALLOW_FILE_READ=1 qmltestrunner -input modules/tests/tst_keyboard.qml
 // Drives ViewLoader's default keyboard and Pill with real key events (no Quickshell needed).
 import QtQuick
 import QtTest

@@ -1,14 +1,9 @@
 // Run: node modules/tests/palettes.test.js
-// The preset palettes (hex, in Config.qml) against the contrast they promise, and the colour roles against the schema.
+// The preset palettes (hex, palettes.json) against the contrast they promise, and the colour roles against the schema.
 const fs = require("fs"), path = require("path"), assert = require("assert")
 const { test } = require("./harness")
 const read = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8")
-const config = read("components/Config.qml")
-const block = config.slice(config.indexOf("readonly property var palettes"), config.indexOf("readonly property var names"))
-const presets = {}
-for (const m of block.matchAll(/^\s+(\w+):\s+\{ label: "([^"]*)"([\s\S]*?)\},?\n/gm))
-    presets[m[1]] = Object.fromEntries([...m[3].matchAll(/(\w+): "(#[0-9a-f]{6})"/g)].map(x => [x[1], x[2]]))
-
+const presets = JSON.parse(read("../palettes.json"))
 const lin = v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
 const lum = h => { const n = parseInt(h.slice(1), 16); return 0.2126 * lin((n >> 16 & 255) / 255) + 0.7152 * lin((n >> 8 & 255) / 255) + 0.0722 * lin((n & 255) / 255) }
 const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
