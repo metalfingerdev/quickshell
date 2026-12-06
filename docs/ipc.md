@@ -19,7 +19,8 @@ default.
 | `qs ipc call island home` | back to the resting view from anything: toasts, stacked views and queued alerts included (the keyboard's way out of a toast) |
 | `qs ipc call island autohide <true\|false>` | set auto-hide |
 | `qs ipc call island toggleAutohide` | toggle auto-hide |
-| `qs ipc call island palette <name>` | a preset palette; `palettes` lists them |
+| `qs ipc call island palette <name>` | a theme (with nixos-dotfiles' engine: `theme set <name>`); `palettes` lists them |
+| `qs ipc call theme changed` | the theme engine applied a theme: read its palette, look and pictures again (`theme` sends it) |
 | `qs ipc call island colours <preset\|accent\|wallpaper>` | where colours come from |
 | `qs ipc call island accent <#rrggbb>` | a scheme generated around that colour, which is its primary, drawn as given. With "Light and dark" on it is the colour of the mode showing; it also goes into the recent colours |
 | `qs ipc call island pickColour` | the eyedropper: a colour from anywhere on the screen, copied as `#rrggbb` (Super + Shift + U); again while it is open cancels it |

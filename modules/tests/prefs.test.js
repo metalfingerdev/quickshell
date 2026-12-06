@@ -4,7 +4,7 @@ const fs = require("fs"), path = require("path"), assert = require("assert")
 const { test } = require("./harness")
 const read = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8")
 const schema = new Function(read("services/PrefsSchema.js").replace(/^\.pragma library.*$/m, "") + "\nreturn entries")()
-const files = { Config: "components/Config.qml", Engine: "island/Engine.qml", Glass: "services/Glass.qml", Defaults: "services/Defaults.qml", Notifier: "services/Notifier.qml", Sounds: "services/Sounds.qml" }
+const files = { Config: "components/Config.qml", Engine: "island/Engine.qml", Glass: "services/Glass.qml", Defaults: "services/Defaults.qml", Notifier: "services/Notifier.qml", Sounds: "services/Sounds.qml", LockConfig: "lock/LockConfig.qml" }
 
 test("every key appears once", () => {
     const seen = new Set(), dup = []

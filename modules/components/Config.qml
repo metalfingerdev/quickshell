@@ -10,15 +10,9 @@ QtObject {
     id: root
 
     // Every palette has the same keys, Material 3 roles. QML reads a property called onX as a signal
-    // handler, so onPrimary and onSecondary are primaryInk and secondaryInk below. The presets are
-    // palettes.json at the repo's top, which nixos-dotfiles' theme reads too: one list for the island and
-    // every app. Read once, synchronously (shell.qml allows file reads: QML_XHR_ALLOW_FILE_READ).
-    readonly property var palettes: {
-        const x = new XMLHttpRequest()
-        x.open("GET", Qt.resolvedUrl("../../palettes.json"), false)
-        x.send()
-        return JSON.parse(x.responseText)
-    }
+    // handler, so onPrimary and onSecondary are primaryInk and secondaryInk below. The themes are nixos-dotfiles'
+    // (services/ThemeLink.qml sets them from `theme list --json`); this one is for an island on its own.
+    property var palettes: ({ teal: {"label": "Teal", "dark": true, "surface": "#0e1514", "container": "#1a2120", "high": "#252b2a", "highest": "#303635", "primary": "#80d5c8", "onPrimary": "#003731", "secondary": "#334b47", "onSecondary": "#cce8e2", "text": "#dde4e2", "dim": "#bec9c6", "outline": "#6f7977", "good": "#8bd5a0", "warn": "#f2c36b", "bad": "#ffb4ab"} })
     readonly property var names: Object.keys(palettes)
 
     // A wallpaper's own colours are often too dark or too muddy to read as they are, so only the hue of
@@ -81,14 +75,21 @@ QtObject {
     })
     property var levels: ({})
     function lv(k) { return levels[k] ?? levelDefaults[k] }
-    readonly property var current: withRoles(withContrast(source === "preset" ? (palettes[name] ?? palettes.teal) : generated(source)))
+    function own(n) { return palettes[n] ?? palettes.teal ?? palettes[names[0]] }
+    // What the island makes of its settings, and what it shows: the palette the theme engine applied
+    // (ThemeLink), unless a colour is being changed here (editing), which shows at once.
+    readonly property var local: withRoles(withContrast(source === "preset" ? own(name) : generated(source)))
+    property var applied: null
+    property bool editing: false
+    property bool syncing: false           // ThemeLink is setting name and source to the engine's
+    readonly property var current: applied && !editing ? applied : local
     // The palette for either mode, whichever is showing, so Colours can show and edit both. A preset's
     // other mode is what the Dark theme switch would pick: Paper, or the last dark preset.
     function paletteFor(dark) {
         let p
         if (source === "preset") {
-            const own = palettes[name] ?? palettes.teal
-            p = own.dark === dark ? own : dark ? (palettes[lastDark] ?? palettes.teal) : palettes.paper
+            const mine = own(name)
+            p = mine.dark === dark ? mine : dark ? own(lastDark) : (palettes.paper ?? mine)
         } else {
             const primary = source === "wallpaper"
                 ? Qt.hsla(Math.max(0, wallpaperSeed.hslHue), wallpaperSeed.hslHue < 0 ? 0 : wallpaperSaturation, dark ? wallpaperTone : 1 - wallpaperTone, 1)
@@ -266,7 +267,7 @@ QtObject {
     }
     // the "Dark theme" tile: a preset swaps to Paper and back; a generated scheme flips its mode
     function setDark(on) {
-        if (source === "preset") name = on ? lastDark : "paper"
+        if (source === "preset") name = on ? lastDark : (palettes.paper ? "paper" : name)
         else darkMode = on
     }
 

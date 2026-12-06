@@ -1,36 +1,10 @@
 // Run: node modules/tests/palettes.test.js
-// The preset palettes (hex, palettes.json) against the contrast they promise, and the colour roles against the schema.
+// The colour roles Colours lists against the built-in palette (Config.qml) and the schema. The themes' own
+// palettes, and the contrast they promise, are checked in nixos-dotfiles' themes repo (tests/contrast.js).
 const fs = require("fs"), path = require("path"), assert = require("assert")
 const { test } = require("./harness")
 const read = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8")
-const presets = JSON.parse(read("../palettes.json"))
-const lin = v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
-const lum = h => { const n = parseInt(h.slice(1), 16); return 0.2126 * lin((n >> 16 & 255) / 255) + 0.7152 * lin((n >> 8 & 255) / 255) + 0.0722 * lin((n & 255) / 255) }
-const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
-
-// [role, on, least ratio]
-const pairs = [["text", "surface", 7], ["dim", "surface", 4.5], ["primary", "surface", 4.5], ["onPrimary", "primary", 4.5],
-               ["onSecondary", "secondary", 4.5], ["text", "highest", 4.5], ["good", "surface", 3], ["warn", "surface", 3],
-               ["bad", "surface", 3], ["outline", "surface", 3]]
-// known misses, written down: a new one fails, and a fix is noticed. Paper's accent and outline are a hair under.
-const known = { "paper primary on surface": 4.28, "paper outline on surface": 2.96 }
-
-test("every preset reads on its surfaces", () => {
-    const fails = []
-    for (const [name, p] of Object.entries(presets))
-        for (const [a, b, least] of pairs) {
-            const c = contrast(p[a], p[b]), key = name + " " + a + " on " + b
-            if (c < least && !(key in known)) fails.push(key + " " + c.toFixed(2) + " < " + least)
-        }
-    assert.deepStrictEqual(fails, [])
-})
-test("the known misses are still the ones they were", () => {
-    for (const [key, ratio] of Object.entries(known)) {
-        const [name, a, , b] = key.split(" ")
-        assert.ok(Math.abs(contrast(presets[name][a], presets[name][b]) - ratio) < 0.02, key + " changed: update `known` or celebrate")
-    }
-})
-test("there are presets", () => assert.ok(Object.keys(presets).length >= 8))
+const presets = { teal: JSON.parse(read("components/Config.qml").match(/property var palettes: \(\{ teal: (\{.*?\}) \}\)/)[1]) }
 
 test("every role Colours lists is in the presets and the schema", () => {
     const colours = read("island/views/Colours.qml")

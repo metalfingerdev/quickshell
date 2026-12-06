@@ -12,6 +12,10 @@ import "PrefsSchema.js" as Schema
 // Nothing is clamped: the file takes whatever has the right type. `qs ipc call prefs reset` brings it
 // all back, for a shell too broken to read its own settings.
 //
+// A setting the current theme sets (nixos-dotfiles' theme engine: its look and pictures, ThemeLink.qml) is
+// the theme's: it shows the theme's value, isn't written here, and a change to it goes back as that theme's
+// tweak (`theme tweak`), so the theme keeps it. Every other setting is yours, here, whatever the theme.
+//
 // shell.qml hands over `targets` (Config, Engine, Glass...) so this imports none of the island or lock modules.
 Singleton {
     id: root
@@ -28,6 +32,17 @@ Singleton {
     // true while Theme is only previewing a pick: nothing is written until it is applied (or put back)
     property bool hold: false
     onHoldChanged: if (!hold) later.restart()
+
+    // the theme's settings (key: value) and the theme slot each came from (key: "target.slot")
+    property var themed: ({})
+    property var themedSlots: ({})
+    property var own: ({})                  // settings.json as read: what is yours under a themed key
+    function setThemed(values, slots) {
+        if (JSON.stringify(values) === JSON.stringify(themed) && JSON.stringify(slots) === JSON.stringify(themedSlots)) return
+        themed = values
+        themedSlots = slots
+        if (ready) apply(written)
+    }
 
     function target(e) { return targets[e.t] ?? null }
     function get(e) {
@@ -78,8 +93,20 @@ Singleton {
 
     function save() {
         if (!ready || loading || hold) return
-        const out = {}
-        entries.forEach(e => { if (isSet(e)) nest(out, e.key, get(e)) })
+        const out = {}, apps = {}
+        entries.forEach(e => {
+            if (!(e.key in themed)) { if (isSet(e)) nest(out, e.key, get(e)); return }
+            const mine = dig(own, e.key)
+            if (mine !== undefined) nest(out, e.key, mine)
+            const v = get(e)
+            if (v === undefined || JSON.stringify(v) === JSON.stringify(themed[e.key])) return
+            const [app, slot] = themedSlots[e.key].split(".")
+            apps[app] = apps[app] ?? {}
+            apps[app][slot] = typeof v === "boolean" ? (v ? "on" : "off") : v
+            themed[e.key] = v                    // until the engine's own answer comes back
+        })
+        if (Object.keys(apps).length > 0)
+            Quickshell.execDetached(["sh", "-c", 'printf "%s" "$1" | theme tweak -', "sh", JSON.stringify({ apps: apps })])
         const text = JSON.stringify(out, null, 2) + "\n"
         if (text === written) return
         written = text
@@ -90,9 +117,10 @@ Singleton {
     function apply(text) {
         let json = {}
         try { json = text.trim() === "" ? {} : JSON.parse(text) } catch (e) { console.warn("settings.json: " + e); return }
+        own = json
         loading = true
         entries.forEach(e => {
-            const v = convert(dig(json, e.key), e.kind)
+            const v = convert(e.key in themed ? themed[e.key] : dig(json, e.key), e.kind)
             set(e, v !== undefined ? v : defaults[e.key])
             // a member back to "derived" is removed, not set to undefined
             if (v === undefined && e.m && defaults[e.key] === undefined) set(e, undefined)
