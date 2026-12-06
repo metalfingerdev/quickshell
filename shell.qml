@@ -28,7 +28,7 @@ ShellRoot {
     // windows, moving as they do: Hyprland's window opacity and animation (Config is plain QtQuick
     // and can't ask)
     // every setting lives in ~/.config/island/settings.json (Prefs); the objects it reaches are named here
-    Component.onCompleted: Prefs.targets = { Config: Config, Defaults: Defaults, Engine: Engine, Glass: Glass, Notifier: Notifier, Sounds: Sounds }
+    Component.onCompleted: Prefs.targets = { Config: Config, Defaults: Defaults, Engine: Engine, Glass: Glass, Notifier: Notifier, Sounds: Sounds, LockConfig: LockConfig }
     Binding { target: Config; property: "wallpaperSeed"; value: Wallpaper.seed }
     // From the wallpaper the surfaces come too: its option's hue and tint go into Config's own when the
     // image or the option changes, or the colours start coming from it (the Surface row moves them after)

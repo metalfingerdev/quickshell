@@ -12,6 +12,9 @@ Singleton {
     // The folders the picker shows (Settings → Wallpaper): any, anywhere. The island's own pictures are
     // always listed with them, nothing to tell them apart; they're only what a first install starts with.
     property var folders: [Quickshell.env("HOME") + "/Pictures/Wallpapers"]
+    // and, listed like the island's own, the system's (ISLAND_WALLPAPERS, colon-separated: nixos-dotfiles'
+    // themes put theirs there)
+    readonly property var systemFolders: (Quickshell.env("ISLAND_WALLPAPERS") || "").split(":").filter(f => f.startsWith("/"))
     property string transition: "fade"       // awww: none fade simple wipe grow center outer wave any random
     property real duration: 0.8
 
@@ -150,7 +153,7 @@ Singleton {
         id: lister
         // each folder, then the island's own; a missing folder is only skipped
         // only absolute folders reach find: one that began with "-" would be read as part of its expression
-        command: ["find", "-L"].concat(root.folders.filter(f => String(f).startsWith("/")), [root.shipped, "-maxdepth", "1", "-type", "f", "(",
+        command: ["find", "-L"].concat(root.folders.filter(f => String(f).startsWith("/")), root.systemFolders, [root.shipped, "-maxdepth", "1", "-type", "f", "(",
                   "-iname", "*.png", "-o", "-iname", "*.jpg", "-o", "-iname", "*.jpeg", "-o",
                   "-iname", "*.webp", "-o", "-iname", "*.gif", "-o", "-iname", "*.bmp", ")", "-printf", "%s\t%p\n"])
         stdout: StdioCollector {

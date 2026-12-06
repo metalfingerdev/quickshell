@@ -1,5 +1,5 @@
 {
-  # Quickshell plus what the island calls: the WebP/Qt image plugins nixpkgs' quickshell lacks, the
+  # Quickshell plus what the island calls: the WebP, AVIF, HEIC and JPEG XL image plugins nixpkgs' quickshell lacks, the
   # clipboard history, the colour picker, typing, night light and screen record, screenshots (grimblast), curl (the weather and
   # lyrics), notify-send (what a finished recording or a refused shutdown says), fuser (the camera light), brightnessctl (the
   # brightness slider and the idle dim) and xdg-user-dir (the downloads folder, wherever it is), the sound theme and
@@ -41,7 +41,7 @@
             for bin in quickshell qs; do
               wrapProgram $out/bin/$bin \
                 --set-default QS_CONFIG_PATH ${self} \
-                --prefix QT_PLUGIN_PATH : ${pkgs.qt6.qtimageformats}/${pkgs.qt6.qtbase.qtPluginPrefix} \
+                --prefix QT_PLUGIN_PATH : ${pkgs.qt6.qtimageformats}/${pkgs.qt6.qtbase.qtPluginPrefix}:${pkgs.kdePackages.kimageformats}/${pkgs.qt6.qtbase.qtPluginPrefix} \
                 --suffix PATH : ${pkgs.lib.makeBinPath (tools ++ [ calendar btObex ])} \
                 --suffix XDG_DATA_DIRS : ${pkgs.lib.makeSearchPath "share" data}
             done
