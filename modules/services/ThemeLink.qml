@@ -144,7 +144,7 @@ Singleton {
         onLoaded: { try { root.wallpaper = JSON.parse(text()).values?.wallpaper ?? "" } catch (e) {} root.showWallpaper() }
     }
     function showWallpaper() {
-        if (!Wallpaper.queried || wallpaper === "") return
+        if (!Wallpaper.queried || !Wallpaper.listed || wallpaper === "") return
         if (wallpaper === (Wallpaper.animated || Wallpaper.current)) return
         Wallpaper.put(wallpaper)
         Wallpaper.applySaver()
@@ -152,6 +152,7 @@ Singleton {
     Connections {
         target: Wallpaper
         function onQueriedChanged() { root.showWallpaper() }
+        function onListedChanged() { root.showWallpaper() }
         function onChosen(path) {
             if (!root.ready || path === root.wallpaper) return
             root.wallpaper = path

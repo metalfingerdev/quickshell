@@ -56,6 +56,9 @@ Singleton {
         property alias pickedFor: root.pickedFor
     }
 
+    // a picture by what it really is (a store path, as awww reports it) -> the path it's listed by
+    property var real: ({})
+    function listedAs(p) { return real[p] ?? p }
     function fileUrl(p) { return "file://" + p.split("/").map(encodeURIComponent).join("/") }
     function baseName(p) { return p ? p.split("/").pop() : "" }
 
@@ -150,7 +153,7 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const m = text.match(/image:\s*(.+)$/m)
-                if (m && root.current === "") root.current = m[1].trim()
+                if (m && root.current === "") root.current = root.listedAs(m[1].trim())
                 root.queried = true
                 root.firstWallpaper()
                 root.applySaver()
@@ -162,21 +165,26 @@ Singleton {
         id: lister
         // each folder, then the island's own; a missing folder is only skipped
         // only absolute folders reach find: one that began with "-" would be read as part of its expression
-        command: ["find", "-L"].concat(root.folders.filter(f => String(f).startsWith("/")), root.systemFolders, [root.shipped, "-maxdepth", "1", "-type", "f", "(",
+        // each with what it really is (awww names a picture by that: the system's are links into the store)
+        command: ["sh", "-c", '"$@" | while IFS="$(printf \'\\t\')" read -r s p; do printf "%s\\t%s\\t%s\\n" "$s" "$p" "$(readlink -f -- "$p")"; done', "sh",
+                  "find", "-L"].concat(root.folders.filter(f => String(f).startsWith("/")), root.systemFolders, [root.shipped, "-maxdepth", "1", "-type", "f", "(",
                   "-iname", "*.png", "-o", "-iname", "*.jpg", "-o", "-iname", "*.jpeg", "-o",
                   "-iname", "*.webp", "-o", "-iname", "*.gif", "-o", "-iname", "*.bmp", ")", "-printf", "%s\t%p\n"])
         stdout: StdioCollector {
             onStreamFinished: {
                 // A copy (same name and size) is the same picture, listed once: the first folder's, so
                 // yours rather than the island's.
-                const seen = {}, out = []
+                const seen = {}, out = [], real = {}
                 for (const line of text.split("\n")) {
-                    const tab = line.indexOf("\t")
-                    if (tab < 0) continue
-                    const path = line.slice(tab + 1), key = line.slice(0, tab) + "/" + root.baseName(path)
+                    const [size, path, target] = line.split("\t")
+                    if (!path) continue
+                    const key = size + "/" + root.baseName(path)
                     if (!seen[key]) { seen[key] = true; out.push(path) }
+                    if (target && !(target in real)) real[target] = path
                 }
+                root.real = real
                 root.files = out.sort((a, b) => root.baseName(a).localeCompare(root.baseName(b)))
+                root.current = root.listedAs(root.current)
                 root.listed = true
                 root.firstWallpaper()
                 root.applySaver()
