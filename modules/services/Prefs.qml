@@ -37,6 +37,11 @@ Singleton {
     property var themed: ({})
     property var themedSlots: ({})
     property var own: ({})                  // settings.json as read: what is yours under a themed key
+    // With the theme engine, which theme is on is its to say (ThemeLink): these aren't read from here then,
+    // or a stale file would put the last theme back.
+    property bool engineDecides: false
+    readonly property var engineKeys: ["colours.preset", "colours.source"]
+    function engines(e) { return engineDecides && engineKeys.includes(e.key) }
     function setThemed(values, slots) {
         if (JSON.stringify(values) === JSON.stringify(themed) && JSON.stringify(slots) === JSON.stringify(themedSlots)) return
         themed = values
@@ -95,6 +100,7 @@ Singleton {
         if (!ready || loading || hold) return
         const out = {}, apps = {}
         entries.forEach(e => {
+            if (engines(e)) return
             if (!(e.key in themed)) { if (isSet(e)) nest(out, e.key, get(e)); return }
             const mine = dig(own, e.key)
             if (mine !== undefined) nest(out, e.key, mine)
@@ -120,6 +126,7 @@ Singleton {
         own = json
         loading = true
         entries.forEach(e => {
+            if (engines(e)) return
             const v = convert(e.key in themed ? themed[e.key] : dig(json, e.key), e.kind)
             set(e, v !== undefined ? v : defaults[e.key])
             // a member back to "derived" is removed, not set to undefined

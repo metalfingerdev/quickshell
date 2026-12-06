@@ -48,18 +48,19 @@ Singleton {
     onReadyChanged: sync()
     onSpecChanged: sync()
 
-    // A theme picked here: the engine applies it (and pings back).
+    // A theme picked here: the engine applies it (and pings back). A pick Theme only previews waits for Apply.
+    function pick() {
+        if (!ready || Config.syncing || Prefs.loading || Prefs.hold || Config.name === spec.name) return
+        Quickshell.execDetached(["theme", "set", Config.name])
+    }
     Connections {
         target: Config
-        function onNameChanged() {
-            if (!root.ready || Config.syncing || Prefs.hold || Config.name === root.spec.name) return
-            Quickshell.execDetached(["theme", "set", Config.name])
-        }
+        function onNameChanged() { root.pick() }
     }
     // A colour changed here: shown at once, kept after a pause. While Theme previews a pick (Prefs.hold) it
     // only shows; putting it back brings the baseline back, applying it keeps it.
     onLocalChanged: {
-        if (!ready || Config.syncing) return
+        if (!ready || Config.syncing || Prefs.loading) return
         dirty = local !== baseline
         Config.editing = dirty || Prefs.hold
         if (dirty) keep.restart()
@@ -68,8 +69,12 @@ Singleton {
         target: Prefs
         function onHoldChanged() {
             Config.editing = root.dirty || Prefs.hold
-            if (!Prefs.hold && root.dirty) keep.restart()
+            if (Prefs.hold) return
+            root.pick()                                     // a previewed theme, applied
+            if (root.dirty) keep.restart()
         }
+        // settings read again (a hand edit, the theme's look): what they make is the new starting point
+        function onLoadingChanged() { if (!Prefs.loading && root.ready && !root.dirty) root.baseline = root.local }
     }
     Timer {
         id: keep
@@ -103,6 +108,7 @@ Singleton {
                 for (const t of list) if (t.roles) out[t.name] = Object.assign({}, t.roles, { label: t.label })
                 if (Object.keys(out).length === 0) return
                 Config.palettes = out
+                Prefs.engineDecides = true
                 root.listed = true
             }
         }
@@ -155,6 +161,7 @@ Singleton {
 
     function themed() {
         Prefs.setThemed(Object.assign({}, look.values, pictures.values), Object.assign({}, look.slots, pictures.slots))
+        sync()
     }
 
     function changed() {
