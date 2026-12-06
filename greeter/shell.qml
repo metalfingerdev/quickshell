@@ -2,7 +2,7 @@
 
 // The login screen, run by greetd inside cage (modules/features/greeter in nixos-dotfiles) as the `greeter`
 // user, so it can't read the island's settings or anyone's home: its few colours are its own, the pictures
-// are the repo's (assets/wallpapers/greeter.gif, assets/avatar.gif), and what it needs from the machine comes as environment variables
+// are the repo's (assets/wallpapers/lockscreen.webp; the avatar: your initial), and what it needs from the machine comes as environment variables
 // (GREETER_USER, GREETER_USERS as a JSON list, GREETER_SESSION as a JSON command, GREETER_SESSIONS a JSON file of the installed ones, GREETER_READY a file it touches once it is up).
 // It looks as the island's lock screen does (modules/lock/LockSurface.qml, which shares face/), after Apple's: at rest the
 // picture and the time; a key or the pointer wakes it, and the picture softens behind the sign-in.
@@ -296,7 +296,7 @@ ShellRoot {
                     // your picture, else the shipped one when yours is empty or can't be loaded
                     property string broken: ""
                     readonly property string mine: root.conf.background ?? ""
-                    source: mine !== "" && mine !== broken ? "file://" + root.dir + "/" + mine : root.asset("wallpapers/greeter.gif")
+                    source: mine !== "" && mine !== broken ? "file://" + root.dir + "/" + mine : root.asset("wallpapers/lockscreen.webp")
                     playing: root.playGif && status === Image.Ready
                     onStatusChanged: {
                         // not right away: a missing file errors while `source` is being set
@@ -337,7 +337,7 @@ ShellRoot {
                         radius: root.mine && root.conf.shape === "square" ? 14 * face.u : width / 2
                         color: root.glass
                         picture: root.mine && root.conf.avatar ? "file://" + root.dir + "/" + root.conf.avatar : ""
-                        fallback: root.mine ? root.asset("avatar.gif") : ""
+                        fallback: ""
 
                         Text {
                             textFormat: Text.PlainText

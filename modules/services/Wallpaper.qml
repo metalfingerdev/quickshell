@@ -80,7 +80,7 @@ Singleton {
     property bool queried: false
     property bool listed: false
     function firstWallpaper() {
-        if (queried && listed && current === "") { put(shipped + "/wallpaper.gif"); applySaver() }
+        if (queried && listed && current === "") { put(shipped + "/wallpaper.webp"); applySaver() }
     }
 
     // Battery saver: awww keeps decoding an animated GIF's frames, so a GIF with a still (the same name as

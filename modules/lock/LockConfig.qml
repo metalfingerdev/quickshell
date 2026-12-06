@@ -6,7 +6,7 @@ import Quickshell.Io
 import qs.modules.components
 import qs.modules.services
 
-// "" means the default: the wallpaper showing (else the shipped picture), the shipped avatar (assets/), the
+// "" means the default: the wallpaper showing (else the shipped picture), your initial for the avatar, the
 // full name in passwd, user@host. A theme sets its own pictures through Prefs (ThemeLink).
 Singleton {
 	id: root
@@ -14,8 +14,8 @@ Singleton {
 	// Shown when you've set none or yours doesn't load: the wallpaper (on battery saver already its still),
 	// or the island's own picture before there is one.
 	readonly property string defaultImage: Wallpaper.current !== "" ? Wallpaper.current
-		: Wallpaper.shipped + (saving ? "/lockscreen.webp" : "/lockscreen.gif")
-	readonly property string defaultAvatar: Wallpaper.assets + "/avatar.gif"
+		: Wallpaper.shipped + "/lockscreen.webp"
+	readonly property string defaultAvatar: ""          // none: your initial (a theme brings its own)
 
 	property string image: ""
 	// On battery saver a GIF background shows its still, as the wallpaper does: the same name as .jpg, .png
