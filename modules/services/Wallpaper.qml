@@ -137,7 +137,9 @@ Singleton {
     // answer from reading as a first login, which would put the island's wallpaper over the restored one.
     Process {
         id: query
-        command: ["sh", "-c", 'i=0; until awww query 2>/dev/null; do i=$((i+1)); [ "$i" -gt 50 ] && exit 1; sleep 0.2; done']
+        // awww answers before it has restored the last image: keep asking (about 5 s) until it shows one, or
+        // the island would think there is none and put up its own
+        command: ["sh", "-c", 'i=0; until out=$(awww query 2>/dev/null) && { case $out in *image:*) true ;; *) [ "$i" -gt 25 ] ;; esac; }; do i=$((i+1)); [ "$i" -gt 50 ] && exit 1; sleep 0.2; done; printf "%s\\n" "$out"']
         stdout: StdioCollector {
             onStreamFinished: {
                 const m = text.match(/image:\s*(.+)$/m)
