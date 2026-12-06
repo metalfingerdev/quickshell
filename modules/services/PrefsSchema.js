@@ -69,6 +69,8 @@ var entries = [
  { "key": "island.focusGrab", "t": "Engine", "p": "focusGrab", "m": "", "kind": "bool", "label": "Keyboard through a focus grab (trial)", "group": "island" },
  { "key": "island.followScreens", "t": "Engine", "p": "followScreens", "m": "", "kind": "bool", "label": "Follow me across screens", "group": "island" },
  { "key": "island.screen", "t": "Engine", "p": "screenName", "m": "", "kind": "text", "label": "Screen the island stays on", "group": "island" },
+ { "key": "island.font", "t": "Config", "p": "font", "m": "", "kind": "text", "label": "Font", "group": "island" },
+ { "key": "island.mono", "t": "Config", "p": "mono", "m": "", "kind": "text", "label": "Monospace font", "group": "island" },
  { "key": "island.scale", "t": "Config", "p": "scale", "m": "", "kind": "number", "label": "Size", "group": "island", "min": 0.3, "max": 3, "step": 0.05, "ini": "theme/scale" },
  { "key": "island.opacity", "t": "Config", "p": "islandOpacity", "m": "", "kind": "number", "label": "Opacity (-1: like the windows)", "group": "island", "min": -1, "max": 1, "step": 0.01, "ini": "theme/islandOpacity" },
  { "key": "island.surfaceAlpha", "t": "Config", "p": "surfaceAlpha", "m": "", "kind": "number", "label": "Cards and controls: how solid", "group": "island", "min": 0, "max": 1, "step": 0.01 },

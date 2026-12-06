@@ -425,8 +425,9 @@ QtObject {
     }
 
     // Fonts come from nixos-dotfiles' modules/system/theme/fonts.nix (inter, jetbrains-mono, material-symbols).
-    readonly property string font: "Inter"
-    readonly property string mono: "JetBrains Mono"
+    // settings (island.font, island.mono), so a theme can set the island's type too
+    property string font: "Inter"
+    property string mono: "JetBrains Mono"
     readonly property string icons: "Material Symbols Rounded"
 
     // type scale: label, body, title, headline, display (a laptop at arm's length: on the big side)

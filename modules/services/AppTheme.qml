@@ -17,6 +17,10 @@ Singleton {
         const c = Config.current
         const out = { dark: c.dark }
         for (const r of roles) out[r] = Config.hex(Qt.color(c[r]))
+        // which theme this is (palette contract v1, nixos-dotfiles docs/adr/0003), so per-theme tweaks apply;
+        // a generated palette (accent, wallpaper) has no name
+        out.source = Config.source
+        out.name = Config.source === "preset" ? Config.name : ""
         return JSON.stringify(out)
     }
     property string sent: ""
