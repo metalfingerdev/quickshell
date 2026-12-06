@@ -57,7 +57,7 @@ ShellRoot {
     Behavior on shown { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
 
     // After a login: the controls fade away, the picture plays once (it waits on its first frame until
-    // then), and everything fades into the session. A picture still loading, or one that never ends, doesn't
+    // then; a still picture just holds a moment), and everything fades into the session. A picture still loading, or one that never ends, doesn't
     // hold the login up: each step has its way out.
     property bool gifReady: false
     function farewell() {
@@ -65,8 +65,11 @@ ShellRoot {
         going = true
         uiOut.start()
     }
+    // the picture's frames: one (a still picture) has no loop to play, so it holds a beat and fades
+    property int frames: 0
     function play() {
         if (!gifReady) { finish(); return }
+        if (frames <= 1) { still.restart(); return }
         playGif = true
         cap.restart()
     }
@@ -217,6 +220,7 @@ ShellRoot {
     }
     Timer { id: again; interval: 400; onTriggered: root.start() }
     Timer { id: cap; interval: 20000; onTriggered: root.finish() }       // the longest the picture may play
+    Timer { id: still; interval: 700; onTriggered: root.finish() }
     NumberAnimation { id: uiOut; target: root; property: "ui"; to: 0; duration: 350; easing.type: Easing.InOutQuad; onFinished: root.play() }
     // the start script waits for this file: without it, it falls back to the text greeter
     Process { id: ready; command: ["touch", Quickshell.env("GREETER_READY") || "/dev/null"] }
@@ -299,6 +303,7 @@ ShellRoot {
                         if (status === Image.Error && mine !== "" && mine !== broken) Qt.callLater(() => broken = mine)
                         if (face.index !== 0) return
                         root.gifReady = status === Image.Ready
+                        root.frames = frameCount
                         if (status === Image.Error) console.warn("greeter: the picture didn't load:", source)
                     }
                     // one loop: from the last frame on, the screen fades into the session

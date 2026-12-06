@@ -128,6 +128,31 @@ Singleton {
         printErrors: false
         onLoaded: { try { root.pictures = JSON.parse(text()) } catch (e) {} root.themed() }
     }
+    // The theme's wallpaper (nixos-dotfiles' features/awww/theme.jq): what shows, once awww has said what it
+    // restored; one you pick becomes the theme's. A theme without one leaves whatever is up.
+    property string wallpaper: ""
+    FileView {
+        id: wallpaperFile
+        path: root.dir + "/wallpaper.json"
+        printErrors: false
+        onLoaded: { try { root.wallpaper = JSON.parse(text()).values?.wallpaper ?? "" } catch (e) {} root.showWallpaper() }
+    }
+    function showWallpaper() {
+        if (!Wallpaper.queried || wallpaper === "") return
+        if (wallpaper === (Wallpaper.animated || Wallpaper.current)) return
+        Wallpaper.put(wallpaper)
+        Wallpaper.applySaver()
+    }
+    Connections {
+        target: Wallpaper
+        function onQueriedChanged() { root.showWallpaper() }
+        function onChosen(path) {
+            if (!root.ready || path === root.wallpaper) return
+            root.wallpaper = path
+            root.tweak({ apps: { wallpaper: { image: path } } })
+        }
+    }
+
     function themed() {
         Prefs.setThemed(Object.assign({}, look.values, pictures.values), Object.assign({}, look.slots, pictures.slots))
     }
@@ -137,6 +162,7 @@ Singleton {
         specFile.reload()
         lookFile.reload()
         picturesFile.reload()
+        wallpaperFile.reload()
     }
     IpcHandler {
         target: "theme"

@@ -77,7 +77,7 @@ Singleton {
     property bool queried: false
     property bool listed: false
     function firstWallpaper() {
-        if (queried && listed && current === "") { set(shipped + "/wallpaper.gif"); applySaver() }
+        if (queried && listed && current === "") { put(shipped + "/wallpaper.gif"); applySaver() }
     }
 
     // Battery saver: awww keeps decoding an animated GIF's frames, so a GIF with a still (the same name as
@@ -91,7 +91,7 @@ Singleton {
         if (saving) {
             if (/\.gif$/i.test(current)) { stillFinder.from = current; stillFinder.running = true }
         } else if (animated !== "") {
-            set(animated)
+            put(animated)
         }
     }
     Process {
@@ -101,15 +101,22 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const still = text.trim()
-                if (still && root.saving && root.current === stillFinder.from) { root.set(still); root.animated = stillFinder.from }
+                if (still && root.saving && root.current === stillFinder.from) { root.put(still); root.animated = stillFinder.from }
             }
         }
     }
     onSavingChanged: applySaver()
 
+    // A wallpaper you picked: shown, and announced (ThemeLink keeps it as the theme's). put() only shows one.
+    signal chosen(string path)
     function set(path) {
         if (!path || !String(path).startsWith("/")) return
-        animated = ""            // a pick of your own ends the saver's swap
+        put(path)
+        chosen(path)
+    }
+    function put(path) {
+        if (!path || !String(path).startsWith("/")) return
+        animated = ""            // a pick of its own ends the saver's swap
         current = path
         // waits (up to ~10 s) for awww-daemon, so it's safe right after login
         Quickshell.execDetached(["sh", "-c",
