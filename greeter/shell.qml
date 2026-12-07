@@ -54,7 +54,7 @@ ShellRoot {
     property real shown: 0              // the whole screen: in at the start, out on the way to the session
     property real ui: 1                 // the login controls alone: they fade first, the picture stays
     property bool playGif: false
-    Behavior on shown { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+    Behavior on shown { NumberAnimation { duration: root.ms * 1.15; easing.type: Easing.BezierSpline; easing.bezierCurve: root.curve } }
 
     // After a login: the controls fade away, the picture plays once (it waits on its first frame until
     // then; a still picture just holds a moment), and everything fades into the session. A picture still loading, or one that never ends, doesn't
@@ -79,28 +79,38 @@ ShellRoot {
         leave.start()
     }
 
-    // The theme's accent and red (nixos-dotfiles' `theme` writes /var/lib/greeter/palette.json; the build's
-    // default comes as GREETER_PALETTE), for the field's button, the ring, the chosen account and the errors.
-    // Without either, white and Apple's red, as the words on the picture stay.
+    // The theme's share (nixos-dotfiles' `theme` writes /var/lib/greeter/palette.json; the build's default
+    // comes as GREETER_PALETTE; docs/theming-contract.md there): its accent and red, palette, font, material
+    // and motion. Without either, the stock look: white words on a frosted picture, a blue accent.
     FileView { id: livePalette; path: root.dir + "/palette.json"; blockLoading: true; printErrors: false; watchChanges: true; onFileChanged: reload() }
     FileView { id: basePalette; path: Quickshell.env("GREETER_PALETTE") || ""; blockLoading: true; printErrors: false }
     readonly property var pal: { try { return JSON.parse(livePalette.text()) } catch (e) {} try { return JSON.parse(basePalette.text()) } catch (e) {} return {} }
-    readonly property color accent: pal.primary ?? ink
-    readonly property color accentInk: pal.onPrimary ?? "#000000"
+    readonly property color accent: pal.primary ?? "#4a90e2"
+    readonly property color accentInk: pal.onPrimary ?? "#ffffff"
+    readonly property color bad: pal.bad ?? "#e5675c"
+    readonly property string font: pal.font ?? "Inter"
 
-    // The lock's words-on-a-picture colours (Config.pictureInk/pictureDim), its frosted fill
-    readonly property color ink: "#f5f5f7"
-    readonly property color dim: "#c7c7cc"
-    readonly property color muted: "#c7c7cc"
-    readonly property color glass: Qt.rgba(0.96, 0.96, 0.97, 0.18)
-    readonly property color bad: pal.bad ?? "#ff453a"
-    readonly property string font: "Inter"
+    // What the sign-in sits on, as the lock has it (LockSurface): solid, matte panels in the palette's
+    // colours; otherwise words on the picture, which softens as much as the material blurs
+    readonly property var mat: pal.material ?? ({ kind: "blur", blur: softness, opacity: 0.9, tint: "#18181b", tintAlpha: 0 })
+    readonly property bool solid: mat.kind === "solid" && pal.palette !== undefined
+    readonly property real picSoftness: mat.kind === "blur" ? mat.blur : 0
+    readonly property color ink: solid ? pal.palette.text : "#f5f5f7"
+    readonly property color dim: solid ? pal.palette.dim : "#c7c7cc"
+    readonly property color muted: dim
+    readonly property color glass: solid ? pal.palette.container
+        : mat.tintAlpha > 0 ? Qt.rgba(Qt.darker(mat.tint, 1).r, Qt.darker(mat.tint, 1).g, Qt.darker(mat.tint, 1).b, mat.tintAlpha)
+        : Qt.rgba(0.96, 0.96, 0.97, 0.18)
+    readonly property color hover: solid ? pal.palette.high : Qt.rgba(1, 1, 1, 0.16)
+    // the theme's motion: its curve, and its speed for the base duration the others scale from
+    readonly property int ms: pal.motion?.speed ?? 350
+    readonly property var curve: pal.motion?.curve ? pal.motion.curve.concat([1, 1]) : [0.25, 0.1, 0.25, 1, 1, 1]
 
     // Awake: the sign-in is wanted, and the picture softens and dims behind it (the lock's veil). A while
     // with nothing typed and it rests again; anything typed keeps it.
     property bool awake: false
     property real veil: awake ? 1 : 0
-    Behavior on veil { NumberAnimation { duration: 350 } }
+    Behavior on veil { NumberAnimation { duration: root.ms; easing.type: Easing.BezierSpline; easing.bezierCurve: root.curve } }
     function wake() { if (going) return; awake = true; rest.restart() }
     Timer { id: rest; interval: 15000; onTriggered: if (input.text === "" && !root.sent) root.awake = false; else restart() }
     signal refused()        // the faces shake their field
@@ -221,7 +231,7 @@ ShellRoot {
     Timer { id: again; interval: 400; onTriggered: root.start() }
     Timer { id: cap; interval: 20000; onTriggered: root.finish() }       // the longest the picture may play
     Timer { id: still; interval: 700; onTriggered: root.finish() }
-    NumberAnimation { id: uiOut; target: root; property: "ui"; to: 0; duration: 350; easing.type: Easing.InOutQuad; onFinished: root.play() }
+    NumberAnimation { id: uiOut; target: root; property: "ui"; to: 0; duration: root.ms; easing.type: Easing.BezierSpline; easing.bezierCurve: root.curve; onFinished: root.play() }
     // the start script waits for this file: without it, it falls back to the text greeter
     Process { id: ready; command: ["touch", Quickshell.env("GREETER_READY") || "/dev/null"] }
 
@@ -311,7 +321,7 @@ ShellRoot {
 
                     // the login's own fade takes the veil off with the controls, so the loop plays clear
                     veil: root.veil * root.ui
-                    softness: root.softness
+                    softness: root.picSoftness
                 }
 
                 Column {
@@ -462,7 +472,7 @@ ShellRoot {
                     width: sessionName.implicitWidth + 32 * face.u
                     height: 38 * face.u
                     radius: height / 2
-                    color: sessionArea.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : root.glass
+                    color: sessionArea.containsMouse ? root.hover : root.glass
 
                     Text {
                         textFormat: Text.PlainText
@@ -502,7 +512,7 @@ ShellRoot {
                             width: name.implicitWidth + 32 * face.u
                             height: 38 * face.u
                             radius: height / 2
-                            color: on ? root.accent : whoArea.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : root.glass
+                            color: on ? root.accent : whoArea.containsMouse ? root.hover : root.glass
 
                             Text {
                                 textFormat: Text.PlainText
@@ -543,7 +553,7 @@ ShellRoot {
                             width: label.implicitWidth + 32 * face.u
                             height: 38 * face.u
                             radius: height / 2
-                            color: armed ? root.bad : area.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : root.glass
+                            color: armed ? root.bad : area.containsMouse ? root.hover : root.glass
 
                             Text {
                                 textFormat: Text.PlainText
@@ -575,7 +585,7 @@ ShellRoot {
             target: root
             property: "shown"
             to: 0
-            duration: 250
+            duration: root.ms * 0.7
             onFinished: { if (!root.dry && Greetd.available) Greetd.launch(root.session, ["XDG_SESSION_TYPE=wayland"]) }
         }
     }

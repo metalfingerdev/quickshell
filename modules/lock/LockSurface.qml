@@ -43,6 +43,18 @@ Rectangle {
 	}
 	Behavior on veil { NumberAnimation { duration: Config.motionMs } }
 
+	// What the sign-in sits on: the theme's lock material (nixos-dotfiles' tokens.surfaces.lock, through
+	// ThemeLink; docs/theming-contract.md there), stock (a frost) without it. Solid: matte panels in the
+	// palette's colours; otherwise words on the picture, which softens as much as the material blurs.
+	readonly property var mat: ThemeLink.spec?.tokens?.surfaces?.lock ?? ({ kind: "blur", blur: 1, opacity: 0.9, tint: "#18181b", tintAlpha: 0 })
+	readonly property bool solid: mat.kind === "solid"
+	readonly property real softness: mat.kind === "blur" ? mat.blur : 0
+	readonly property color ink: solid ? Config.text : Config.pictureInk
+	readonly property color dimInk: solid ? Config.dim : Config.pictureDim
+	readonly property color fill: solid ? Config.container
+		: mat.tintAlpha > 0 ? Qt.rgba(Qt.darker(mat.tint, 1).r, Qt.darker(mat.tint, 1).g, Qt.darker(mat.tint, 1).b, mat.tintAlpha)
+		: Qt.rgba(Config.pictureInk.r, Config.pictureInk.g, Config.pictureInk.b, 0.18)
+
 	// The island's own colour, solid: the lock comes in over the island that covered the screen, and
 	// leaves back to it (Lock.qml). It stays for good if there is no picture.
 	color: Config.surface
@@ -68,7 +80,7 @@ Rectangle {
 			source: path ? Wallpaper.fileUrl(path) : ""
 			playing: root.animate && status === Image.Ready
 			veil: root.veil
-			softness: LockConfig.blur
+			softness: root.softness
 			opacity: status === Image.Ready ? 1 : 0
 			// not right away: a missing file errors while `source` is being set, from `path`'s own binding
 			onStatusChanged: if (status === Image.Error) Qt.callLater(() => {
@@ -96,16 +108,16 @@ Rectangle {
 			Icon {
 				name: Net.ethernet ? "lan" : Net.current ? "wifi" : "wifi_off"
 				size: 20
-				color: Config.pictureInk
+				color: root.ink
 			}
 			Row {
 				visible: Energy.present
 				spacing: Config.spaceXs
-				Icon { name: Energy.glyph; size: 20; color: Config.pictureInk }
+				Icon { name: Energy.glyph; size: 20; color: root.ink }
 				Label {
 					anchors.verticalCenter: parent.verticalCenter
 					text: Energy.percent + " %"
-					color: Config.pictureInk
+					color: root.ink
 				}
 			}
 		}
@@ -124,14 +136,14 @@ Rectangle {
 					width: Math.min(implicitWidth, 280)
 					elide: Text.ElideRight
 					text: Players.active?.trackTitle ?? ""
-					color: Config.pictureInk
+					color: root.ink
 					font.weight: Font.DemiBold
 				}
 				Label {
 					width: Math.min(implicitWidth, 280)
 					elide: Text.ElideRight
 					text: Players.active?.trackArtist || Players.active?.identity || ""
-					color: Config.pictureDim
+					color: root.dimInk
 				}
 			}
 			// the ring is the context's (focusKey): the password field keeps the keyboard
@@ -146,7 +158,7 @@ Rectangle {
 				top: parent.top
 				topMargin: parent.height * 0.08
 			}
-			color: Config.pictureInk
+			color: root.ink
 			family: Config.font
 			timeFormat: Config.timeFormat
 		}
@@ -195,7 +207,7 @@ Rectangle {
 					width: Math.min(implicitWidth, 480)
 					elide: Text.ElideRight
 					text: LockConfig.shownName
-					color: Config.pictureInk
+					color: root.ink
 					font.pixelSize: Config.large
 					font.weight: Font.DemiBold
 				}
@@ -205,7 +217,7 @@ Rectangle {
 					width: Math.min(implicitWidth, 480)
 					elide: Text.ElideRight
 					text: LockConfig.shownInfo
-					color: Config.pictureDim
+					color: root.dimInk
 				}
 			}
 
@@ -216,7 +228,7 @@ Rectangle {
 				height: 48
 				icon: root.context.capsLock ? "keyboard_capslock" : ""
 				placeholder: root.context.capsLock ? "Caps Lock is on" : "Enter Password"
-				fill: Qt.rgba(Config.pictureInk.r, Config.pictureInk.g, Config.pictureInk.b, 0.18)
+				fill: root.fill
 				focus: true
 				enabled: !root.context.unlockInProgress
 				field.echoMode: TextInput.Password
@@ -252,7 +264,7 @@ Rectangle {
 				anchors.horizontalCenter: parent.horizontalCenter
 				text: root.context.unlockInProgress ? "Checking…" : "Incorrect password"
 				opacity: root.context.unlockInProgress || root.context.showFailure ? 1 : 0
-				color: root.context.unlockInProgress ? Config.pictureDim : Config.bad
+				color: root.context.unlockInProgress ? root.dimInk : Config.bad
 				font.weight: Font.Medium
 				layer.enabled: true
 				layer.effect: Lifted {}
