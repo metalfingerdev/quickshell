@@ -61,24 +61,19 @@ QtObject {
     property bool surfaceFollows: false
     // "standard" or "high": every source, presets too, so it's applied after the palette is picked
     property string contrastLevel: "standard"
-    // Off: nothing is adjusted for you. A picked colour is drawn as picked, light on light or not.
-    // A role set here is exactly that colour, over whatever the scheme made: { surface: "#101010", text: ... }
-    // (the names of the palette roles), for dark and for light apart. Applied last, so the contrast option
-    // doesn't touch them either.
-    property var rolesDark: ({})
-    property var rolesLight: ({})
-    // The scheme's own numbers, for tinkering: a key missing here is its default (levelDefaults).
+    // Off: nothing is adjusted for you. A picked colour is drawn as picked, light on light or not. A role set
+    // by hand is the theme's now (a tweak: `theme tweak`, or theme.json), not the island's.
+    // The scheme's own numbers.
     readonly property var levelDefaults: ({
         surfDark: 0.065, surfLight: 0.975, surfStep: 0.04, tintMax: 0.32,
         textDark: 0.91, dimDark: 0.75, outlineDark: 0.52, textLight: 0.10, dimLight: 0.32, outlineLight: 0.50,
         secSat: 0.4, secDark: 0.26, secLight: 0.86,
     })
-    property var levels: ({})
-    function lv(k) { return levels[k] ?? levelDefaults[k] }
+    function lv(k) { return levelDefaults[k] }
     function own(n) { return palettes[n] ?? palettes.teal ?? palettes[names[0]] }
     // What the island makes of its settings, and what it shows: the palette the theme engine applied
     // (ThemeLink), unless a colour is being changed here (editing), which shows at once.
-    readonly property var local: withRoles(withContrast(source === "preset" ? own(name) : generated(source)))
+    readonly property var local: withContrast(source === "preset" ? own(name) : generated(source))
     property var applied: null
     property bool editing: false
     property bool syncing: false           // ThemeLink is setting name and source to the engine's
@@ -96,20 +91,12 @@ QtObject {
                 : accentFor(dark)
             p = scheme(primary, source === "accent" && surfaceFollows ? Math.max(0, accentFor(dark).hslHue) : surfaceHueFor(dark), tintFor(dark), dark)
         }
-        return withRoles(withContrast(p))
+        return withContrast(p)
     }
     // a colour as Qt writes one with its alpha, "#aarrggbb": what the roles keep, so Qt reads it back the same
     function argb(c) {
         const h = v => Math.round(v * 255).toString(16).padStart(2, "0")
         return "#" + h(c.a) + h(c.r) + h(c.g) + h(c.b)
-    }
-    function withRoles(p) {
-        const roles = p.dark ? rolesDark : rolesLight
-        const keys = Object.keys(roles).filter(k => roles[k] !== "" && roles[k] !== undefined)
-        if (keys.length === 0) return p
-        const out = Object.assign({}, p)
-        keys.forEach(k => { out[k] = roles[k] })
-        return out
     }
 
     // The last accents chosen (the eyedropper, the hex field, or what the map was left on), newest

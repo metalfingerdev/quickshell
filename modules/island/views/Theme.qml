@@ -20,7 +20,6 @@ Panel {
     readonly property bool wallpaper: Config.source === "wallpaper"
     readonly property bool generated: Config.source !== "preset"
     // the roles Colours set by hand for the mode showing: they override whatever is picked here
-    readonly property int overrides: Object.values(Config.dark ? Config.rolesDark : Config.rolesLight).filter(v => v !== "" && v !== undefined).length
 
     // Light and dark each their own (Config.perMode): which mode the controls below act on. Off, it is the mode showing.
     property string modeTab: Config.dark ? "dark" : "light"
@@ -170,7 +169,7 @@ Panel {
              : root.wallpaper ? "From the wallpaper" + (Wallpaper.option ? ", " + Wallpaper.option.name : "")
              : Config.current.label)
             + (Config.contrastLevel === "high" ? "  ·  High contrast" : "")
-            + (root.overrides > 0 ? "  ·  " + root.overrides + " set by hand" : "")
+
     actions: Pill {
         icon: Config.symbol.settings
         Accessible.name: "Settings"
@@ -340,25 +339,6 @@ Panel {
             color: Config.raised
         }
 
-        // honest about what wins: a role set by hand is drawn as set, whatever is picked above
-        Rectangle {
-            visible: root.overrides > 0
-            width: parent.width
-            height: 44
-            radius: height / 2
-            color: Config.raised
-            Row {
-                anchors { left: parent.left; leftMargin: Config.spaceL; verticalCenter: parent.verticalCenter }
-                spacing: Config.spaceS
-                Icon { anchors.verticalCenter: parent.verticalCenter; name: "info"; size: 18; color: Config.primary }
-                Label {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: root.overrides + (root.overrides === 1 ? " colour is" : " colours are")
-                          + " set by hand for " + (Config.dark ? "dark" : "light") + " and drawn as set, over what is picked here"
-                    font.pixelSize: Config.small + 1
-                }
-            }
-        }
 
         // What is picked is already drawn (the preview is the real thing); until it is applied it is not kept
         Rectangle {

@@ -4,9 +4,8 @@ import qs.modules.components
 import qs.modules.services
 import qs.modules.parts
 
-// Every colour, in full: the custom colour the theme starts from, and each role of the palette, for dark and
-// for light apart. A role set here is drawn exactly as set (alpha too), over whatever the theme made, until
-// "Use the theme's" gives it back. Theme is where the colours come from; this is where they end up.
+// The custom colour, in full (for dark and for light apart): what the theme's colours are made from when they
+// come from your accent. A role of the palette set by hand is the theme's (a tweak), not this view's.
 Panel {
     id: root
 
@@ -15,16 +14,10 @@ Panel {
     property bool editDark: Config.dark
     property string role: "accent"
     readonly property var palette: Config.paletteFor(editDark)
-    readonly property var roles: editDark ? Config.rolesDark : Config.rolesLight
     readonly property bool accent: role === "accent"
-    readonly property bool overridden: !accent && roles[role] !== undefined && roles[role] !== ""
     readonly property color shown: colourOf(role)
 
-    readonly property var names: [
-        ["accent", "Custom colour"], ["primary", "Accent as drawn"], ["primaryInk", "On the accent"],
-        ["surface", "Surface"], ["container", "Container"], ["high", "Raised"], ["highest", "Highest"],
-        ["secondary", "Selection"], ["secondaryInk", "On selection"], ["text", "Text"], ["dim", "Secondary text"],
-        ["outline", "Outline"], ["good", "Good"], ["warn", "Warning"], ["bad", "Bad"]]
+    readonly property var names: [["accent", "Custom colour"]]
     // the palette's own key for a role (primaryInk is onPrimary there: a property can't be called onX)
     function key(r) { return r === "primaryInk" ? "onPrimary" : r === "secondaryInk" ? "onSecondary" : r }
     // a palette keeps some colours as strings ("#aarrggbb", a preset's hex): Qt.darker(x, 1) is the colour itself
@@ -45,30 +38,16 @@ Panel {
     }
     function write(c) {
         Engine.key()
-        if (accent) { Config.setAccentFor(editDark, Qt.rgba(c.r, c.g, c.b, 1)); Config.source = "accent"; return }
-        const all = Object.assign({}, roles)
-        all[key(role)] = Config.argb(c)
-        if (editDark) Config.rolesDark = all; else Config.rolesLight = all
+        Config.setAccentFor(editDark, Qt.rgba(c.r, c.g, c.b, 1))
+        Config.source = "accent"
     }
     function commit() { if ([hue, saturation, value, alpha].every(isFinite)) write(Qt.hsva(hue, saturation, value, alpha)) }
-    function reset() {
-        const all = Object.assign({}, roles)
-        delete all[key(role)]
-        if (editDark) Config.rolesDark = all; else Config.rolesLight = all
-        Qt.callLater(load)
-    }
     // What a role is drawn on, and how readable it is there: a colour set by hand can make the island unreadable,
     // so the ratio is shown (WCAG: 4.5 reads, 3 is the least for large text and icons).
     readonly property var againstRole: ({ text: "surface", dim: "surface", primary: "surface", outline: "surface", good: "surface",
                                           warn: "surface", bad: "surface", primaryInk: "primary", secondaryInk: "secondary" })
     readonly property string against: againstRole[role] ?? ""
     readonly property real ratio: against === "" ? 0 : Config.contrast(shown, colourOf(against))
-    readonly property bool anyOverride: Object.values(roles).some(v => v !== "" && v !== undefined)
-    // every role of this mode back to the theme's, the one way out whatever was set
-    function resetAll() {
-        if (editDark) Config.rolesDark = ({}); else Config.rolesLight = ({})
-        Qt.callLater(load)
-    }
     onRoleChanged: load()
     onEditDarkChanged: load()
     Component.onCompleted: {
@@ -100,7 +79,7 @@ Panel {
     icon: Config.symbol.colours
     title: "Colours"
     subtitle: (root.names.find(n => n[0] === root.role)?.[1] ?? root.role) + "  ·  " + Config.hex(root.shown) + (root.accent ? "" : Math.round(root.shown.a * 255).toString(16).padStart(2, "0"))
-              + (root.overridden ? "  ·  set by you" : root.accent ? "" : "  ·  the theme's")
+              
     actions: Row {
         spacing: Config.spaceS
 
@@ -121,7 +100,7 @@ Panel {
         }
     }
     spacing: Config.spaceL
-    keys: [["← → ↑ ↓", "saturation, brightness"], ["Tab", "hue, opacity, hex"], ["C", "copy hex"], ["E", "pick from the screen"], ["S", "save with a name"], ["U", "the theme's colour"], ["A", "the theme's for all"], ["⌫", "back"], ["Esc", "close"]]
+    keys: [["← → ↑ ↓", "saturation, brightness"], ["Tab", "hue, opacity, hex"], ["C", "copy hex"], ["E", "pick from the screen"], ["S", "save with a name"], ["⌫", "back"], ["Esc", "close"]]
 
     Segmented {
         width: parent.width
@@ -130,60 +109,6 @@ Panel {
         onPicked: key => root.editDark = key === "dark"
     }
 
-    // every role, as a swatch: the ring marks the one being edited, the dot one set by hand
-    Grid {
-        width: parent.width
-        columns: 5
-        columnSpacing: Config.spaceS
-        rowSpacing: Config.spaceS
-
-        Repeater {
-            model: root.names
-
-            Rectangle {
-                id: cell
-                required property var modelData
-                readonly property bool chosen: root.role === modelData[0]
-                readonly property bool set: modelData[0] !== "accent" && root.roles[root.key(modelData[0])] !== undefined
-                readonly property bool keyboardSelected: activeFocus && Config.focusVisible
-                width: (parent.width - 4 * Config.spaceS) / 5
-                height: 52
-                radius: Config.innerRadius
-                color: chosen ? Config.raised : Config.state(Config.tile, Config.text, area.containsMouse, area.pressed || keyboardSelected)
-                activeFocusOnTab: true
-                function activate() { root.role = modelData[0] }
-                Accessible.role: Accessible.RadioButton
-                Accessible.name: modelData[1]
-                Accessible.description: Config.hex(root.colourOf(modelData[0])) + (set ? ", set by you" : "")
-                Accessible.checked: chosen
-
-                Rectangle {
-                    id: swatch
-                    x: Config.spaceS
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 28; height: 28; radius: Config.pill(height)
-                    color: root.colourOf(cell.modelData[0])
-                    border.width: 1
-                    border.color: Config.raised
-                }
-                Label {
-                    anchors { left: swatch.right; leftMargin: Config.spaceS; right: parent.right; rightMargin: Config.spaceS; verticalCenter: parent.verticalCenter }
-                    text: cell.modelData[1]
-                    elide: Text.ElideRight
-                    font.pixelSize: Config.small + 1
-                    font.weight: cell.chosen ? Font.DemiBold : Font.Normal
-                }
-                Rectangle {
-                    visible: cell.set
-                    anchors { right: parent.right; top: parent.top; margins: Config.spaceXs }
-                    width: 6; height: 6; radius: Config.pill(height)
-                    color: Config.primary
-                }
-                ClickArea { id: area; onClicked: cell.activate() }
-                FocusRing { on: cell.keyboardSelected }
-            }
-        }
-    }
 
     Row {
         width: parent.width
@@ -344,31 +269,6 @@ Panel {
                 }
             }
 
-            Pill {
-                visible: root.overridden
-                width: parent.width
-                icon: "restart_alt"
-                text: "Use the theme's"
-                shortcut: "u"
-                onClicked: root.reset()
-            }
-            // every colour set by hand, gone with no undo: a second press, as the island's other such buttons ask
-            Pill {
-                id: resetAllPill
-                property bool armed: false
-                visible: root.anyOverride
-                width: parent.width
-                kind: armed ? "filled" : "text"
-                icon: "undo"
-                text: armed ? "Again: every colour set by hand goes" : "Use the theme's for all"
-                shortcut: "a"
-                onClicked: {
-                    if (!armed) { armed = true; disarmAll.restart(); return }
-                    armed = false
-                    root.resetAll()
-                }
-                Timer { id: disarmAll; interval: 3000; onTriggered: resetAllPill.armed = false }
-            }
         }
     }
 }
