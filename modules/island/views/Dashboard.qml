@@ -499,7 +499,7 @@ Item {
                 Rectangle {
                     anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: Config.spaceM }
                     height: 38
-                    radius: height / 2
+                    radius: Config.pill(height)
                     color: Config.mix(Config.secondary, agentCard.ink, 0.12)
 
                     Label {
@@ -633,7 +633,7 @@ Item {
         Rectangle {
             width: parent.width
             height: 80
-            radius: height / 2
+            radius: Config.pill(height)
             color: Config.tile
 
             BackButton {
@@ -763,7 +763,7 @@ Item {
             visible: !root.editing
             width: parent.width
             height: 36
-            radius: height / 2
+            radius: Config.pill(height)
             color: Config.tile
 
             Label {

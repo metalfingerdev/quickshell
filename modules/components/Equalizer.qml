@@ -25,7 +25,7 @@ Row {
             anchors.verticalCenter: parent.verticalCenter
             width: root.barWidth
             height: Math.max(width, root.height * (root.running ? level : 0.25))
-            radius: width / 2
+            radius: Config.pill(width)
             color: root.color
 
             // each bar at its own pace, so they don't move in step

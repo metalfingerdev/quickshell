@@ -28,7 +28,7 @@ Item {
     // the glass may be clear: what the capsule shows sits on a capsule of its own
     Rectangle {
         anchors { fill: parent; margins: Config.spaceXs }
-        radius: height / 2
+        radius: Config.pill(height)
         color: Config.tile
     }
 

@@ -47,7 +47,7 @@ Item {
     Rectangle {
         id: track
         anchors.fill: parent
-        radius: height / 2
+        radius: Config.pill(height)
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0;     color: root.colourAt(0) }

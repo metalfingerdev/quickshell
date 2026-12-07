@@ -16,7 +16,7 @@ Rectangle {
 
     implicitWidth: row.implicitWidth + 2 * pad
     implicitHeight: segmentHeight + 2 * pad
-    radius: height / 2
+    radius: Config.pill(height)
     color: Config.state(Config.surface, Config.text, back.containsMouse, back.pressed)
     border.width: 1
     border.color: Config.divider

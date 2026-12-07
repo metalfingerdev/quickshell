@@ -74,7 +74,7 @@ Rectangle {
             visible: root.lead !== null || root.icon !== ""
             Layout.preferredWidth: root.leadSize
             Layout.preferredHeight: root.leadSize
-            radius: root.leadSize / 2
+            radius: Config.pill(root.leadSize)
             color: root.lead !== null ? "transparent" : root.lit ? Config.primaryDeep : root.active ? Config.primary : Config.raised
 
             Loader {

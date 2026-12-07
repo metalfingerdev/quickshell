@@ -9,15 +9,16 @@ const root = path.join(__dirname, "..")
 const dirs = ["island", "island/views", "parts", "components", "lock", "overview", "activatelinux", "../greeter"]
 
 const SCALE = [0, 2, 4, 8, 12, 16, 24]        // Config.spaceHair..spaceXl (and 0)
-const FAIL_ON = new Set(["hex", "duration", "spacing", "easing", "header", "hints", "empty", "markup", "glass"])                  // rules that fail the run; the rest only warn
+const FAIL_ON = new Set(["hex", "duration", "spacing", "easing", "radius", "header", "hints", "empty", "markup", "glass"])                  // rules that fail the run; the rest only warn
 
-// Panels and the files that are on purpose different. Rule names: hex, duration, spacing, easing,
+// Panels and the files that are on purpose different. Rule names: hex, duration, spacing, easing, radius,
 // header, hints, empty, markup, glass.
 const ALLOW = {
     "components/Config.qml":      { rules: ["hex", "duration"], reason: "the palettes and the tokens themselves" },
     "components/ColourMap.qml":   { rules: ["hex"], reason: "the picker's own white/black gradients" },
     "components/HueStrip.qml":    { rules: ["hex"], reason: "the hue gradient: the pure colours of the wheel" },
 
+    "parts/ActivityCard.qml":     { rules: ["easing"], reason: "the progress sweep is a loop, not a state change: it keeps its own ease" },
     "components/Knob.qml":        { rules: ["hex"], reason: "a white handle with a black shadow, on any palette" },
     "components/Swatch.qml":      { rules: ["hex"], reason: "black or white ink picked for contrast on an arbitrary swatch" },
     "island/Debug.qml":           { rules: ["hex", "spacing"], reason: "the debug overlay: off by default, fixed colours that read over anything" },
@@ -80,7 +81,7 @@ function glass(lines, hit) {
 
 const strip = src => src.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " "))
                         .replace(/(^|[^:"'])\/\/.*$/gm, "$1")
-const rules = { hex: [], duration: [], spacing: [], easing: [], header: [], hints: [], empty: [], markup: [], glass: [] }
+const rules = { hex: [], duration: [], spacing: [], easing: [], radius: [], header: [], hints: [], empty: [], markup: [], glass: [] }
 
 for (const dir of dirs) {
     for (const f of fs.readdirSync(path.join(root, dir)).filter(n => n.endsWith(".qml")).sort()) {
@@ -96,6 +97,12 @@ for (const dir of dirs) {
             for (const m of line.matchAll(/\b\w*(?:[mM]argin\w*|[sS]pacing|[pP]adding\w*):\s*(\d+(?:\.\d+)?)\s*(?:[;}\n]|$)/g))
                 if (!SCALE.includes(Number(m[1]))) hit("spacing", i, m[0].trim())
             for (const m of line.matchAll(/Easing\.(OutBack|InBack|InOutBack|OutElastic|InElastic|InOutElastic|OutBounce)/g)) hit("easing", i, m[0])
+            // a state change moves on the theme's curve (Config.curve); a loop (a pulse, a sweep) keeps its own shape
+            for (const m of line.matchAll(/Easing\.(OutCubic|InCubic|InOutCubic|OutQuad|InQuad|InOutQuad|OutQuart|OutQuint|OutExpo|OutCirc)\b/g)) hit("easing", i, m[0])
+            // corners follow the theme's radius (Config.radius..tinyRadius, Config.pill for pills and circles)
+            for (const m of line.matchAll(/\bradius:\s*(\d+(?:\.\d+)?)\s*(?:[;}\n]|$)/g)) if (m[1] !== "0") hit("radius", i, "radius: " + m[1])
+            // a pill as half its height stays round under a square theme: Config.pill(height) follows it
+            for (const m of line.matchAll(/\bradius:\s*\(?[A-Za-z_][\w.]*\)?\s*\/\s*2\b/g)) hit("radius", i, m[0])
         })
         // A plain Text guesses rich text from what it is given, and rich text fetches an <img src=...>: a window title, a
         // workspace name or an app's name is set by a program or a web page. Label is plain text; a raw Text must say so too.

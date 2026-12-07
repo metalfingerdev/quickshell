@@ -207,7 +207,7 @@ Item {
                                     anchors { right: parent.right; rightMargin: Config.spaceXs; top: parent.top; topMargin: Config.spaceXs }
                                     width: buttons.width
                                     height: buttons.height
-                                    radius: height / 2
+                                    radius: Config.pill(height)
                                     color: card.color
 
                                     Row {

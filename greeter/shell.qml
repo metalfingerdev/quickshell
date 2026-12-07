@@ -103,6 +103,8 @@ ShellRoot {
         : Qt.rgba(0.96, 0.96, 0.97, 0.18)
     readonly property color hover: solid ? pal.palette.high : Qt.rgba(1, 1, 1, 0.16)
     // the theme's motion: its curve, and its speed for the base duration the others scale from
+    // a pill or a circle, round under any rounded theme and square under a square one (as the island's Config.pill)
+    function pill(h) { return (pal.radius ?? 10) > 0 ? h / 2 : 0 }
     readonly property int ms: pal.motion?.speed ?? 350
     readonly property var curve: pal.motion?.curve ? pal.motion.curve.concat([1, 1]) : [0.25, 0.1, 0.25, 1, 1, 1]
 
@@ -165,7 +167,7 @@ ShellRoot {
         property real u: 1
         visible: on
         anchors { fill: parent; margins: -4 * u }
-        radius: height / 2
+        radius: root.pill(height)
         color: "transparent"
         border.width: 2
         border.color: root.accent
@@ -380,7 +382,7 @@ ShellRoot {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 320 * face.u
                         height: 48 * face.u
-                        radius: height / 2
+                        radius: root.pill(height)
                         color: root.glass
                         transform: Translate { id: nudge }
 
@@ -401,7 +403,7 @@ ShellRoot {
                             visible: !root.echo
                             Repeater {
                                 model: Math.min(input.text.length, 20)
-                                Rectangle { width: 8 * face.u; height: width; radius: width / 2; color: root.ink }
+                                Rectangle { width: 8 * face.u; height: width; radius: root.pill(width); color: root.ink }
                             }
                         }
                         Text {
@@ -420,7 +422,7 @@ ShellRoot {
                             visible: input.text !== "" && !root.sent
                             width: 36 * face.u
                             height: width
-                            radius: width / 2
+                            radius: root.pill(width)
                             color: root.accent
 
                             Text {
@@ -471,7 +473,7 @@ ShellRoot {
                     opacity: root.ui
                     width: sessionName.implicitWidth + 32 * face.u
                     height: 38 * face.u
-                    radius: height / 2
+                    radius: root.pill(height)
                     color: sessionArea.containsMouse ? root.hover : root.glass
 
                     Text {
@@ -511,7 +513,7 @@ ShellRoot {
                             readonly property bool on: modelData === root.selected
                             width: name.implicitWidth + 32 * face.u
                             height: 38 * face.u
-                            radius: height / 2
+                            radius: root.pill(height)
                             color: on ? root.accent : whoArea.containsMouse ? root.hover : root.glass
 
                             Text {
@@ -552,7 +554,7 @@ ShellRoot {
                             readonly property bool armed: root.armedPower === modelData.label
                             width: label.implicitWidth + 32 * face.u
                             height: 38 * face.u
-                            radius: height / 2
+                            radius: root.pill(height)
                             color: armed ? root.bad : area.containsMouse ? root.hover : root.glass
 
                             Text {

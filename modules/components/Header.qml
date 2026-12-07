@@ -14,7 +14,7 @@ Rectangle {
     signal back()
 
     implicitHeight: 56
-    radius: height / 2
+    radius: Config.pill(height)
     color: Config.tile
 
     RowLayout {

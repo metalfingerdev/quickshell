@@ -47,7 +47,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: inner.implicitWidth + 2 * root.pad
         height: root.control + 2 * root.pad
-        radius: height / 2
+        radius: Config.pill(height)
         color: Config.tile
 
         Row {

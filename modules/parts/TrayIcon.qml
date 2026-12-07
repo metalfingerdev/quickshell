@@ -27,7 +27,7 @@ Rectangle {
     Accessible.name: app ? Tray.name(app) : ""
     Accessible.onPressAction: activate()
 
-    width: size; height: size; radius: size / 2
+    width: size; height: size; radius: Config.pill(size)
     color: Config.state(Config.tile, Config.text, area.containsMouse, area.pressed || keyboardSelected)
     Behavior on color { ColorAnimation { duration: Config.durationFast } }
 

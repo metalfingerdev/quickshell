@@ -83,7 +83,7 @@ Rectangle {
 
     implicitWidth: row.implicitWidth + 2 * pad
     implicitHeight: segmentHeight + 2 * pad
-    radius: height / 2
+    radius: Config.pill(height)
     color: Config.state(Config.tile, Config.text, back.containsMouse, back.pressed)
     Behavior on color { ColorAnimation { duration: Config.durationFast } }
 

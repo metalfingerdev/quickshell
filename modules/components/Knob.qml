@@ -11,7 +11,7 @@ Rectangle {
 
     Rectangle {
         anchors { fill: parent; margins: -1 }
-        radius: width / 2
+        radius: Config.pill(width)
         color: "transparent"
         border.width: 1
         border.color: "#80000000"

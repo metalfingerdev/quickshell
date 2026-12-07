@@ -132,7 +132,7 @@ Rectangle {
                 readonly property bool keyboardSelected: activeFocus && Config.focusVisible
                 height: 32
                 width: Math.min(levelRow.implicitWidth + 2 * Config.spaceM, 300)
-                radius: height / 2
+                radius: Config.pill(height)
                 activeFocusOnTab: true
                 color: desktop ? Qt.rgba(Config.warn.r, Config.warn.g, Config.warn.b, 0.16)
                                : Config.state(Config.raised, Config.text, levelArea.containsMouse, levelArea.pressed || keyboardSelected)
@@ -191,7 +191,7 @@ Rectangle {
                 anchors { right: send.left; rightMargin: Config.spaceS; verticalCenter: parent.verticalCenter }
                 height: 32
                 width: Math.min(modelRow.implicitWidth + 2 * Config.spaceM, 240)
-                radius: height / 2
+                radius: Config.pill(height)
                 activeFocusOnTab: choice
                 color: choice ? Config.state(Config.raised, Config.text, modelArea.containsMouse, modelArea.pressed || keyboardSelected) : "transparent"
                 function activate() { if (choice) modelMenu.open = !modelMenu.open }

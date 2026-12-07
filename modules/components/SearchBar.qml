@@ -43,7 +43,7 @@ FocusScope {
 
     Rectangle {
         anchors.fill: parent
-        radius: height / 2
+        radius: Config.pill(height)
         color: Config.state(root.fill, Config.text, area.containsMouse && root.readOnly, false)
         border.width: field.activeFocus && !root.readOnly && root.fill.a === 1 ? 2 : 0
         border.color: Config.primary

@@ -34,7 +34,7 @@ Rectangle {
 
     implicitWidth: 220
     implicitHeight: 72
-    radius: height / 2
+    radius: Config.pill(height)
     color: Config.state(on ? Config.primary : Config.tile, ink,
                         body.containsMouse && !arrowArea.containsMouse && !circleArea.containsMouse,
                         body.pressed || keyboardSelected)
@@ -52,7 +52,7 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         width: root.inner
         height: width
-        radius: width / 2
+        radius: Config.pill(width)
         color: Config.state(root.on ? Config.primaryDeep : Config.raised, root.ink, circleArea.containsMouse, circleArea.pressed)
         Behavior on color { ColorAnimation { duration: Config.durationFast } }
 
@@ -101,7 +101,7 @@ Rectangle {
         anchors { right: parent.right; rightMargin: Config.spaceM; verticalCenter: parent.verticalCenter }
         width: root.inner
         height: width
-        radius: width / 2
+        radius: Config.pill(width)
         color: Config.state(root.on ? Config.primaryDeep : Config.raised, root.ink, arrowArea.containsMouse, arrowArea.pressed)
         Behavior on color { ColorAnimation { duration: Config.durationFast } }
 
@@ -133,7 +133,7 @@ Rectangle {
         Rectangle {
             width: root.on ? 24 : 16
             height: width
-            radius: width / 2
+            radius: Config.pill(width)
             anchors.verticalCenter: parent.verticalCenter
             x: root.on ? parent.width - width - 4 : 8
             color: root.on ? Config.primary : Config.outline

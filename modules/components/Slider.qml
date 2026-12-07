@@ -44,7 +44,7 @@ Item {
     Rectangle {
         id: track
         anchors.fill: parent
-        radius: height / 2
+        radius: Config.pill(height)
         color: Config.raised
 
         // the fill never gets narrower than the icon's circle, so the icon always sits on it
@@ -52,7 +52,7 @@ Item {
             id: fill
             width: track.height + (track.width - track.height) * root.shown
             height: parent.height
-            radius: height / 2
+            radius: Config.pill(height)
             color: Config.primary
             Behavior on width { enabled: !root.dragging; NumberAnimation { duration: Config.durationFast } }
         }

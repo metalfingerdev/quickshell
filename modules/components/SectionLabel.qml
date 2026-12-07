@@ -19,7 +19,7 @@ Label {
         anchors { left: parent.left; bottom: parent.bottom }
         width: root.implicitWidth
         height: root.contentHeight + 2 * root.inset
-        radius: height / 2
+        radius: Config.pill(height)
         color: Config.tile
     }
 }

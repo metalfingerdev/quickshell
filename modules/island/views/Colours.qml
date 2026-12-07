@@ -168,7 +168,7 @@ Panel {
             Rectangle {
                 width: parent.width
                 height: 44
-                radius: height / 2
+                radius: Config.pill(height)
                 color: Config.tile
                 // a hex of the wrong length does nothing, so it says so
                 readonly property bool wrongLength: hex.text !== "" && ![6, 8].includes(hex.text.replace("#", "").length)
@@ -224,7 +224,7 @@ Panel {
                 Rectangle {
                     width: parent.width - savePill.width - parent.spacing
                     height: 44
-                    radius: height / 2
+                    radius: Config.pill(height)
                     color: Config.tile
                     border.width: nameField.activeFocus ? 2 : 0
                     border.color: Config.primary

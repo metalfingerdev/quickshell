@@ -27,7 +27,7 @@ Item {
 
     ClippingRectangle {
         anchors { fill: parent; margins: root.chosen ? 5 : 0 }
-        radius: width / 2
+        radius: Config.pill(width)
         color: root.palette?.high ?? Config.raised
         border.width: 1
         border.color: Qt.rgba(Config.outline.r, Config.outline.g, Config.outline.b, 0.5)
@@ -49,7 +49,7 @@ Item {
     Rectangle {
         visible: root.chosen
         anchors.fill: parent
-        radius: width / 2
+        radius: Config.pill(width)
         color: "transparent"
         border.width: 2
         border.color: Config.primary

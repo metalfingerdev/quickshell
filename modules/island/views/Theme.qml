@@ -345,7 +345,7 @@ Panel {
             visible: root.pending
             width: parent.width
             height: 56
-            radius: height / 2
+            radius: Config.pill(height)
             color: Config.raised
 
             Row {

@@ -197,7 +197,7 @@ Item {
                 visible: Tray.hidden !== ""
                 width: parent.width
                 height: 56
-                radius: height / 2
+                radius: Config.pill(height)
                 color: Config.tile
 
                 Label {

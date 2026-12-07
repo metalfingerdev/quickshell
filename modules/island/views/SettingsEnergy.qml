@@ -40,7 +40,7 @@ Item {
 
         width: parent.width
         height: wait.implicitHeight + 2 * Config.spaceS
-        radius: height / 2
+        radius: Config.pill(height)
         color: Config.tile
 
         Label {

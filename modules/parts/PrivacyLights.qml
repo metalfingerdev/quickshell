@@ -29,7 +29,7 @@ Row {
             Rectangle {
                 visible: !root.icons
                 anchors.centerIn: parent
-                width: root.dot; height: width; radius: width / 2
+                width: root.dot; height: width; radius: Config.pill(width)
                 color: light.modelData.color
             }
             Icon {

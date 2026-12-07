@@ -301,7 +301,7 @@ Panel {
                 Rectangle {
                     width: parent.width - join.width - cancel.width - 2 * parent.spacing
                     height: 52
-                    radius: height / 2
+                    radius: Config.pill(height)
                     color: Config.raised
                     border.width: password.activeFocus ? 2 : 0
                     border.color: Config.primary

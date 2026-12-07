@@ -19,7 +19,7 @@ Item {
     Rectangle {
         visible: !Engine.pinned
         anchors { fill: parent; margins: Config.spaceS }
-        radius: height / 2
+        radius: Config.pill(height)
         color: Config.tile
     }
 

@@ -84,7 +84,7 @@ Item {
                     visible: slot.grown > 0
                     opacity: slot.grown
 
-                    radius: height / 2
+                    radius: Config.pill(height)
                     color: slot.current ? Config.state(Config.primary, Config.primaryInk, area.containsMouse, area.pressed || ring)
                          : slot.used ? Config.state(Config.raised, Config.text, area.containsMouse, area.pressed || ring)
                          : Config.layer(area.containsMouse, area.pressed || ring)

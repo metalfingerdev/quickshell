@@ -21,7 +21,7 @@ Rectangle {
 
     implicitWidth: row.implicitWidth + 28
     implicitHeight: 36
-    radius: height / 2
+    radius: Config.pill(height)
     color: selected ? Config.state(Config.primary, ink, area.containsMouse, area.pressed)
                     : Config.state(Config.raised, Config.text, area.containsMouse, area.pressed)
     Behavior on color { ColorAnimation { duration: Config.durationFast } }

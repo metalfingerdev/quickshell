@@ -23,7 +23,7 @@ Item {
     Rectangle {
         id: track
         anchors.fill: parent
-        radius: height / 2
+        radius: Config.pill(height)
         color: root.checked ? Config.primary : Config.raised
         Behavior on color { ColorAnimation { duration: Config.durationMedium } }
 
@@ -34,7 +34,7 @@ Item {
             property real size: area.pressed ? 28 : root.checked ? 24 : 16
             width: size
             height: size
-            radius: size / 2
+            radius: Config.pill(size)
             anchors.verticalCenter: parent.verticalCenter
             x: root.checked ? track.width - width - 4 - (24 - Math.min(24, size)) / 2 : 8 - (size - 16) / 2
             color: root.checked ? Config.primaryInk : Config.dim

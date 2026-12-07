@@ -39,7 +39,7 @@ Item {
         width: parent.width
         height: root.seekable && (root.hovered || root.dragging || root.activeFocus) ? root.thickness * 1.5 : root.thickness
         anchors.verticalCenter: parent.verticalCenter
-        radius: height / 2
+        radius: Config.pill(height)
         color: Config.raised
         Behavior on height { NumberAnimation { duration: Config.durationFast } }
 
@@ -57,7 +57,7 @@ Item {
         visible: root.seekable && (root.hovered || root.dragging || (root.activeFocus && Config.focusVisible))
         width: root.thickness * 2.5
         height: width
-        radius: width / 2
+        radius: Config.pill(width)
         anchors.verticalCenter: parent.verticalCenter
         x: track.width * root.shownFraction - width / 2
         color: root.color

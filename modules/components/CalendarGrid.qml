@@ -94,7 +94,7 @@ Item {
                     anchors.centerIn: parent
                     width: root.cell - 4
                     height: width
-                    radius: width / 2
+                    radius: Config.pill(width)
                     visible: day.isToday
                     color: Config.primary
                 }
@@ -103,7 +103,7 @@ Item {
                     anchors.centerIn: parent
                     width: root.cell - 4
                     height: width
-                    radius: width / 2
+                    radius: Config.pill(width)
                     visible: !day.isToday && root.selected !== null && root.sameDay(day.date, root.selected)
                     color: "transparent"
                     border.color: Config.primary

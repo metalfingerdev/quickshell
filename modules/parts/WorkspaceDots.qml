@@ -63,7 +63,7 @@ Row {
                 scale: slot.grown
                 transformOrigin: Item.Left
                 visible: slot.grown > 0
-                radius: height / 2
+                radius: Config.pill(height)
                 color: slot.active ? Config.primary : slot.used ? Config.text : Config.outline
                 opacity: (slot.active || slot.used ? 1 : 0.7) * slot.grown
                 Behavior on color { ColorAnimation { duration: Config.durationMedium } }

@@ -21,7 +21,7 @@ Rectangle {
 
     implicitWidth: 52
     implicitHeight: 52
-    radius: width / 2
+    radius: Config.pill(width)
     color: ringed ? ring : tone
     border.width: 1
     border.color: Qt.rgba(Config.outline.r, Config.outline.g, Config.outline.b, 0.5)
@@ -34,7 +34,7 @@ Rectangle {
         anchors.centerIn: parent
         width: Math.round(parent.width * 0.5)
         height: width
-        radius: width / 2
+        radius: Config.pill(width)
         color: root.tone
     }
 
