@@ -77,7 +77,7 @@ clears the peek (a hover peek, a view opening), the next press shows it again.
 
 ## Settings
 
-Every setting is in `~/.config/island/settings.json`, nested as the code is (`colours.roles.text`,
+Every setting is in `~/.config/island/settings.json`, nested as the code is (`colours.accent`,
 `island.tuning.gap`, ...). Hand edits apply at once. Only what differs from its default is written, so deleting a key
 resets it and deleting the file resets everything. Nothing is clamped. Settings, Advanced shows them all
 (`qs ipc call island open advanced`).

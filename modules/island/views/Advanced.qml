@@ -20,7 +20,7 @@ Panel {
     property bool armed: false
 
     readonly property var pages: [
-        { key: "colours", label: "Colours" }, { key: "roles", label: "Every colour" }, { key: "scheme", label: "Scheme" },
+        { key: "colours", label: "Colours" },
         { key: "island", label: "Island" }, { key: "geometry", label: "Geometry" }, { key: "motion", label: "Motion" },
         { key: "clock", label: "Clock" }, { key: "alerts", label: "Alerts" }, { key: "apps", label: "Apps" }, { key: "glass", label: "Glass" },
         { key: "hyprglass", label: "Liquid glass" }, { key: "hyprland", label: "Hyprland" }]
@@ -43,13 +43,13 @@ Panel {
     function ofEntry(e) {
         return { id: e.key, label: e.label, sub: e.key, kind: e.kind, options: e.options ?? [], min: e.min ?? 0, max: e.max ?? 1, step: e.step ?? 0.01,
                  get: () => Prefs.shown(e), set: v => Prefs.set(e, v), isSet: () => Prefs.isSet(e),
-                 reset: () => Prefs.set(e, Prefs.defaults[e.key]), pick: "pref:" + e.key, hint: e.p === "roles" ? Config.current[e.m] : "" }
+                 reset: () => Prefs.set(e, Prefs.defaults[e.key]), pick: "pref:" + e.key, hint: "" }
     }
     // a member of a { shared, dark, light } table property of Glass (hg or hl)
     function ofTable(prop, key, kind, label, sub, def, lo, hi, step) {
         const which = root.target
         const tables = () => prop === "hg" ? Glass.tables(which) : Glass[prop]
-        const table = () => tables()[root.mode] ?? {}
+        const table = () => tables()[prop === "hg" ? "shared" : root.mode] ?? {}
         const write = v => Glass.setIn(prop, which, root.mode, key, v)
         return { id: prop + which + root.mode + key, pick: prop + ":" + (prop === "hg" ? which + ":" : "") + root.mode + ":" + key, label: label, sub: sub, kind: kind, options: [], min: lo, max: hi, step: step,
                  get: () => table()[key] ?? (prop === "hg" ? Glass.glassValue(which, key) : def), set: write, isSet: () => key in table(), reset: () => write(undefined), hint: "" }
@@ -225,8 +225,9 @@ Panel {
         current: root.target
         onPicked: key => root.target = key
     }
+    // light and dark apart: your own Hyprland settings have both; liquid glass is the theme's material, one for both
     Segmented {
-        visible: root.tabled || root.query !== ""
+        visible: root.query === "" && root.page === "hyprland"
         width: parent.width
         options: root.modes
         current: root.mode
@@ -257,7 +258,7 @@ Panel {
             id: rolesNote
             anchors { left: parent.left; right: parent.right; margins: Config.spaceM; verticalCenter: parent.verticalCenter }
             wrapMode: Text.Wrap
-            text: "A colour is drawn as you set it, readable or not."
+            text: "Where the island's colours come from. Each role of the palette is the theme's: set one by hand as a theme tweak (theme tweak, or the theme's file)."
             color: Config.dim
             font.pixelSize: Config.small + 1
         }
