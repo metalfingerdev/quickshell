@@ -30,47 +30,42 @@ Singleton {
     property real islandBlur: 0
     property real activeOpacity: 0.9     // -1 = look.lua's
     property real inactiveOpacity: 0.9
-    // hyprglass's settings, for the windows and for the island: each { shared, dark, light }
-    property var hg: ({ windows: { shared: {}, dark: {}, light: {} }, island: { shared: { tint_color: "#1a1a1a00" }, dark: {}, light: {} } })
-    // an older settings.json had one { shared, dark, light } for everything: that was the windows'
-    function tables(which) { return hg?.[which] ?? (which === "windows" && hg?.shared ? hg : {}) }
+    // settings.json's old home of the glass fine-tuning, before the theme's materials took it; kept so the file reads
+    property var hg: ({})
+    // Liquid glass's fine-tuning (refraction, edge glow, highlight...) is the theme's: the `glass` table of the
+    // material the windows or the island are made of (nixos-dotfiles' tokens.materials.<name>.glass). Read
+    // from the applied theme; a change goes back into it as a tweak, so Hyprland and the theme keep it.
     property var hl: ({ shared: {}, dark: {}, light: {} })
-
     readonly property var presets: [{ key: "pomme", label: "Liquid" }, { key: "glass", label: "Glass" },
                                     { key: "subtle", label: "Subtle" }, { key: "clear", label: "Clear" }]
-    // what a setting shows before it is set: the look's own value, else the plugin's
+    function material(which) { return ThemeLink.spec?.tokens?.surfaces?.[which] ?? null }
+    function tables(which) { return { shared: material(which)?.glass ?? {}, dark: {}, light: {} } }
+    // what a setting shows before it is set: the material's look's own value, else the plugin's
     function glassValue(which, key) {
-        const own = tables(which), mode = Config.dark ? "dark" : "light"
-        const set = own[mode]?.[key] ?? own.shared?.[key]
+        const set = material(which)?.glass?.[key]
         if (set !== undefined) return set
-        if (which === "island") return glassValue("windows", key)
-        const look = GlassSchema.looks[preset] ?? {}
+        const mode = Config.dark ? "dark" : "light"
+        const look = GlassSchema.looks[material(which)?.preset ?? preset] ?? {}
         return look[mode]?.[key] ?? look.shared?.[key] ?? GlassSchema.entries.find(e => e.key === key)?.def
     }
-    function setGlass(which, key, value) {
-        const all = { windows: Object.assign({}, tables("windows")), island: Object.assign({}, tables("island")) }
-        const shared = Object.assign({}, all[which].shared ?? {})
-        if (value === undefined) delete shared[key]; else shared[key] = value
-        all[which].shared = shared
-        hg = all
+    function tweakGlass(which, values) {
+        const m = material(which)
+        if (m) ThemeLink.tweak({ tokens: { materials: { [m.name]: { glass: values } } } })
     }
-    // one value in a table: prop "hg" (which: windows|island) or "hl" (which unused); mode shared|dark|light
+    function setGlass(which, key, value) { tweakGlass(which, { [key]: value === undefined ? null : value }) }
+    // one value in a table: prop "hg" (the material's glass; light and dark are one) or "hl" (your own Hyprland settings)
     function setIn(prop, which, mode, key, value) {
-        const own = Object.assign({}, prop === "hg" ? tables(which) : hl)
+        if (prop === "hg") { setGlass(which, key, value); return }
+        const own = Object.assign({}, hl)
         const t = Object.assign({}, own[mode] ?? {})
         if (value === undefined) delete t[key]; else t[key] = value
         own[mode] = t
-        if (prop === "hl") hl = own
-        else hg = which === "island" ? { windows: tables("windows"), island: own } : { windows: own, island: tables("island") }
+        hl = own
     }
     function resetGlass(which, keys) {
-        const all = { windows: Object.assign({}, tables("windows")), island: Object.assign({}, tables("island")) }
-        for (const mode of ["shared", "dark", "light"]) {
-            const t = Object.assign({}, all[which][mode] ?? {})
-            keys.forEach(k => delete t[k])
-            all[which][mode] = t
-        }
-        hg = all
+        const values = {}
+        keys.forEach(k => { values[k] = null })
+        tweakGlass(which, values)
     }
     // Only a loaded plugin has its options: Hyprland answers anything else with "no such option", not JSON.
     property bool available: false
@@ -116,7 +111,6 @@ Singleton {
     onIslandBlurChanged: apply()
     onActiveOpacityChanged: apply()
     onInactiveOpacityChanged: apply()
-    onHgChanged: apply()
     onHlChanged: { if (Object.keys(hl.shared).length + Object.keys(hl.dark).length + Object.keys(hl.light).length > 0) readDescriptions(); apply() }
     onDescriptionsChanged: apply()
     Connections { target: Config; function onDarkChanged() { if (root.available) root.apply() } }
