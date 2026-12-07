@@ -1,7 +1,7 @@
 //@ pragma Env QT_QPA_PLATFORM=wayland
 
 // The login screen, run by greetd inside cage (modules/features/greeter in nixos-dotfiles) as the `greeter`
-// user, so it can't read the island's settings or anyone's home: its few colours are its own, the pictures
+// user, so it can't read the island's settings or anyone's home: its look is the theme's (/var/lib/greeter/palette.json), the pictures
 // are the repo's (assets/wallpapers/lockscreen.webp; the avatar: your initial), and what it needs from the machine comes as environment variables
 // (GREETER_USER, GREETER_USERS as a JSON list, GREETER_SESSION as a JSON command, GREETER_SESSIONS a JSON file of the installed ones, GREETER_READY a file it touches once it is up).
 // It looks as the island's lock screen does (modules/lock/LockSurface.qml, which shares face/), after Apple's: at rest the

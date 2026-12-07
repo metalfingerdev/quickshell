@@ -126,16 +126,16 @@ Bar: Loader shows Registry.get(view).url
 | | `graceMs` | 140 | how long a peek stays after the pointer leaves |
 | | `hideMs` | 700 | auto-hide: how long the island lingers before hiding |
 | | initial `autoHide` | `true` | second argument to `Machine.initial(...)` |
-| `Config.qml` | `source` | `accent` | where colours come from: `preset`, `accent` or `wallpaper`; IPC `colours` |
-| | `name` | `teal` | preset palette (teal blue graphite midnight nord rose forest paper); IPC `palette` |
+| `Config.qml` | `source` | `accent` | where colours come from: the theme (`preset`), your `accent` or the `wallpaper`; with nixos-dotfiles' theme engine it is the theme's (ThemeLink); IPC `colours` |
+| | `name` | `teal` | the theme; with the engine, `theme set` picks it and the island lists the engine's themes (`teal` is the island's own palette without one); IPC `palette` |
 | | `accent` / `surfaceHue` / `tint` / `darkMode` | / 0.005 / `0` / `true` | a generated scheme: its colour (made just lighter or darker if it wouldn't read on the surface, `Config.readable`), the surfaces' own hue (not the accent's) and how much of it they take (0..1), dark or light; IPC `accent` `surface` `tint` `mode` |
 | | `wallpaperSaturation` / `wallpaperTone` | `0.8` / `0.72` | how the wallpaper colour's hue becomes a primary |
 | | `scale` | 1.0 | the whole island's size (0.8 .. 1.4); IPC `size` |
 | | `style` | `pill` | `pill` floats below the edge; `notch` is flush with it, with anti-corners; IPC `style` |
 | | `handle` | `strip` | auto-hide: a thin bar stays at the top edge while hidden (`none`: nothing); IPC `handle` |
-| | `radius` | 28 | the island's largest corner (Material's extra large); lower shapes are capsules |
-| | `curve` / `motionMs` | `[0.22, 1, 0.36, 1]` / 350 | the morph's ease-out (`Motion`), never overshooting; read from Hyprland's `windows` animation (`Glide` in hypr/modules/look.lua, speed 3.5 = 350 ms; `Desktops.windowCurve`, re-read on `hyprctl reload`), so change it there. These are the fallback until Hyprland answers. The workspace buttons in Tabs move with it, so they stay with the island's edge |
-| `hypr/modules/look.lua` | `active_opacity` / `inactive_opacity`, `blur`, layer rule `glass` | 0.8 | the glass: every window at 80 % over a frosted blur; layers named `glass` or `glass:*` (the island is `glass:island`) get the blur, and the island takes `active_opacity` too (`Desktops.windowOpacity`, re-read on `hyprctl reload`) |
+| | `radius` | 28 × `roundness` | the island's largest corner (Material's extra large); `roundness` is the theme's radius / 16, so a square theme squares everything, pills included (`Config.pill`) |
+| | `curve` / `motionMs` | `[0.22, 1, 0.36, 1]` / 350 | the theme's motion: every state change in the island eases on this curve; read from Hyprland's `windows` animation (the theme's `Theme` curve and speed, `Desktops.windowCurve`, re-read on `hyprctl reload`). These are the fallback until Hyprland answers. The workspace buttons in Tabs move with it, so they stay with the island's edge |
+| the theme's `hyprland.lua` | `active_opacity` / `inactive_opacity`, `blur`, liquid glass | the theme's materials | what the windows and the island are made of (nixos-dotfiles' docs/theming-contract.md); layers named `glass` or `glass:*` (the island is `glass:island`) get the blur, and the island takes `active_opacity` too (`Desktops.windowOpacity`, re-read on `hyprctl reload`) |
 | `Bar.qml` | `gap` / `edgePad` | 8 (notch: 0) / 8 | distance from the top edge / from the screen sides |
 | | `space` | `gap` + 36 | height reserved at the top when auto-hide is off |
 | | `hotZone` | 4 | height of the top-edge strip that reveals the island |
