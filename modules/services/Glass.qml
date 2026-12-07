@@ -8,9 +8,10 @@ import qs.modules.components
 import "HyprLua.js" as HyprLua
 import "GlassSchema.js" as GlassSchema
 
-// What the windows and the island are made of: Hyprland's blur, shadow and the windows' opacity, and liquid
-// glass, the hyprglass plugin (hypr/modules/plugins.lua loads it when nixos-dotfiles built it for this
-// Hyprland). Prefs keeps them in settings.json. hyprglass only takes preset() and layer() while the config
+// What the windows and the island are made of is the theme's (nixos-dotfiles' docs/theming-contract.md): its
+// materials reach Hyprland through the theme's hyprland.lua. These properties still show the theme's values
+// (Prefs takes them from it) for the island's own drawing; only `hl`, free-form Hyprland settings, is written
+// from here. hyprglass only takes preset() and layer() while the config
 // loads (at runtime they are queued and dropped), so everything is also written to ~/.config/island/
 // hyprland.lua, which hypr's hyprland.lua runs last, and a change to those lines reloads Hyprland. The
 // rest goes in at once with hyprctl eval.
@@ -78,23 +79,12 @@ Singleton {
     readonly property var defaults: { const d = {}; descriptions.forEach(o => { d[o.name] = o.default }); return d }
     readonly property bool dry: Quickshell.env("ISLAND_DRY") === "1"
 
+    // The windows' and the island's materials (opacity, blur, liquid glass) are the theme's now: nixos-dotfiles'
+    // theme writes them into Hyprland (docs/theming-contract.md there). What's left here is yours: the
+    // free-form Hyprland settings (`hl`) of Advanced.
     function lua() {
-        const dark = Config.dark
-        const decoration = []
-        if (windowBlur >= 0) {
-            const b = HyprLua.blurHyprland(windowBlur)
-            decoration.push(`blur = { enabled = ${b.enabled}, size = ${b.size}, passes = ${b.passes} }`)
-        }
-        if (activeOpacity >= 0) decoration.push(`active_opacity = ${Number(activeOpacity)}`)
-        if (inactiveOpacity >= 0) decoration.push(`inactive_opacity = ${Number(inactiveOpacity)}`)
-        const out = decoration.length ? [`hl.config({ decoration = { ${decoration.join(", ")} } })`] : []
-        if (descriptions.length > 0) { const extra = HyprLua.hyprland(hl, dark, defaults); if (extra !== "") out.push(extra) }
-        if (available) {
-            const look = GlassSchema.looks[preset] ? preset : "pomme"
-            HyprLua.shellGlass({ look: look, enabled: enabled, dark: dark, known: GlassSchema.known,
-                                 windows: tables("windows"), island: tables("island"),
-                                 windowBlur: windowBlur, islandBlur: islandBlur }).forEach(l => out.push(l))
-        }
+        const out = []
+        if (descriptions.length > 0) { const extra = HyprLua.hyprland(hl, Config.dark, defaults); if (extra !== "") out.push(extra) }
         return out
     }
     // An eval may count as a reload: the one that follows our own is ours, and isn't answered again.
@@ -109,7 +99,7 @@ Singleton {
     function send() {
         const lines = lua(), now = lines.filter(l => !loadOnly.test(l))
         const glass = lines.filter(l => l.startsWith("hl.plugin.hyprglass"))
-        const text = "-- Written by the island's Settings (Glass.qml); edit it there, or delete this file.\n"
+        const text = "-- Written by the island's Settings (Glass.qml: your own Hyprland settings); edit it there, or delete this file.\n"
             + lines.filter(l => !l.startsWith("hl.plugin.hyprglass")).join("\n")
             + (glass.length ? "\nif hl.plugin.hyprglass then\n    " + glass.join("\n    ") + "\nend" : "") + "\n"
         const old = store.text()
