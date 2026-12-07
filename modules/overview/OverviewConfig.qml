@@ -52,8 +52,9 @@ Singleton {
     property real windowRounding: 18
     property real normalRounding: 17
     property int fontSmall: 15
-    property int moveFastMs: Config.reduceMotion ? 0 : 200
-    property int moveEnterMs: Config.reduceMotion ? 0 : 400
+    // the theme's motion (Config's durations follow its speed, and reduce motion)
+    property int moveFastMs: Config.durationMedium
+    property int moveEnterMs: Math.round(Config.motionMs * 1.15)
 
     readonly property int windowZ: 1
     readonly property int dragZ: 99999

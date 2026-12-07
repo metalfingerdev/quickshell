@@ -32,8 +32,8 @@ Row {
             SequentialAnimation on level {
                 running: root.running && root.visible && !Config.reduceMotion
                 loops: Animation.Infinite
-                NumberAnimation { to: 1.0;  duration: 280 + bar.index * 90; easing.type: Easing.InOutSine }
-                NumberAnimation { to: 0.25; duration: 320 + bar.index * 70; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 1.0;  duration: Config.durationPulse * 0.4 + bar.index * 90; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 0.25; duration: Config.durationPulse * 0.46 + bar.index * 70; easing.type: Easing.InOutSine }
             }
         }
     }

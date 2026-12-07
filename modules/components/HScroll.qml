@@ -46,7 +46,7 @@ Item {
         onMovementEnded: root.settle()
 
         // an ease that settles, never overshoots
-        NumberAnimation { id: glide; target: flick; property: "contentX"; duration: Config.durationMedium; easing.type: Easing.OutCubic }
+        NumberAnimation { id: glide; target: flick; property: "contentX"; duration: Config.durationMedium; easing.type: Easing.BezierSpline; easing.bezierCurve: Config.curve }
         Timer { id: after; interval: 140; onTriggered: root.settle() }
 
         Row { id: row; y: root.inset; spacing: Config.spaceXs }

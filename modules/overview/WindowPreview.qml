@@ -115,19 +115,19 @@ Item {
 
     Behavior on x {
         enabled: root.initialized && !root.dragInProgress && !root.suspendPositionAnimation
-        NumberAnimation { duration: OverviewConfig.moveEnterMs; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: OverviewConfig.moveEnterMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Config.curve }
     }
     Behavior on y {
         enabled: root.initialized && !root.dragInProgress && !root.suspendPositionAnimation
-        NumberAnimation { duration: OverviewConfig.moveEnterMs; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: OverviewConfig.moveEnterMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Config.curve }
     }
     Behavior on width {
         enabled: root.initialized && root.animateSize && !root.dragInProgress && !root.suspendPositionAnimation
-        NumberAnimation { duration: OverviewConfig.moveEnterMs; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: OverviewConfig.moveEnterMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Config.curve }
     }
     Behavior on height {
         enabled: root.initialized && root.animateSize && !root.dragInProgress && !root.suspendPositionAnimation
-        NumberAnimation { duration: OverviewConfig.moveEnterMs; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: OverviewConfig.moveEnterMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Config.curve }
     }
 
     // Opaque backing for windows on this monitor, so nothing behind the island shows through the preview.

@@ -212,7 +212,7 @@ Item {
         radius: on ? height / 2 : 18
         Behavior on radius { Motion {} }
         scale: area.pressed ? 0.92 : 1
-        Behavior on scale { NumberAnimation { duration: Config.durationFast; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Config.durationFast; easing.type: Easing.BezierSpline; easing.bezierCurve: Config.curve } }
         color: Config.state(on ? Config.primary : Config.tile, ink, area.containsMouse, area.pressed || keyboardSelected)
         Behavior on color { ColorAnimation { duration: Config.durationFast } }
         opacity: enabled ? 1 : 0.38
@@ -263,7 +263,7 @@ Item {
         color: Config.state(Config.tile, Config.text, area.containsMouse, area.pressed || keyboardSelected)
         Behavior on color { ColorAnimation { duration: Config.durationFast } }
         scale: area.pressed ? 0.97 : 1
-        Behavior on scale { NumberAnimation { duration: Config.durationFast; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Config.durationFast; easing.type: Easing.BezierSpline; easing.bezierCurve: Config.curve } }
 
         ClickArea { id: area; onClicked: mouse => card.clicked(area.sceneX(mouse)) }
         Icon { id: glyph; x: Config.spaceL; anchors.verticalCenter: parent.verticalCenter; name: card.icon; size: 24; color: Config.primary }
@@ -316,7 +316,7 @@ Item {
         Behavior on topRightRadius { Motion {} }
         Behavior on bottomRightRadius { Motion {} }
         scale: area.pressed ? 0.96 : 1
-        Behavior on scale { NumberAnimation { duration: Config.durationFast; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Config.durationFast; easing.type: Easing.BezierSpline; easing.bezierCurve: Config.curve } }
         color: Config.state(selected ? Config.primary : Config.tile, ink, area.containsMouse, area.pressed || keyboardSelected)
         Behavior on color { ColorAnimation { duration: Config.durationFast } }
 
@@ -456,7 +456,7 @@ Item {
                 anchors.fill: parent
                 radius: 28
                 scale: agentArea.pressed ? 0.97 : 1
-                Behavior on scale { NumberAnimation { duration: Config.durationFast; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: Config.durationFast; easing.type: Easing.BezierSpline; easing.bezierCurve: Config.curve } }
                 color: Config.state(Config.secondary, ink, agentArea.containsMouse, agentArea.pressed || keyboardSelected)
 
                 Column {
@@ -534,7 +534,7 @@ Item {
                 radius: 28
                 color: Config.tile
                 scale: wallArea.pressed ? 0.97 : 1
-                Behavior on scale { NumberAnimation { duration: Config.durationFast; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: Config.durationFast; easing.type: Easing.BezierSpline; easing.bezierCurve: Config.curve } }
 
                 CoverImage {
                     source: Wallpaper.current ? Wallpaper.fileUrl(Wallpaper.current) : ""

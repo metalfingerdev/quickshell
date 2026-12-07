@@ -59,7 +59,7 @@ Rectangle {
                 height: parent.height
                 radius: 2
                 color: meter.tone
-                Behavior on width { NumberAnimation { duration: Config.motionMs; easing.type: Easing.OutCubic } }
+                Behavior on width { NumberAnimation { duration: Config.motionMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Config.curve } }
             }
         }
     }

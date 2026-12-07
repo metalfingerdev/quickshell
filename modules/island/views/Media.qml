@@ -276,7 +276,7 @@ Item {
                                 focus: true                    // Enter/Space toggle playback straight away
                                 enabled: Players.canToggle
                                 onClicked: Players.toggle()
-                                Behavior on radius { NumberAnimation { duration: Config.durationMedium; easing.type: Easing.OutCubic } }
+                                Behavior on radius { NumberAnimation { duration: Config.durationMedium; easing.type: Easing.BezierSpline; easing.bezierCurve: Config.curve } }
                             }
                             Pill {
                                 anchors.verticalCenter: parent.verticalCenter

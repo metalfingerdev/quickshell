@@ -38,7 +38,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             x: root.checked ? track.width - width - 4 - (24 - Math.min(24, size)) / 2 : 8 - (size - 16) / 2
             color: root.checked ? Config.primaryInk : Config.dim
-            Behavior on x { NumberAnimation { duration: Config.durationMedium; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: Config.durationMedium; easing.type: Easing.BezierSpline; easing.bezierCurve: Config.curve } }
             Behavior on size { NumberAnimation { duration: Config.durationFast } }
             Behavior on color { ColorAnimation { duration: Config.durationFast } }
 

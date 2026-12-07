@@ -50,7 +50,7 @@ Item {
                 Behavior on topRightRadius { Motion {} }
                 Behavior on bottomRightRadius { Motion {} }
                 scale: area.pressed ? 0.96 : 1
-                Behavior on scale { NumberAnimation { duration: Config.durationFast; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: Config.durationFast; easing.type: Easing.BezierSpline; easing.bezierCurve: Config.curve } }
                 color: Config.state(chosen ? Config.primary : Config.raised, ink, area.containsMouse, area.pressed || ring)
                 Behavior on color { ColorAnimation { duration: Config.durationFast } }
 

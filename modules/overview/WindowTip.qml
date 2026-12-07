@@ -1,5 +1,6 @@
 import QtQuick
 import qs.modules.services
+import qs.modules.components
 
 // One shared tooltip for every window preview. Lives in the top layer of the view and is clamped to it,
 // because the island body clips everything that sticks out (a Popup would not fare better in a layer-shell surface).
@@ -22,7 +23,7 @@ Rectangle {
     visible: opacity > 0
     enabled: false              // never steals hover from the window underneath
 
-    Behavior on opacity { NumberAnimation { duration: OverviewConfig.moveFastMs; easing.type: Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: OverviewConfig.moveFastMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Config.curve } }
 
     function show(item, message) {
         text = message

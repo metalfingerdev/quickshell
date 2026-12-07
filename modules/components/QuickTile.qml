@@ -137,7 +137,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             x: root.on ? parent.width - width - 4 : 8
             color: root.on ? Config.primary : Config.outline
-            Behavior on x { NumberAnimation { duration: Config.durationFast; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: Config.durationFast; easing.type: Easing.BezierSpline; easing.bezierCurve: Config.curve } }
         }
     }
 

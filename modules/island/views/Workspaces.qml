@@ -373,8 +373,8 @@ Item {
                 z: root.cfg.dragZ - 1
                 border.color: root.cfg.colors.accent
 
-                Behavior on x { NumberAnimation { duration: root.cfg.moveFastMs; easing.type: Easing.OutCubic } }
-                Behavior on y { NumberAnimation { duration: root.cfg.moveFastMs; easing.type: Easing.OutCubic } }
+                Behavior on x { NumberAnimation { duration: root.cfg.moveFastMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Config.curve } }
+                Behavior on y { NumberAnimation { duration: root.cfg.moveFastMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Config.curve } }
             }
         }
     }
