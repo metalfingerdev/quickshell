@@ -14,6 +14,14 @@ QtObject {
     // (services/ThemeLink.qml sets them from `theme list --json`); this one is for an island on its own.
     property var palettes: ({ teal: {"label": "Teal", "dark": true, "surface": "#0e1514", "container": "#1a2120", "high": "#252b2a", "highest": "#303635", "primary": "#80d5c8", "onPrimary": "#003731", "secondary": "#334b47", "onSecondary": "#cce8e2", "text": "#dde4e2", "dim": "#bec9c6", "outline": "#6f7977", "good": "#8bd5a0", "warn": "#f2c36b", "bad": "#ffb4ab"} })
     readonly property var names: Object.keys(palettes)
+    // A look's other side, light or dark (nixos-dotfiles' themes: a partner names its look in variantOf; ThemeLink
+    // sets these from `theme list --json`): { name: partner }, both ways. The looks are the themes no partner is of.
+    property var pairs: ({})
+    property var variants: ({})
+    readonly property var looks: names.filter(n => !variants[n])
+    // the look a theme belongs to, and that look's side for dark or light (itself when it has no other side)
+    function lookOf(n) { return variants[n] ?? n }
+    function side(n, dark) { const p = pairs[n]; return own(n).dark === dark || !p ? n : p }
 
     // A wallpaper's own colours are often too dark or too muddy to read as they are, so only the hue of
     // `wallpaperSeed` is used, at `wallpaperSaturation` and `wallpaperTone`.
@@ -84,7 +92,7 @@ QtObject {
         let p
         if (source === "preset") {
             const mine = own(name)
-            p = mine.dark === dark ? mine : dark ? own(lastDark) : (palettes.paper ?? mine)
+            p = own(side(name, dark))
         } else {
             const primary = source === "wallpaper"
                 ? Qt.hsla(Math.max(0, wallpaperSeed.hslHue), wallpaperSeed.hslHue < 0 ? 0 : wallpaperSaturation, dark ? wallpaperTone : 1 - wallpaperTone, 1)
@@ -253,8 +261,9 @@ QtObject {
         }
     }
     // the "Dark theme" tile: a preset swaps to Paper and back; a generated scheme flips its mode
+    // the "Dark theme" tile: a look turns to its other side (Mocha and Latte); a generated scheme flips its mode
     function setDark(on) {
-        if (source === "preset") name = on ? lastDark : (palettes.paper ? "paper" : name)
+        if (source === "preset") name = side(name, on)
         else darkMode = on
     }
 
@@ -382,8 +391,6 @@ QtObject {
     property bool switcherToasts: true
 
     // the "Dark theme" tile: the dark palette to come back to from a light one
-    property string lastDark: "teal"
-    onNameChanged: if (palettes[name]?.dark) lastDark = name
 
     // Focus rings and key hints show only once the keyboard has navigated (the web's :focus-visible):
     // ViewLoader sets this on a navigation key, and Bar clears it when the pointer moves over the island.
@@ -439,6 +446,5 @@ QtObject {
         property alias recent: root.recent
         property alias saved: root.saved
         property alias surfaceFrom: root.surfaceFrom
-        property alias lastDark: root.lastDark
     }
 }

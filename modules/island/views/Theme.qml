@@ -297,13 +297,15 @@ Panel {
                 }
             }
             Repeater {
-                model: root.generated ? [] : Config.names
+                // the looks, each shown on the side (light or dark) the desktop is on now
+                model: root.generated ? [] : Config.looks
                 Choice {
                     required property string modelData
-                    scheme: Config.palettes[modelData]
+                    readonly property string shown: Config.side(modelData, Config.dark)
+                    scheme: Config.palettes[shown]
                     name: Config.palettes[modelData].label
-                    chosen: Config.name === modelData
-                    onPicked: Config.name = modelData
+                    chosen: Config.lookOf(Config.name) === modelData
+                    onPicked: Config.name = shown
                 }
             }
 

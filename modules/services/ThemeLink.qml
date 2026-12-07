@@ -104,10 +104,16 @@ Singleton {
             onStreamFinished: {
                 let list = []
                 try { list = JSON.parse(text) } catch (e) { return }
-                const out = {}
-                for (const t of list) if (t.roles) out[t.name] = Object.assign({}, t.roles, { label: t.label })
+                const out = {}, pairs = {}, variants = {}
+                for (const t of list) {
+                    if (t.roles) out[t.name] = Object.assign({}, t.roles, { label: t.label })
+                    if (t.pair) pairs[t.name] = t.pair
+                    if (t.variantOf) variants[t.name] = t.variantOf
+                }
                 if (Object.keys(out).length === 0) return
                 Config.palettes = out
+                Config.pairs = pairs
+                Config.variants = variants
                 Prefs.engineDecides = true
                 root.listed = true
             }
