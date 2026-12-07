@@ -121,7 +121,7 @@ Item {
                 Rectangle {
                     anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Math.round(root.cell * 0.14) }
                     visible: root.marked[day.date.toDateString()] === true
-                    width: 4; height: 4; radius: 2
+                    width: 4; height: 4; radius: Config.pill(height)
                     color: day.isToday ? Config.primaryInk : Config.primary
                 }
 

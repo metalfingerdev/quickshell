@@ -86,7 +86,7 @@ Panel {
 
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        width: 56; height: 56; radius: 28
+                        width: 56; height: 56; radius: Config.pill(height)
                         color: tile.modelData.on ? Qt.rgba(0, 0, 0, 0.15) : Config.raised
                         Icon {
                             anchors.centerIn: parent

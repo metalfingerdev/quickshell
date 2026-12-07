@@ -108,7 +108,7 @@ Rectangle {
             // + : what it may do
             Rectangle {
                 id: plus
-                width: 36; height: 36; radius: 18
+                width: 36; height: 36; radius: Config.pill(height)
                 anchors.verticalCenter: parent.verticalCenter
                 activeFocusOnTab: true
                 readonly property bool keyboardSelected: activeFocus && Config.focusVisible
@@ -165,7 +165,7 @@ Rectangle {
             // send, and stop while it answers
             Rectangle {
                 id: send
-                width: 40; height: 40; radius: 20
+                width: 40; height: 40; radius: Config.pill(height)
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 activeFocusOnTab: true
                 readonly property bool ready: root.busy || root.hasText

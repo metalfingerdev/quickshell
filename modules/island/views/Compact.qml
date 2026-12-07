@@ -51,14 +51,14 @@ Item {
 
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                width: 28; height: 4; radius: 2
+                width: 28; height: 4; radius: Config.pill(height)
                 color: Config.tile
                 clip: true
 
                 Rectangle {
                     property real sweep: 0
                     height: parent.height
-                    radius: 2
+                    radius: Config.pill(height)
                     color: Config.primary
                     width: Activities.level >= 0 ? Math.max(height, parent.width * Activities.level) : parent.width * 0.4
                     x: Activities.level >= 0 || Config.reduceMotion ? 0 : sweep
@@ -86,7 +86,7 @@ Item {
             Rectangle {
                 id: recDot
                 anchors.verticalCenter: parent.verticalCenter
-                width: 8; height: 8; radius: 4
+                width: 8; height: 8; radius: Config.pill(height)
                 color: Config.recording
                 SequentialAnimation on opacity {
                     running: Toggles.recording && !Config.reduceMotion          // with Reduce motion it holds still
@@ -149,7 +149,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 22
             height: 22
-            radius: 6
+            radius: Config.tinyRadius
             color: Config.tile
 
             CoverImage {

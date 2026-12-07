@@ -325,6 +325,10 @@ QtObject {
     readonly property int cardRadius: tv("cardRadius", Math.round(24 * roundness))
     readonly property int innerRadius: tv("innerRadius", Math.round(16 * roundness))
     readonly property int smallRadius: tv("smallRadius", Math.round(12 * roundness))
+    readonly property int tinyRadius: tv("tinyRadius", Math.round(6 * roundness))
+    // a pill or a circle (dots, round buttons, thin bars) of this height: round under any rounded theme,
+    // square under a square one (the theme's radius 0 is square everywhere)
+    function pill(h) { return roundness > 0 ? h / 2 : 0 }
 
     property string style: "pill"
     property string handle: "none"

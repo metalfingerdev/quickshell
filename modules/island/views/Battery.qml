@@ -72,7 +72,7 @@ Item {
                 Rectangle {
                     id: badge
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 76; height: 76; radius: 38
+                    width: 76; height: 76; radius: Config.pill(height)
                     color: Config.mix(Config.tile, root.levelColor, 0.22)
 
                     Icon {
@@ -123,7 +123,7 @@ Item {
                     required property var modelData
                     width: chip.implicitWidth + 28
                     height: 40
-                    radius: 20
+                    radius: Config.pill(height)
                     color: Config.tile
 
                     Row {

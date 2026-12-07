@@ -28,7 +28,7 @@ Column {
         visible: Toggles.has("hyprpicker")
         width: parent.width
         height: 56
-        radius: 22
+        radius: Config.cardRadius
         color: Config.tile
         Label { x: Config.spaceL; anchors.verticalCenter: parent.verticalCenter; text: "Tint from the screen"; color: Config.dim }
         EyedropButton {

@@ -82,7 +82,7 @@ Rectangle {
         x: 16; y: 16
         width: 40
         height: 40
-        radius: 20
+        radius: Config.pill(height)
         color: Config.raised
 
         CoverImage {

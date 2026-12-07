@@ -499,7 +499,7 @@ Item {
                 ClippingRectangle {
                     visible: (row.modelData.picture ?? "") !== ""
                     anchors.fill: parent
-                    radius: 22
+                    radius: Config.cardRadius
                     color: Config.raised
 
                     CoverImage {
@@ -517,7 +517,7 @@ Item {
                 Rectangle {
                     visible: lead.appIcon === "" && (row.modelData.picture ?? "") === ""
                     anchors.fill: parent
-                    radius: 22
+                    radius: Config.cardRadius
                     color: row.current ? Config.primary : Config.raised
 
                     Icon {

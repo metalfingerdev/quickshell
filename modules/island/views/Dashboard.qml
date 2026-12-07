@@ -259,7 +259,7 @@ Item {
 
         activeFocusOnTab: true
         anchors.fill: parent
-        radius: 22
+        radius: Config.cardRadius
         color: Config.state(Config.tile, Config.text, area.containsMouse, area.pressed || keyboardSelected)
         Behavior on color { ColorAnimation { duration: Config.durationFast } }
         scale: area.pressed ? 0.97 : 1
@@ -371,7 +371,7 @@ Item {
         Rectangle {
             visible: root.editing
             anchors.fill: parent
-            radius: 22
+            radius: Config.cardRadius
             color: "transparent"
             border.width: slot.ring ? 3 : 2
             border.color: slot.ring ? Config.primary : Config.outline
@@ -379,7 +379,7 @@ Item {
         Rectangle {
             visible: root.editing
             x: parent.width - width + 6; y: -6
-            width: 24; height: 24; radius: 12
+            width: 24; height: 24; radius: Config.pill(height)
             color: Config.primary
             Icon { anchors.centerIn: parent; name: "remove"; size: 16; color: Config.primaryInk }
         }
@@ -454,7 +454,7 @@ Item {
 
                 activeFocusOnTab: true
                 anchors.fill: parent
-                radius: 28
+                radius: Config.radius
                 scale: agentArea.pressed ? 0.97 : 1
                 Behavior on scale { NumberAnimation { duration: Config.durationFast; easing.type: Easing.BezierSpline; easing.bezierCurve: Config.curve } }
                 color: Config.state(Config.secondary, ink, agentArea.containsMouse, agentArea.pressed || keyboardSelected)
@@ -531,7 +531,7 @@ Item {
 
                 activeFocusOnTab: true
                 anchors.fill: parent
-                radius: 28
+                radius: Config.radius
                 color: Config.tile
                 scale: wallArea.pressed ? 0.97 : 1
                 Behavior on scale { NumberAnimation { duration: Config.durationFast; easing.type: Easing.BezierSpline; easing.bezierCurve: Config.curve } }
@@ -715,7 +715,7 @@ Item {
                 readonly property var m: root.packed.items.find(i => i.id === root.drag.id) ?? ({ w: 1, h: 1 })
                 x: root.drag.x - width / 2; y: root.drag.y - height / 2
                 width: root.cw(m.w); height: root.ch(m.h)
-                radius: 22
+                radius: Config.cardRadius
                 color: Config.primary
                 opacity: 0.6
                 z: 20

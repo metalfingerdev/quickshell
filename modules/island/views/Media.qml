@@ -448,7 +448,7 @@ Item {
                         active: modelData === Players.active
                         lead: Component {
                             ClippingRectangle {
-                                width: 44; height: 44; radius: 12
+                                width: 44; height: 44; radius: Config.smallRadius
                                 color: Config.raised
                                 CoverImage {
                                     source: Art.safe(entry.modelData.trackArtUrl, Config.remoteArt)

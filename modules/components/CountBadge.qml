@@ -11,7 +11,7 @@ Rectangle {
     y: parent ? parent.height - height - 2 : 0
     width: Math.max(16, label.implicitWidth + 8)
     height: 16
-    radius: 8
+    radius: Config.pill(height)
     color: Config.primary
     z: 100                                         // over the control's own content, under KeyBadge
 

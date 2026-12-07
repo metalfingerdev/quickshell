@@ -136,7 +136,7 @@ Item {
 
         Rectangle {
             x: 16; y: 16
-            width: 40; height: 40; radius: 20
+            width: 40; height: 40; radius: Config.pill(height)
             color: Config.raised
 
             Icon {
@@ -439,7 +439,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: 6
                                     height: 6
-                                    radius: 3
+                                    radius: Config.pill(height)
                                     color: tool.modelData.status === "failed" ? Config.bad : tool.modelData.status === "running" ? Config.text : Config.dim
                                     SequentialAnimation on opacity {
                                         running: tool.modelData.status === "running" && !Config.reduceMotion

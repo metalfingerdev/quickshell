@@ -53,7 +53,7 @@ ClippingRectangle {
     Rectangle {
         visible: root.applied
         anchors { right: parent.right; top: parent.top; margins: Config.spaceS }
-        width: 24; height: 24; radius: 12
+        width: 24; height: 24; radius: Config.pill(height)
         color: Config.primary
 
         Icon {

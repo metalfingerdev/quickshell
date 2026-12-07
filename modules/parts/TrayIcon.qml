@@ -45,7 +45,7 @@ Rectangle {
     Rectangle {
         visible: root.urgent
         anchors { right: parent.right; top: parent.top }
-        width: 8; height: 8; radius: 4
+        width: 8; height: 8; radius: Config.pill(height)
         color: Config.primary
     }
 

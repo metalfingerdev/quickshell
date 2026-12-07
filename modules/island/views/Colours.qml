@@ -161,7 +161,7 @@ Panel {
                     id: swatch
                     x: Config.spaceS
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 28; height: 28; radius: 14
+                    width: 28; height: 28; radius: Config.pill(height)
                     color: root.colourOf(cell.modelData[0])
                     border.width: 1
                     border.color: Config.raised
@@ -176,7 +176,7 @@ Panel {
                 Rectangle {
                     visible: cell.set
                     anchors { right: parent.right; top: parent.top; margins: Config.spaceXs }
-                    width: 6; height: 6; radius: 3
+                    width: 6; height: 6; radius: Config.pill(height)
                     color: Config.primary
                 }
                 ClickArea { id: area; onClicked: cell.activate() }

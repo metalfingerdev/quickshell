@@ -125,7 +125,7 @@ Rectangle {
         anchors { right: parent.right; rightMargin: Config.spaceXl; verticalCenter: parent.verticalCenter }
         width: 52
         height: 32
-        radius: 16
+        radius: Config.pill(height)
         color: root.on ? Config.primaryInk : Config.raised
         border.width: root.on ? 0 : 2
         border.color: Config.outline

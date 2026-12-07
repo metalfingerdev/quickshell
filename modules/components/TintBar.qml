@@ -9,7 +9,7 @@ Rectangle {
     signal moved(real value)
     width: parent ? parent.width : 0
     height: 56
-    radius: 22
+    radius: Config.cardRadius
     color: Config.tile
     Label { x: Config.spaceL; anchors.verticalCenter: parent.verticalCenter; width: 120; text: bar.text; color: Config.dim }
     ColourBar {

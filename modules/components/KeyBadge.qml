@@ -7,7 +7,7 @@ Rectangle {
     visible: key !== "" && Config.focusVisible
     width: Math.max(20, label.implicitWidth + 10)
     height: 20
-    radius: 6
+    radius: Config.tinyRadius
     color: Config.raised
     border.width: 1
     border.color: Config.outline

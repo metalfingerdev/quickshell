@@ -31,7 +31,7 @@ Item {
 
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
-            width: 44; height: 44; radius: 22
+            width: 44; height: 44; radius: Config.pill(height)
             color: Activities.lastOk ? Config.primary : Config.bad
 
             Icon {

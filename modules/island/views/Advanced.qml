@@ -133,7 +133,7 @@ Panel {
             Rectangle {
                 visible: entry.d.kind === "colour"
                 anchors.verticalCenter: parent.verticalCenter
-                width: 28; height: 28; radius: 14
+                width: 28; height: 28; radius: Config.pill(height)
                 color: String(entry.value ?? "") !== "" ? entry.value : entry.d.hint !== "" ? entry.d.hint : "transparent"
                 border.width: 1
                 border.color: Config.divider
@@ -151,7 +151,7 @@ Panel {
             Rectangle {
                 visible: ["number", "colour", "text"].includes(entry.d.kind)
                 anchors.verticalCenter: parent.verticalCenter
-                width: 104; height: 36; radius: 18
+                width: 104; height: 36; radius: Config.pill(height)
                 color: Config.raised
                 border.width: typed.activeFocus ? 2 : 0
                 border.color: Config.primary

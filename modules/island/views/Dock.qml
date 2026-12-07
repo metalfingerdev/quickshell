@@ -107,7 +107,7 @@ Panel {
                 Rectangle {
                     anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Config.spaceS }
                     visible: tile.running
-                    width: 6; height: 6; radius: 3
+                    width: 6; height: 6; radius: Config.pill(height)
                     color: Config.primary
                 }
 

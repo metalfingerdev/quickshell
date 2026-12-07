@@ -220,14 +220,14 @@ Panel {
                         // a little panel in that mode: a tile with a line of text, a switch in the accent
                         Rectangle {
                             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                            width: 96; height: 36; radius: 18
+                            width: 96; height: 36; radius: Config.pill(height)
                             color: mode.p.container
-                            Rectangle { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 28; height: 6; radius: 3; color: mode.p.dim }
+                            Rectangle { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 28; height: 6; radius: Config.pill(height); color: mode.p.dim }
                             Rectangle {
                                 anchors { right: parent.right; rightMargin: Config.spaceS; verticalCenter: parent.verticalCenter }
-                                width: 36; height: 20; radius: 10
+                                width: 36; height: 20; radius: Config.pill(height)
                                 color: mode.p.primary
-                                Rectangle { x: 19; y: 3; width: 14; height: 14; radius: 7; color: mode.p.onPrimary }
+                                Rectangle { x: 19; y: 3; width: 14; height: 14; radius: Config.pill(height); color: mode.p.onPrimary }
                             }
                         }
                         Row {
@@ -235,7 +235,7 @@ Panel {
                             spacing: Config.spaceXs
                             Repeater {
                                 model: [mode.p.primary, mode.p.secondary, mode.p.high]
-                                Rectangle { required property color modelData; width: 14; height: 14; radius: 7; color: modelData }
+                                Rectangle { required property color modelData; width: 14; height: 14; radius: Config.pill(height); color: modelData }
                             }
                         }
                     }

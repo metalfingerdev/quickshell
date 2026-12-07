@@ -17,7 +17,7 @@ Rectangle {
     implicitHeight: label.implicitHeight + 10
     width: implicitWidth
     height: implicitHeight
-    radius: 7
+    radius: Config.tinyRadius
     color: OverviewConfig.colors.tooltip
     opacity: shown && showDelay.ready ? 1 : 0
     visible: opacity > 0

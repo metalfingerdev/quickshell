@@ -70,12 +70,12 @@ Rectangle {
                     height: 4
                     clip: true
 
-                    Rectangle { anchors.fill: parent; radius: 2; color: Config.raised }
+                    Rectangle { anchors.fill: parent; radius: Config.pill(height); color: Config.raised }
                     Rectangle {
                         visible: job.known
                         width: parent.width * Math.max(0, Math.min(1, job.modelData.fraction))
                         height: parent.height
-                        radius: 2
+                        radius: Config.pill(height)
                         color: Config.primary
                     }
                     Rectangle {
@@ -83,7 +83,7 @@ Rectangle {
                         visible: !job.known
                         width: parent.width / 3
                         height: parent.height
-                        radius: 2
+                        radius: Config.pill(height)
                         color: Config.primary
                         SequentialAnimation on x {
                             running: !job.known && !Config.reduceMotion

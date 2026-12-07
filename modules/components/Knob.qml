@@ -5,7 +5,7 @@ import QtQuick
 Rectangle {
     width: 24
     height: 24
-    radius: 12
+    radius: Config.pill(height)
     border.width: 3
     border.color: "#ffffff"
 

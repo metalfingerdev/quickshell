@@ -135,7 +135,7 @@ Panel {
                         Rectangle {
                             visible: app.iconPath === ""
                             anchors.fill: parent
-                            radius: 22
+                            radius: Config.cardRadius
                             color: Config.raised
 
                             Icon {
@@ -213,7 +213,7 @@ Panel {
                 Rectangle {
                     visible: rec.iconPath === ""
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 32; height: 32; radius: 16
+                    width: 32; height: 32; radius: Config.pill(height)
                     color: Config.raised
                     Icon { anchors.centerIn: parent; name: "mic"; size: 18; color: Config.microphone }
                 }
@@ -225,7 +225,7 @@ Panel {
                 Rectangle {
                     id: dot
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                    width: 8; height: 8; radius: 4
+                    width: 8; height: 8; radius: Config.pill(height)
                     color: Config.microphone
                 }
             }

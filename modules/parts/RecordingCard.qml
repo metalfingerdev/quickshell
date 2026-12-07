@@ -108,7 +108,7 @@ Rectangle {
         Rectangle {
             width: 44
             height: 44
-            radius: 22
+            radius: Config.pill(height)
             color: Config.state(Config.recording, Config.pictureInk, stopArea.containsMouse, stopArea.pressed)
 
             Icon {

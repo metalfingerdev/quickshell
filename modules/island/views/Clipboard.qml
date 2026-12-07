@@ -89,7 +89,7 @@ Panel {
 
                 property Component thumb: Component {
                     ClippingRectangle {
-                        width: 44; height: 44; radius: 22
+                        width: 44; height: 44; radius: Config.pill(height)
                         color: Config.raised
                         CoverImage { source: row.modelData.picture; sourceSize: Qt.size(88, 88) }
                     }

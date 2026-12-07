@@ -51,13 +51,13 @@ Rectangle {
             visible: meter.fraction >= 0
             width: parent.width
             height: 4
-            radius: 2
+            radius: Config.pill(height)
             color: Config.raised
 
             Rectangle {
                 width: parent.width * Math.max(0, Math.min(1, meter.fraction))
                 height: parent.height
-                radius: 2
+                radius: Config.pill(height)
                 color: meter.tone
                 Behavior on width { NumberAnimation { duration: Config.motionMs; easing.type: Easing.BezierSpline; easing.bezierCurve: Config.curve } }
             }
