@@ -376,8 +376,9 @@ QtObject {
 
     // Durations for what isn't the island's own morph (that is motionMs): state layers (hover, press, focus)
     // fade in durationFast, a control changing size or position in durationMedium.
-    readonly property int durationFast: reduceMotion ? 0 : 120
-    readonly property int durationMedium: reduceMotion ? 0 : 200
+    // From the theme's motion (motionMs is its windows' duration): quicker themes fade and move quicker
+    readonly property int durationFast: reduceMotion ? 0 : Math.round(motionMs * 0.34)
+    readonly property int durationMedium: reduceMotion ? 0 : Math.round(motionMs * 0.57)
     readonly property int durationPulse: 700     // one half of a looping pulse (recording dot, working indicator)
     readonly property int durationSweep: 1200    // a looping sweep across a bar
 
@@ -431,13 +432,15 @@ QtObject {
     property string mono: "JetBrains Mono"
     readonly property string icons: "Material Symbols Rounded"
 
-    // type scale: label, body, title, headline, display (a laptop at arm's length: on the big side)
-    readonly property int small: 12
-    readonly property int body: 14
-    readonly property int large: 17
-    readonly property int title: 22
-    readonly property int headline: 30
-    readonly property int display: 56
+    // type scale: label, body, title, headline, display (a laptop at arm's length: on the big side), times
+    // the theme's text size (its UI size against the stock 11 pt)
+    property real typeScale: 1
+    readonly property int small: Math.round(12 * typeScale)
+    readonly property int body: Math.round(14 * typeScale)
+    readonly property int large: Math.round(17 * typeScale)
+    readonly property int title: Math.round(22 * typeScale)
+    readonly property int headline: Math.round(30 * typeScale)
+    readonly property int display: Math.round(56 * typeScale)
 
     // What isn't a setting stays here; the settings are in settings.json (services/Prefs.qml)
     property Store store: Store {

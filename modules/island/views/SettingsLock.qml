@@ -97,13 +97,18 @@ Item {
                 }
             }
 
-            // how far the picture softens once the sign-in comes up
+            // how far the picture softens once the sign-in comes up: the blur of the theme's lock material,
+            // edited in the theme (a tweak, as the island's colours are); only a blurring material softens
             Slider {
+                readonly property var mat: ThemeLink.spec?.tokens?.surfaces?.lock ?? null
                 width: parent.width
                 icon: "blur_on"
-                value: LockConfig.blur
-                valueText: "Softened behind the sign-in  " + Math.round(shown * 100) + "%"
-                onMoved: v => LockConfig.blur = v
+                enabled: !mat || mat.kind === "blur"
+                value: mat ? mat.blur : LockConfig.blur
+                valueText: mat && mat.kind !== "blur" ? "This theme's lock doesn't soften the picture"
+                    : "Softened behind the sign-in  " + Math.round(shown * 100) + "%"
+                onMoved: v => { if (!mat) LockConfig.blur = v }
+                onCommitted: v => { if (mat) ThemeLink.tweak({ tokens: { materials: { [mat.name]: { blur: Math.round(v * 100) / 100 } } } }) }
             }
 
             // The login screen, before you are in: its own background, the shipped one when empty. The profile picture, name,

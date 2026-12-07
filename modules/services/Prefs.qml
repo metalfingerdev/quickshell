@@ -14,7 +14,8 @@ import "PrefsSchema.js" as Schema
 //
 // A setting the current theme sets (nixos-dotfiles' theme engine: its look and pictures, ThemeLink.qml) is
 // the theme's: it shows the theme's value, isn't written here, and a change to it goes back as that theme's
-// tweak (`theme tweak`), so the theme keeps it. Every other setting is yours, here, whatever the theme.
+// tweak (`theme tweak`), so the theme keeps it: into the token it comes from (a material's opacity), or as
+// the island's own exception. Every other setting is yours, here, whatever the theme.
 //
 // shell.qml hands over `targets` (Config, Engine, Glass...) so this imports none of the island or lock modules.
 Singleton {
@@ -98,7 +99,7 @@ Singleton {
 
     function save() {
         if (!ready || loading || hold) return
-        const out = {}, apps = {}
+        const out = {}, tweak = {}
         entries.forEach(e => {
             if (engines(e)) return
             if (!(e.key in themed)) { if (isSet(e)) nest(out, e.key, get(e)); return }
@@ -106,13 +107,16 @@ Singleton {
             if (mine !== undefined) nest(out, e.key, mine)
             const v = get(e)
             if (v === undefined || JSON.stringify(v) === JSON.stringify(themed[e.key])) return
-            const [app, slot] = themedSlots[e.key].split(".")
-            apps[app] = apps[app] ?? {}
-            apps[app][slot] = typeof v === "boolean" ? (v ? "on" : "off") : v
+            // where it goes back (nixos-dotfiles' island target): "island.<slot>", the island's exception, or
+            // "tokens.<path>", the theme's own token (a material's opacity, blur, kind...)
+            const slot = themedSlots[e.key]
+            const path = slot.startsWith("tokens.") ? slot.split(".") : ["apps"].concat(slot.split("."))
+            const value = typeof v !== "boolean" ? v : path[path.length - 1] === "kind" ? (v ? "liquid" : "blur") : (v ? "on" : "off")
+            nest(tweak, path.join("."), value)
             themed[e.key] = v                    // until the engine's own answer comes back
         })
-        if (Object.keys(apps).length > 0)
-            Quickshell.execDetached(["sh", "-c", 'printf "%s" "$1" | theme tweak -', "sh", JSON.stringify({ apps: apps })])
+        if (Object.keys(tweak).length > 0)
+            Quickshell.execDetached(["sh", "-c", 'printf "%s" "$1" | theme tweak -', "sh", JSON.stringify(tweak)])
         const text = JSON.stringify(out, null, 2) + "\n"
         if (text === written) return
         written = text
