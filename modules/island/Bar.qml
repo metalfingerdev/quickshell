@@ -468,7 +468,7 @@ Scope {
                     // the current one is shown, the other waits (loading) or fades out
                     opacity: slot === root.current ? 1 : 0
                     visible: slot === root.current || slot === root.outgoing     // an unseen item can't take the focus, so not while it fades in
-                    Behavior on opacity { NumberAnimation { duration: Config.reduceMotion ? 0 : slot === root.current ? 160 : 100 } }
+                    Behavior on opacity { NumberAnimation { duration: slot === root.current ? Config.durationMedium : Config.durationFast } }
 
                     onCancel: Engine.close()
                     onBack: Engine.back()
